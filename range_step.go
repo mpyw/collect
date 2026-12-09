@@ -50,8 +50,12 @@ func rangeStepFloat[N Number](from, to, step N, up bool, yield func(N) bool) {
 	for i := 0; ; i++ {
 		// The conversion rounds the product on its own, as PHP does. Go may
 		// otherwise fuse the multiply and the add into one instruction, and
-		// round only once.
-		offset := N(N(i) * step)
+		// round only once. The first number is from itself: 0 times an
+		// infinite step is NaN.
+		var offset N
+		if i > 0 {
+			offset = N(N(i) * step)
+		}
 		n := from - offset
 		if up {
 			n = from + offset
