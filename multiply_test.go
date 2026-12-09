@@ -2,6 +2,7 @@ package collect_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/mpyw/collect"
@@ -16,6 +17,13 @@ func ExampleCollection_Multiply() {
 func TestMultiplyNone(t *testing.T) {
 	assertEqual(t, collect.Of(1, 2).Multiply(0).All(), nil)
 	assertEqual(t, collect.Of(1, 2).Multiply(-1).All(), nil)
+}
+
+// An empty source returns at once, even with a count as large as an int
+// goes.
+func TestMultiplyEmpty(t *testing.T) {
+	assertEqual(t, collect.Of[int]().Multiply(math.MaxInt).All(), nil)
+	assertEqual(t, collect.Of[int]().Keyed().Multiply(math.MaxInt).Keys().All(), nil)
 }
 
 func TestMultiplyStopsEarly(t *testing.T) {

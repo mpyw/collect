@@ -15,6 +15,9 @@ func (c Collection[T]) Multiply(n int) Collection[T] {
 			}
 			read = append(read, v)
 		}
+		if len(read) == 0 {
+			return
+		}
 		for range n - 1 {
 			for _, v := range read {
 				if !yield(v) {
@@ -41,6 +44,9 @@ func (c KeyedCollection[K, V]) Multiply(n int) KeyedCollection[K, V] {
 				return
 			}
 			ks, vs = append(ks, k), append(vs, v)
+		}
+		if len(ks) == 0 {
+			return
 		}
 		for range n - 1 {
 			for i, k := range ks {
