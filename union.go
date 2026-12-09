@@ -6,26 +6,32 @@ package collect
 // other whole before the first pair.
 func (c KeyedCollection[K, V]) Union(other KeyedCollection[K, V]) KeyedCollection[K, V] {
 	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
-		theirs := map[K]V{}
-		var order []K
+		// A pair of other is found by its position, not by looking its key
+		// up again, so a NaN key keeps its value.
+		index := map[K]int{}
+		var (
+			ks   []K
+			vs   []V
+			used []bool
+		)
 		for k, v := range other.Seq() {
-			if _, ok := theirs[k]; !ok {
-				order = append(order, k)
+			if i, ok := index[k]; ok {
+				vs[i] = v
+				continue
 			}
-			theirs[k] = v
+			index[k] = len(ks)
+			ks, vs, used = append(ks, k), append(vs, v), append(used, false)
 		}
-		seen := map[K]struct{}{}
 		for k, v := range c.Seq() {
-			seen[k] = struct{}{}
+			if i, ok := index[k]; ok {
+				used[i] = true
+			}
 			if !yield(k, v) {
 				return
 			}
 		}
-		for _, k := range order {
-			if _, ok := seen[k]; ok {
-				continue
-			}
-			if !yield(k, theirs[k]) {
+		for i, k := range ks {
+			if !used[i] && !yield(k, vs[i]) {
 				return
 			}
 		}
