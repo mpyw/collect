@@ -2,6 +2,7 @@ package collect_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/mpyw/collect"
@@ -21,6 +22,14 @@ func ExampleKeyedCollection_Union() {
 func TestUnionRepeatedKey(t *testing.T) {
 	got := keyedOf([]int{1, 2}, []string{"a", "b"}).Union(keyedOf([]int{3, 1, 4, 3}, []string{"c", "b", "e", "d"}))
 	assertPairs(t, got, []int{1, 2, 3, 4}, []string{"a", "b", "d", "e"})
+}
+
+// A NaN key of other never equals a key, so each comes after the pairs with
+// its own value.
+func TestUnionNaNKey(t *testing.T) {
+	nan := math.NaN()
+	got := keyedOf([]float64{1}, []string{"a"}).Union(keyedOf([]float64{nan, nan}, []string{"x", "y"}))
+	assertEqual(t, got.Values().All(), []string{"a", "x", "y"})
 }
 
 func TestUnionStopsEarly(t *testing.T) {
