@@ -6,25 +6,32 @@ package collect
 // keyed collections: a Go key is never renumbered.
 func (c KeyedCollection[K, V]) Replace(other KeyedCollection[K, V]) KeyedCollection[K, V] {
 	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
-		values := map[K]V{}
-		var order []K
+		// A pair of other is found by its position, not by looking its key
+		// up again, so a NaN key keeps its value.
+		index := map[K]int{}
+		var (
+			ks   []K
+			vs   []V
+			used []bool
+		)
 		for k, v := range other.Seq() {
-			if _, ok := values[k]; !ok {
-				order = append(order, k)
+			if i, ok := index[k]; ok {
+				vs[i] = v
+				continue
 			}
-			values[k] = v
+			index[k] = len(ks)
+			ks, vs, used = append(ks, k), append(vs, v), append(used, false)
 		}
 		for k, v := range c.Seq() {
-			if w, ok := values[k]; ok {
-				v = w
-				delete(values, k)
+			if i, ok := index[k]; ok {
+				v, used[i] = vs[i], true
 			}
 			if !yield(k, v) {
 				return
 			}
 		}
-		for _, k := range order {
-			if v, ok := values[k]; ok && !yield(k, v) {
+		for i, k := range ks {
+			if !used[i] && !yield(k, vs[i]) {
 				return
 			}
 		}
