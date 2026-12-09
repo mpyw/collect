@@ -14,17 +14,18 @@ func (c KeyedCollection[K, V]) Replace(other KeyedCollection[K, V]) KeyedCollect
 			}
 			values[k] = v
 		}
+		seen := map[K]struct{}{}
 		for k, v := range c.Seq() {
 			if w, ok := values[k]; ok {
 				v = w
-				delete(values, k)
+				seen[k] = struct{}{}
 			}
 			if !yield(k, v) {
 				return
 			}
 		}
 		for _, k := range order {
-			if v, ok := values[k]; ok && !yield(k, v) {
+			if _, ok := seen[k]; !ok && !yield(k, values[k]) {
 				return
 			}
 		}
