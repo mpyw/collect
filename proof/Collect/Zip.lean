@@ -4,17 +4,26 @@ import Collect.Reads
 /-!
 # What `Zip2` to `Zip5` do
 
-`Zip` pulls each source with `iter.Pull`, one value of each for each row, and
-stops every source it pulled on every way out. This file proves, of the model
-`Proc.zip` of `Multi.lean`:
+`Zip` pulls each source with `iter.Pull`, takes one value of each for each row,
+and stops every source it pulled on every way out. It pads a source that is
+done with the zero value, so it yields as many rows as its longest source. This
+file proves, of the model `Proc.zip` of `Multi.lean`:
 
 | Claim | Theorems |
 | --- | --- |
-| A source that stops makes `Zip` stop, and `Zip` reads nothing after `yield` returned false | `zip_wf`, `zip_stops` |
-| `Zip` yields the padded transpose of its sources, so its length is the longest, not the shortest | `out_zip`, `length_out_zip`, `zip_length_not_min` |
-| One source that never returns makes `Zip` never return | `zip_diverges` |
-| It reads one value of each source that has one, in the order of the sources, row after row | `zip_round`, `zip_reads_stop` |
-| When it is stopped it stops each source it pulled that is not done, last first | `zip_stop_cleanup`, `zip_stop_order_matters` |
+| Sources that stop make `Zip` stop, and it reads nothing after `yield` returned false | `zip_wf`, `zip_stops` |
+| `Zip` yields the padded transpose of what its sources yield, so its length is the longest, not the shortest | `out_zip`, `length_out_zip`, `zip_length_not_min` |
+| `Zip` returns if and only if every source returns, and one that is cut makes `Zip` cut | `zip_returns_iff`, `zip_diverges` |
+| The run of `Zip` is round after round: each source that has a value is read once, in order, then the row is yielded | `zip_run`, `zip_trace_cols`, `zip_reads_lockstep` |
+| Stopped at row `j`, each source is read `min (j + 1)` of its length times | `zip_reads_stop`, `zip_reads_no_ahead` |
+| Stopped at row `j`, the sources that are not done are stopped, last first, and a source that does not read when stopped adds nothing | `zip_stop_cleanup`, `zip_stop_silent`, `zip_stop_order_matters`, `zip_stop_skips_done` |
+
+`zip_run` is the one theorem the rest follows from. It says the run of `Zip`
+against any consumer is `zipSpec`, which is the Go loop written by rounds, for
+every source that returns. The theorems about reads then compute `zipSpec` for
+sources that read once for each value (`src`, of which `ofList` is the case
+that closes with nothing, and `closeWith t (ofList t l)` the case that reads
+itself once more).
 -/
 
 namespace Collect
@@ -598,8 +607,8 @@ theorem pullRun_fin {p : Proc α} {f : Option α → Pull α → Proc γ}
     ∃ (u : Option α) (s : Pull α), p.fin = s.cur.fin ∧ (f u s).fin = .returned := by
   induction p with
   | done => exact ⟨none, .fin, rfl, h⟩
-  | diverge => simp [pullRun, Proc.fin] at h
-  | panic => simp [pullRun, Proc.fin] at h
+  | diverge => simp [pullRun] at h
+  | panic => simp [pullRun] at h
   | read t k ih =>
     have h' : (pullRun k f).fin = .returned := by simpa [pullRun, Proc.fin] using h
     obtain ⟨u, s, h1, h2⟩ := ih h'
@@ -627,8 +636,8 @@ theorem zipDrive_fin [Inhabited α] (pad : Nat) (tail : List (Pull α) → Proc 
   intro d
   induction d with
   | done => intro ps hl h; exact ⟨rfl, H ps hl h⟩
-  | diverge => intro ps hl h; simp [zipDrive, Proc.fin] at h
-  | panic => intro ps hl h; simp [zipDrive, Proc.fin] at h
+  | diverge => intro ps hl h; simp [zipDrive] at h
+  | panic => intro ps hl h; simp [zipDrive] at h
   | read t k ih =>
     intro ps hl h
     have h' : (zipDrive pad tail ps k).fin = .returned := by simpa [zipDrive, Proc.fin] using h
@@ -705,5 +714,470 @@ theorem zip_diverges [Inhabited α] {cs : List (Proc α)} (hw : ∀ c ∈ cs, Wf
     exact absurd this (by decide)
   | diverged => rfl
   | panicked => exact absurd hf hz.fin_ne_panicked
+
+
+/-! ## `Zip` of sources that read once for each value
+
+`src t close l` is a source of the list `l`, numbered `t`. It reads once for
+each value, yields it, and after `yield` returns false it reads the sources
+`close` and returns. `ofList t` is the source with nothing to close, and
+`closeWith t (ofList t l)` the source that reads itself once more. -/
+
+namespace Proc
+
+/-- A source of the list `l`, numbered `t`: it reads once for each value and
+yields it. When its consumer stops it, it reads the sources `close` and
+returns. -/
+def src (t : Nat) (close : List Nat) : List α → Proc α
+  | [] => .done
+  | v :: vs => .read t (.emit v (fun b => if b then src t close vs else readsThen close .done))
+
+end Proc
+
+/-- A source for `Zip`: its number, what it reads when it is stopped, and the
+values it has left. -/
+structure Col (α : Type) where
+  tag : Nat
+  close : List Nat
+  vals : List α
+
+/-- The process of a source. -/
+def Col.proc (c : Col α) : Proc α := src c.tag c.close c.vals
+
+/-- The source after it gave its first value. -/
+def Col.tail (c : Col α) : Col α := { c with vals := c.vals.tail }
+
+/-- The source after it gave `j` values. -/
+def Col.advance (j : Nat) (c : Col α) : Col α := { c with vals := c.vals.drop j }
+
+/-- The numbers of the sources that read in a round, in order: those that have
+a value left. -/
+def colReads (ss : List (Col α)) : List Nat :=
+  (ss.filter (fun c => !c.vals.isEmpty)).map Col.tag
+
+/-- The row of a round: the first value of each source, or `default`. -/
+def colRow [Inhabited α] (ss : List (Col α)) : List α :=
+  ss.map (fun c => c.vals.headD default)
+
+/-- What the sources read when `Zip` is stopped, in the order they are read:
+last source first. Each source that has a value left is stopped, and the
+others are done. -/
+def cleanup : List (Col α) → List Nat
+  | [] => []
+  | c :: ss => cleanup ss ++ (if c.vals.isEmpty then [] else c.close)
+
+/-- The events of one round, if the consumer answers `b`. -/
+def colRound [Inhabited α] (ss : List (Col α)) (b : Bool) : List (Event (List α)) :=
+  (colReads ss).map Event.read ++ [Event.yield (colRow ss) b]
+
+/-- The events of `m` rounds, each taken by the consumer. -/
+def colRounds [Inhabited α] : Nat → List (Col α) → List (Event (List α))
+  | 0, _ => []
+  | m + 1, ss => colRound ss true ++ colRounds m (ss.map Col.tail)
+
+/-- The events of `Zip` of the sources `ss` against the consumer `a`, `m` rounds
+from the `r`th: the reads of each round, then its row and the answer, then the
+next round if the answer is true, or else what the sources read when stopped. -/
+def colRun [Inhabited α] (a : Nat → Bool) : Nat → Nat → List (Col α) → List (Event (List α))
+  | 0, _, ss => (colReads ss).map Event.read
+  | m + 1, r, ss =>
+    (colReads ss).map Event.read ++ Event.yield (colRow ss) (a r) ::
+      (if a r then colRun a m (r + 1) (ss.map Col.tail) else (cleanup ss).map Event.read)
+
+theorem src_nil (t : Nat) (cl : List Nat) : (src t cl ([] : List α)) = .done := rfl
+
+theorem pre_src (t : Nat) (cl : List Nat) (l : List α) :
+    pre (src t cl l) = if l.isEmpty then [] else [t] := by
+  cases l <;> simp [src, pre]
+
+theorem hd_src (t : Nat) (cl : List Nat) (l : List α) : hd (src t cl l) = l.head? := by
+  cases l <;> simp [src, hd]
+
+theorem rest_src (t : Nat) (cl : List Nat) (l : List α) : rest (src t cl l) = src t cl l.tail := by
+  cases l <;> simp [src, rest]
+
+theorem fin_src (t : Nat) (cl : List Nat) (l : List α) : (src t cl l).fin = .returned := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simpa [src] using ih
+
+theorem out_src (t : Nat) (cl : List Nat) (l : List α) : (src t cl l).out = l := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simpa [src] using ih
+
+theorem ofList_eq_src (t : Nat) (l : List α) : ofList t l = src t [] l := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simp [ofList, src, ih, readsThen]
+
+theorem closeWith_ofList (t : Nat) (l : List α) : closeWith t (ofList t l) = src t [t] l := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simp [ofList, src, closeWith, ih, readsThen]
+
+theorem drain_readsThen (cl : List Nat) (q : Proc γ) :
+    drain (readsThen cl (Proc.done : Proc α)) q = readsThen cl q := by
+  induction cl with
+  | nil => rfl
+  | cons t ts ih => simp [readsThen, drain, ih]
+
+theorem stop_post_src (t : Nat) (cl : List Nat) (l : List α) (q : Proc γ) :
+    (post (src t cl l)).stop q = if l.isEmpty then q else readsThen cl q := by
+  cases l with
+  | nil => rfl
+  | cons v vs => simp [src, post, Pull.stop, drain_readsThen]
+
+theorem stopAll_cols (ss : List (Col α)) :
+    ∀ q : Proc γ, stopAll ((ss.map Col.proc).map post) q = readsThen (cleanup ss) q := by
+  induction ss with
+  | nil => intro q; rfl
+  | cons c ss ih =>
+    intro q
+    simp only [List.map_cons, stopAll, Col.proc, ih, stop_post_src, cleanup]
+    split
+    · simp
+    · simp [readsThen_append]
+
+theorem flatMap_pre_cols (ss : List (Col α)) : (ss.map Col.proc).flatMap pre = colReads ss := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih =>
+    simp only [List.map_cons, List.flatMap_cons, ih, Col.proc, pre_src]
+    by_cases h : c.vals.isEmpty <;> simp [colReads, h]
+
+theorem row_cols [Inhabited α] (ss : List (Col α)) :
+    (ss.map Col.proc).map (fun c => (hd c).getD default) = colRow ss := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih =>
+    simp only [List.map_cons, colRow, Col.proc, hd_src] at ih ⊢
+    rw [ih]
+    cases c.vals <;> simp
+
+theorem rest_cols (ss : List (Col α)) :
+    (ss.map Col.proc).map rest = (ss.map Col.tail).map Col.proc := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih => simp [Col.proc, Col.tail, rest_src, ih]
+
+theorem zipSpec_cols [Inhabited α] (a : Nat → Bool) :
+    ∀ (m r : Nat) (ss : List (Col α)),
+      zipSpec a 0 m r (ss.map Col.proc) = (colRun a m r ss, .returned) := by
+  intro m
+  induction m with
+  | zero => intro r ss; simp [zipSpec, colRun, flatMap_pre_cols]
+  | succ m ih =>
+    intro r ss
+    cases hr : a r with
+    | true =>
+      simp only [zipSpec, hr, flatMap_pre_cols, row_cols, rest_cols, ih, colRun, List.replicate_zero,
+        List.nil_append, ↓reduceIte]
+      simp
+    | false =>
+      simp only [zipSpec, hr, flatMap_pre_cols, row_cols, colRun, List.replicate_zero,
+        List.nil_append, Bool.false_eq_true, ↓reduceIte]
+      rw [stopAll_cols, run_readsThen]
+      simp [Proc.run]
+
+
+/-- Against any consumer, `Zip` of sources that read once for each value is
+`colRun`: the reads and the row of each round, as long as the consumer takes
+the rows, and then what the sources read when they are stopped. -/
+theorem zip_trace_cols [Inhabited α] (ss : List (Col α)) (a : Nat → Bool) :
+    (zip (ss.map Col.proc)).trace a = (colRun a (maxLen (ss.map Col.vals)) 0 ss, .returned) := by
+  have hf : ∀ c ∈ ss.map Col.proc, c.fin = .returned := by
+    intro c hc
+    obtain ⟨d, _, rfl⟩ := List.mem_map.mp hc
+    exact fin_src _ _ _
+  have hm : (ss.map Col.proc).map Proc.out = ss.map Col.vals := by
+    simp only [List.map_map]
+    exact List.map_congr_left (fun c _ => out_src _ _ _)
+  rw [zip_run hf a, hm, zipSpec_cols]
+
+theorem advance_zero (c : Col α) : c.advance 0 = c := by
+  cases c; simp [Col.advance]
+
+theorem map_advance_zero (ss : List (Col α)) : ss.map (Col.advance 0) = ss := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih => simp [advance_zero, ih]
+
+theorem advance_tail (m : Nat) (c : Col α) : (c.tail).advance m = c.advance (m + 1) := by
+  cases c with
+  | mk t cl vals => cases vals <;> simp [Col.advance, Col.tail]
+
+theorem colRun_allTrue [Inhabited α] :
+    ∀ (m r : Nat) (ss : List (Col α)),
+      colRun allTrue m r ss = colRounds m ss ++ (colReads (ss.map (Col.advance m))).map Event.read := by
+  intro m
+  induction m with
+  | zero => intro r ss; simp [colRun, colRounds, map_advance_zero]
+  | succ m ih =>
+    intro r ss
+    simp [colRun, colRounds, colRound, allTrue, ih, List.map_map, Function.comp_def, advance_tail]
+
+theorem colReads_advance_max [Inhabited α] (ss : List (Col α)) :
+    colReads (ss.map (Col.advance (maxLen (ss.map Col.vals)))) = [] := by
+  unfold colReads
+  rw [List.map_eq_nil_iff, List.filter_eq_nil_iff]
+  intro c hc
+  obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+  have hle : d.vals.length ≤ maxLen (ss.map Col.vals) := le_maxLen (List.mem_map.mpr ⟨d, hd, rfl⟩)
+  simp [Col.advance, List.drop_eq_nil_of_le hle]
+
+/-- Zip of sources that read once for each value, against a consumer that takes
+every row: round after round, each source that has a value is read once, in
+the order of the sources, and then the row is yielded. A source that is done is
+not read again. -/
+theorem zip_reads_lockstep [Inhabited α] (ss : List (Col α)) :
+    (zip (ss.map Col.proc)).trace allTrue = (colRounds (maxLen (ss.map Col.vals)) ss, .returned) := by
+  rw [zip_trace_cols, colRun_allTrue, colReads_advance_max]
+  simp
+
+theorem colRun_stop [Inhabited α] (j : Nat) :
+    ∀ (d m r : Nat) (ss : List (Col α)), r + d = j → d < m →
+      colRun (stopAt j) m r ss =
+        colRounds d ss ++ colRound (ss.map (Col.advance d)) false ++
+          (cleanup (ss.map (Col.advance d))).map Event.read := by
+  intro d
+  induction d with
+  | zero =>
+    intro m r ss hr hm
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have : stopAt j r = false := by simp [stopAt]; omega
+    simp [colRun, colRounds, colRound, this, map_advance_zero]
+  | succ d ih =>
+    intro m r ss hr hm
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have : stopAt j r = true := by simp [stopAt]; omega
+    simp only [colRun, colRounds, colRound, this, ite_true, ih (r := r + 1) (m := m) (ss := ss.map Col.tail) (by omega) (by omega)]
+    simp [List.map_map, Function.comp_def, advance_tail]
+
+
+/-- A consumer that takes `j` rows and refuses the next, over sources that read
+once for each value: the rounds `0` to `j - 1` as for a consumer that takes
+everything, the reads and row of round `j`, with the answer false, and then
+what the sources read when they are stopped. -/
+theorem zip_stop_cols [Inhabited α] (ss : List (Col α)) {j : Nat}
+    (hj : j < maxLen (ss.map Col.vals)) :
+    (zip (ss.map Col.proc)).trace (stopAt j) =
+      (colRounds j ss ++ colRound (ss.map (Col.advance j)) false ++
+        (cleanup (ss.map (Col.advance j))).map Event.read, .returned) := by
+  rw [zip_trace_cols, colRun_stop j j _ 0 ss (by omega) hj]
+
+theorem colRun_congr [Inhabited α] (j : Nat) :
+    ∀ (m r : Nat) (ss : List (Col α)), r + m ≤ j → colRun (stopAt j) m r ss = colRun allTrue m r ss := by
+  intro m
+  induction m with
+  | zero => intro r ss _; rfl
+  | succ m ih =>
+    intro r ss h
+    have : stopAt j r = true := by simp [stopAt]; omega
+    simp only [colRun, this, allTrue, ite_true]
+    rw [ih (r + 1) _ (by omega)]
+
+/-- A consumer that stops after the last row never stops `Zip`. -/
+theorem zip_stop_beyond [Inhabited α] (ss : List (Col α)) {j : Nat}
+    (hj : maxLen (ss.map Col.vals) ≤ j) :
+    (zip (ss.map Col.proc)).trace (stopAt j) = (colRounds (maxLen (ss.map Col.vals)) ss, .returned) := by
+  rw [zip_trace_cols, colRun_congr j _ 0 ss (by omega), ← zip_trace_cols (a := allTrue), zip_reads_lockstep]
+
+/-- The numbers of the sources that have more than `j` values, in order. -/
+def liveTags (j : Nat) (ss : List (Col α)) : List Nat :=
+  (ss.filter (fun c => decide (j < c.vals.length))).map Col.tag
+
+theorem cleanup_closing (j : Nat) (ss : List (Col α)) (hcl : ∀ c ∈ ss, c.close = [c.tag]) :
+    cleanup (ss.map (Col.advance j)) = (liveTags j ss).reverse := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih =>
+    have h1 : c.close = [c.tag] := hcl c (by simp)
+    have ih' := ih (fun d hd => hcl d (by simp [hd]))
+    simp only [List.map_cons, cleanup, ih']
+    by_cases h : j < c.vals.length
+    · have : ¬ (c.vals.drop j).isEmpty := by simpa [List.isEmpty_iff, List.drop_eq_nil_iff] using h
+      simp [liveTags, Col.advance, h, this, h1]
+    · have : (c.vals.drop j).isEmpty := by simpa [List.isEmpty_iff, List.drop_eq_nil_iff] using h
+      simp [liveTags, Col.advance, h, this]
+
+theorem cleanup_silent (ss : List (Col α)) (hcl : ∀ c ∈ ss, c.close = []) : cleanup ss = [] := by
+  induction ss with
+  | nil => rfl
+  | cons c ss ih =>
+    simp [cleanup, hcl c (by simp), ih (fun d hd => hcl d (by simp [hd]))]
+
+/-- When `Zip` is stopped at the row `j`, each source that has more than `j`
+values and closes by reading itself once more is read once more, last source
+first, and then `Zip` returns. A source that is done is not read. -/
+theorem zip_stop_cleanup [Inhabited α] (ss : List (Col α)) (hcl : ∀ c ∈ ss, c.close = [c.tag])
+    {j : Nat} (hj : j < maxLen (ss.map Col.vals)) :
+    (zip (ss.map Col.proc)).trace (stopAt j) =
+      (colRounds j ss ++ colRound (ss.map (Col.advance j)) false ++
+        (liveTags j ss).reverse.map Event.read, .returned) := by
+  rw [zip_stop_cols ss hj, cleanup_closing j ss hcl]
+
+/-- A source with nothing to close is not read after `Zip` is stopped: the run
+ends with the `yield` that was refused (P1 for `Zip`, as `zip_stops` says). -/
+theorem zip_stop_silent [Inhabited α] (ss : List (Col α)) (hcl : ∀ c ∈ ss, c.close = [])
+    {j : Nat} (hj : j < maxLen (ss.map Col.vals)) :
+    (zip (ss.map Col.proc)).trace (stopAt j) =
+      (colRounds j ss ++ colRound (ss.map (Col.advance j)) false, .returned) := by
+  rw [zip_stop_cols ss hj, cleanup_silent _ (by
+    intro c hc
+    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+    exact hcl d hd)]
+  simp
+
+
+/-! ## How many times each source is read -/
+
+/-- The numbers of the sources that a run reads, in order. -/
+def readTags : List (Event α) → List Nat
+  | [] => []
+  | .read t :: es => t :: readTags es
+  | .yield _ _ :: es => readTags es
+
+theorem readTags_append (l₁ l₂ : List (Event α)) :
+    readTags (l₁ ++ l₂) = readTags l₁ ++ readTags l₂ := by
+  induction l₁ with
+  | nil => rfl
+  | cons e es ih => cases e <;> simp [readTags, ih]
+
+theorem readTags_map_read (ts : List Nat) : readTags (ts.map (Event.read : Nat → Event α)) = ts := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp [readTags, ih]
+
+theorem colReads_cons (c : Col α) (ss : List (Col α)) :
+    colReads (c :: ss) = (if c.vals.isEmpty then [] else [c.tag]) ++ colReads ss := by
+  by_cases h : c.vals.isEmpty <;> simp [colReads, h]
+
+theorem mem_colReads {ss : List (Col α)} {t : Nat} (h : t ∈ colReads ss) : t ∈ ss.map Col.tag := by
+  simp only [colReads, List.mem_map, List.mem_filter] at h ⊢
+  obtain ⟨c, ⟨hc, _⟩, rfl⟩ := h
+  exact ⟨c, hc, rfl⟩
+
+theorem count_colReads (ss : List (Col α)) (hnd : (ss.map Col.tag).Nodup) {c : Col α}
+    (hc : c ∈ ss) : (colReads ss).count c.tag = if c.vals.isEmpty then 0 else 1 := by
+  induction ss with
+  | nil => simp at hc
+  | cons d ss ih =>
+    rw [List.map_cons, List.nodup_cons] at hnd
+    obtain ⟨hnot, hnd'⟩ := hnd
+    rcases List.mem_cons.mp hc with rfl | hc
+    · have h0 : (colReads ss).count c.tag = 0 :=
+        List.count_eq_zero_of_not_mem (fun h => hnot (mem_colReads h))
+      by_cases h : c.vals.isEmpty <;> simp [colReads_cons, h, h0]
+    · have hne : d.tag ≠ c.tag := fun h => hnot (h ▸ List.mem_map.mpr ⟨c, hc, rfl⟩)
+      have := ih hnd' hc
+      by_cases h : d.vals.isEmpty <;> simp [colReads_cons, h, this, hne]
+
+theorem count_colRound [Inhabited α] (ss : List (Col α)) (b : Bool) (hnd : (ss.map Col.tag).Nodup)
+    {c : Col α} (hc : c ∈ ss) :
+    (readTags (colRound ss b)).count c.tag = if c.vals.isEmpty then 0 else 1 := by
+  simp [colRound, readTags_append, readTags_map_read, readTags, count_colReads ss hnd hc]
+
+theorem count_colRounds [Inhabited α] :
+    ∀ (j : Nat) (ss : List (Col α)), (ss.map Col.tag).Nodup → ∀ {c : Col α}, c ∈ ss →
+      (readTags (colRounds j ss)).count c.tag = min j c.vals.length := by
+  intro j
+  induction j with
+  | zero => intro ss _ c _; simp [colRounds, readTags]
+  | succ j ih =>
+    intro ss hnd c hc
+    have hnd' : ((ss.map Col.tail).map Col.tag).Nodup := by
+      simpa [List.map_map, Function.comp_def, Col.tail] using hnd
+    have h1 := ih (ss.map Col.tail) hnd' (List.mem_map.mpr ⟨c, hc, rfl⟩)
+    rw [colRounds, readTags_append, List.count_append, count_colRound ss true hnd hc]
+    simp only [Col.tail] at h1
+    rw [h1]
+    by_cases h : c.vals.isEmpty
+    · simp [List.isEmpty_iff.mp h]
+    · have : 0 < c.vals.length := by simpa [List.isEmpty_iff, List.length_pos_iff] using h
+      simp [h, List.length_tail]; omega
+
+
+theorem map_advance_tag (j : Nat) (ss : List (Col α)) :
+    (ss.map (Col.advance j)).map Col.tag = ss.map Col.tag := by
+  simp [List.map_map, Function.comp_def, Col.advance]
+
+/-- Each source of `Zip` is read exactly as many times as it has values among
+the rows `0` to `j`, when the consumer stops at row `j`: `min (j + 1)` of its
+length. The sources have different numbers, and none of them reads when it is
+stopped. -/
+theorem zip_reads_stop [Inhabited α] (ss : List (Col α)) (hnd : (ss.map Col.tag).Nodup)
+    (hcl : ∀ c ∈ ss, c.close = []) {c : Col α} (hc : c ∈ ss) (j : Nat) :
+    (readTags ((zip (ss.map Col.proc)).trace (stopAt j)).1).count c.tag =
+      min (j + 1) c.vals.length := by
+  by_cases hj : j < maxLen (ss.map Col.vals)
+  · rw [zip_stop_silent ss hcl hj]
+    simp only [readTags_append, List.count_append]
+    have hadv : (ss.map (Col.advance j)).map Col.tag |>.Nodup := by rw [map_advance_tag]; exact hnd
+    have hcr : (readTags (colRound (ss.map (Col.advance j)) false)).count c.tag =
+        if (c.advance j).vals.isEmpty then 0 else 1 :=
+      count_colRound _ false hadv (c := c.advance j) (List.mem_map.mpr ⟨c, hc, rfl⟩)
+    rw [count_colRounds j ss hnd hc, hcr]
+    by_cases h : j < c.vals.length
+    · have : ¬ (c.vals.drop j).isEmpty := by simpa [List.isEmpty_iff, List.drop_eq_nil_iff] using h
+      simp [Col.advance, this]; omega
+    · have : (c.vals.drop j).isEmpty := by simpa [List.isEmpty_iff, List.drop_eq_nil_iff] using h
+      simp [Col.advance, this]; omega
+  · have hj' : maxLen (ss.map Col.vals) ≤ j := by omega
+    have hle : c.vals.length ≤ maxLen (ss.map Col.vals) :=
+      le_maxLen (List.mem_map.mpr ⟨c, hc, rfl⟩)
+    rw [zip_stop_beyond ss hj', count_colRounds _ ss hnd hc]
+    omega
+
+/-- `Zip` never reads a value past the row it is stopped at: each source is read
+at most `j + 1` times. -/
+theorem zip_reads_no_ahead [Inhabited α] (ss : List (Col α)) (hnd : (ss.map Col.tag).Nodup)
+    (hcl : ∀ c ∈ ss, c.close = []) {c : Col α} (hc : c ∈ ss) (j : Nat) :
+    (readTags ((zip (ss.map Col.proc)).trace (stopAt j)).1).count c.tag ≤ j + 1 := by
+  rw [zip_reads_stop ss hnd hcl hc j]
+  exact Nat.min_le_left _ _
+
+/-! ## Concrete runs -/
+
+/-- Two sources that close by reading themselves once more, and a consumer that
+stops at the first row: they are read in the order of the sources, then the row
+is refused, and then they are read again, the last source first. Taking them
+first to last would be a different run. -/
+theorem zip_stop_order_matters :
+    (zip [closeWith 0 (ofList 0 [1, 2]), closeWith 1 (ofList 1 [3, 4])]).trace (stopAt 0) =
+      ([.read 0, .read 1, .yield [1, 3] false, .read 1, .read 0], .returned) ∧
+    ([.read 0, .read 1, .yield [1, 3] false, .read 1, .read 0] : List (Event (List Nat))) ≠
+      [.read 0, .read 1, .yield [1, 3] false, .read 0, .read 1] := by
+  constructor
+  · have := zip_stop_cleanup [⟨0, [0], [1, 2]⟩, ⟨1, [1], [3, 4]⟩] (by simp) (j := 0) (by simp [maxLen])
+    simpa [Col.proc, ← closeWith_ofList, colRounds, colRound, colReads, colRow, liveTags,
+      Col.advance, ofList_eq_src] using this
+  · decide
+
+
+/-- Three sources that close by reading themselves once more, the middle one of
+a single value, and a consumer that stops at the second row: the middle source
+is done by then, so it is not read again, and the other two are, last first. -/
+theorem zip_stop_skips_done :
+    (zip [closeWith 0 (ofList 0 [1, 2, 3]), closeWith 1 (ofList 1 [4]),
+        closeWith 2 (ofList 2 [5, 6, 7])]).trace (stopAt 1) =
+      ([.read 0, .read 1, .read 2, .yield [1, 4, 5] true,
+        .read 0, .read 2, .yield [2, 0, 6] false, .read 2, .read 0], .returned) := by
+  have := zip_stop_cleanup [⟨0, [0], [1, 2, 3]⟩, ⟨1, [1], [4]⟩, ⟨2, [2], [5, 6, 7]⟩] (by simp)
+    (j := 1) (by simp [maxLen])
+  simpa [Col.proc, ← closeWith_ofList, colRounds, colRound, colReads, colRow, liveTags,
+    Col.advance, Col.tail, ofList_eq_src] using this
+
+/-- The hypotheses of `zip_reads_stop` can be met: two sources of three values
+and one, stopped at the second row, are read twice and once. -/
+theorem zip_reads_stop_witness :
+    (readTags ((zip [ofList 0 [1, 2, 3], ofList 1 [4]]).trace (stopAt 1)).1).count 0 = 2 ∧
+    (readTags ((zip [ofList 0 [1, 2, 3], ofList 1 [4]]).trace (stopAt 1)).1).count 1 = 1 := by
+  have h := fun (c : Col Nat) (hc : c ∈ [(⟨0, [], [1, 2, 3]⟩ : Col Nat), ⟨1, [], [4]⟩]) =>
+    zip_reads_stop [⟨0, [], [1, 2, 3]⟩, ⟨1, [], [4]⟩] (by simp) (by simp) hc 1
+  have h0 := h ⟨0, [], [1, 2, 3]⟩ (by simp)
+  have h1 := h ⟨1, [], [4]⟩ (by simp)
+  simp only [Col.proc, List.map_cons, List.map_nil, ← ofList_eq_src] at h0 h1
+  exact ⟨by simpa using h0, by simpa using h1⟩
 
 end Collect
