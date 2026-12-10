@@ -50,7 +50,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 | `(T, bool)` | There may be nothing, and that is the only way to fail: `First`, `Get`, `MaxBy` |
 | `(T, error)` | It can fail in more than one way, or the reason matters: `Sole`, `Ensure`, `Combine`, `RandomN` |
 | `T`, and panics | `Must` plus the name of the method above, for a caller who knows it cannot fail. It panics with that method's error |
-| A panic, with no `Must` | An int argument that cannot be right, where Laravel throws too: `Chunk(0)`, `Sliding(0, 1)`, `Nth(0, 0)`, `Split(0)`, `SplitIn(0)`, `RangeStep` with step 0. It panics with an error that wraps `ErrInvalidArgument`, through `invalidArgument` |
+| A panic, with no `Must` | An int argument that cannot be right, where Laravel throws too: `Sliding(0, 1)`, `Nth(0, 0)`, `Split(0)`, `SplitIn(0)`, `RangeStep` with step 0. `Chunk(0)` panics as well, as `slices.Chunk` does, but Laravel's `chunk` returns an empty collection for a size of 0 or less, and the README lists that difference. It panics with an error that wraps `ErrInvalidArgument`, through `invalidArgument` |
 
 - Every error is, or wraps, one of the package's `Err*` values, with the details in its message.
 - A Laravel method that throws maps to a `Must` method: `firstOrFail` is `MustFirst`, `sole` is `MustSole`, `ensure` is `MustEnsure`.
