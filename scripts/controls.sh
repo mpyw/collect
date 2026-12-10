@@ -120,15 +120,99 @@ control "Keys reads a value when it is called" keys.go \
     's/(func \(c KeyedCollection\[K, V\]\) Keys\(\) Collection\[K\] \{\n)/$1\tfor range c.Seq() {\n\t\tbreak\n\t}\n/' \
     "${diff_test[@]}"
 
+# A method that reads every value first reads them all, and yields them as
+# the law says.
+control "Reverse does not reverse" reverse.go \
+    's/for _, v := range slices\.Backward\(all\) \{\n\t\t\tif !yield\(v\)/for _, v := range slices.All(all) {\n\t\t\tif !yield(v)/' \
+    "${diff_test[@]}"
+control "Reverse reads only three values" reverse.go \
+    's/(func \(c Collection\[T\]\) Reverse\(\) Collection\[T\] \{\n.*\n)\t\tall := c\.All\(\)/$1\t\tall := c.Take(3).All()/' \
+    "${diff_test[@]}"
+control "SortBy sorts the wrong way round" sort_by.go \
+    's/return cmp\.Compare\(f\(a\), f\(b\)\) \}\)\n\}\n\n\/\/ SortBy returns the pairs/return cmp.Compare(f(b), f(a)) })\n}\n\n\/\/ SortBy returns the pairs/' \
+    "${diff_test[@]}"
+control "keyed SortByDesc sorts the wrong way round" sort_by_desc.go \
+    's/cmp\.Compare\(f\(bk, bv\), f\(ak, av\)\)/cmp.Compare(f(ak, av), f(bk, bv))/' \
+    "${diff_test[@]}"
+control "SortFunc is not stable" sort_func.go \
+    's/slices\.SortStableFunc\(all, cmp\)/slices.SortFunc(all, cmp)/' \
+    "${diff_test[@]}"
+control "UniqueBy drops only a key that came just before" unique_by.go \
+    's/\t\t\tseen\[k\] = struct\{\}\{\}\n\t\t\tif !yield\(v\)/\t\t\tclear(seen)\n\t\t\tseen[k] = struct{}{}\n\t\t\tif !yield(v)/' \
+    "${diff_test[@]}"
+control "UniqueBy drops nothing" unique_by.go \
+    's/\t\t\tif _, ok := seen\[k\]; ok \{\n\t\t\t\tcontinue\n\t\t\t\}\n\t\t\tseen\[k\] = struct\{\}\{\}\n\t\t\tif !yield\(v\)/\t\t\tseen[k] = struct{}{}\n\t\t\tif !yield(v)/' \
+    "${diff_test[@]}"
+control "Multiply makes one copy too many" multiply.go \
+    's/for range n - 1 \{/for range n {/' \
+    "${diff_test[@]}"
+control "Multiply reads the source again for each copy" multiply.go \
+    's/for _, v := range read \{\n\t\t\t\tif !yield\(v\)/for v := range c.Seq() {\n\t\t\t\tif !yield(v)/' \
+    "${diff_test[@]}"
+control "Pad adds one value too many" pad.go \
+    's/for ; n < size; n\+\+ \{/for ; n <= size; n++ {/' \
+    "${diff_test[@]}"
+control "Pad of a negative size adds one value too few" pad.go \
+    's/for range target - len\(all\) \{/for range target - len(all) - 1 {/' \
+    "${diff_test[@]}"
+control "Slice of a negative length stops one value late" slice.go \
+    's/end = n \+ length\n/end = n + length + 1\n/' \
+    "${diff_test[@]}"
+control "Slice with both non-negative takes one value too many" slice.go \
+    's/return c\.Skip\(offset\)\.Take\(length\)/return c.Skip(offset).Take(length + 1)/' \
+    "${diff_test[@]}"
+
+# A method that reads ahead reads what the law says, and cuts where it says.
+control "Chunk makes chunks one value too big" chunk.go \
+    's/len\(buf\) < size \{\n\t\t\t\tcontinue/len(buf) <= size {\n\t\t\t\tcontinue/' \
+    "${diff_test[@]}"
+control "Chunk drops the last, short chunk" chunk.go \
+    's/\t\tif len\(buf\) > 0 \{\n\t\t\tyield\(C\(Of\(buf\.\.\.\)\)\)\n\t\t\}\n//' \
+    "${diff_test[@]}"
+control "Chunk(0) does not panic" chunk.go \
+    's/if size < 1 \{/if size < 0 {/' \
+    "${diff_test[@]}"
+control "ChunkWhile cuts where the run goes on" chunk_while.go \
+    's/len\(buf\) > 0 && !keep\(v, FromSlice\(buf\)\)/len(buf) > 0 \&\& keep(v, FromSlice(buf))/' \
+    "${diff_test[@]}"
+control "ChunkWhile asks about the first value of a run too" chunk_while.go \
+    's/if len\(buf\) > 0 && !keep\(v, FromSlice\(buf\)\)/if !keep(v, FromSlice(buf))/' \
+    "${diff_test[@]}"
+control "ChunkBy cuts where the key stays" chunk_by.go \
+    's/len\(buf\) > 0 && k != last/len(buf) > 0 \&\& k == last/' \
+    "${diff_test[@]}"
+control "SplitIn rounds the size up by two" split_in.go \
+    's/if count%n != 0 \{\n\t\tsize\+\+\n\t\}/if count%n != 0 {\n\t\tsize += 2\n\t}/' \
+    "${diff_test[@]}"
+control "Split gives the extra values to the last groups" split.go \
+    's/if i < extra \{\n\t\t\t\tend\+\+/if i >= n-extra {\n\t\t\t\tend++/' \
+    "${diff_test[@]}"
+
 # The generator has to make every shape. Its floors fail when one is missing.
 control "the generator never stops the consumer early" internal/leanmodel/lean_test.go \
-    's/for stop := -1; stop <= src\.length\(\)\+1; stop\+\+/for stop := -1; stop < 0; stop++/' \
+    's/for stop := -1; stop <= leanStopBound\(ops, src\.length\(\)\)\+1; stop\+\+/for stop := -1; stop < 0; stop++/' \
     "${diff_test[@]}"
 control "the generator never makes an empty source" internal/leanmodel/lean_test.go \
     's/n := leanIntArg\(r, 0, 0, 1,/n := leanIntArg(r, 1, 1, 1,/' \
     "${diff_test[@]}"
 control "the generator never makes a negative Take" internal/leanmodel/lean_test.go \
     's/length\+1, 5, -1, -2, -3, -length-1, math\.MinInt, math\.MaxInt\)/length+1, 5, math.MaxInt)/' \
+    "${diff_test[@]}"
+
+control "the generator never makes a chunk size under 1" internal/leanmodel/lean_test.go \
+    's/length\+1, 0, -1, math\.MinInt, math\.MaxInt\)\n\tcase "splitIn"/length+1, math.MaxInt)\n\tcase "splitIn"/' \
+    "${diff_test[@]}"
+control "the generator never cuts a chain in groups" internal/leanmodel/lean_test.go \
+    's/if i%2 == 1 \{/if i%2 == 3 {/' \
+    "${diff_test[@]}"
+control "the generator never makes a source of 16 values" internal/leanmodel/lean_test.go \
+    's/3, 4, 5, 8, 16\)/3, 4, 5, 8, 8)/' \
+    "${diff_test[@]}"
+control "the generator never makes an ascending ChunkWhile" internal/leanmodel/lean_test.go \
+    's/return leanKeep\{kind: "ascending"\}/return leanKeep{kind: "always"}/' \
+    "${diff_test[@]}"
+control "the generator never chains Slice" internal/leanmodel/lean_test.go \
+    's/"multiply", "pad", "slice",/"multiply", "pad",/' \
     "${diff_test[@]}"
 
 # The model as a program, which the proofs don't pin, so only the
@@ -144,6 +228,25 @@ control --lean "the model's source is cut one read late" proof/Main.lean \
     "${diff_test[@]}"
 control --lean "the model's keys of an endless source repeat every two" proof/Main.lean \
     's/\(i : Int\) % 3, v/(i : Int) % 2, v/' \
+    "${diff_test[@]}"
+
+control --lean "the model's ChunkWhile keeps a run one value short" proof/Main.lean \
+    's/\| \.shorter k, _, buf => decide \(buf\.length < k\)/| .shorter k, _, buf => decide (buf.length <= k)/' \
+    "${diff_test[@]}"
+control --lean "the model's remainder function is Euclidean" proof/Main.lean \
+    's/\| \.rem m, x => Int\.tmod x m/| .rem m, x => Int.emod x m/' \
+    "${diff_test[@]}"
+control --lean "the model says a call that panics is a run that panics" proof/Main.lean \
+    's/Json\.str "callpanicked"/Json.str "panicked"/' \
+    "${diff_test[@]}"
+control --lean "the model separates the pairs of a group by commas" proof/Main.lean \
+    's/groupEnd showPair ";"/groupEnd showPair ","/' \
+    "${diff_test[@]}"
+control --lean "the model pads with zero" proof/Main.lean \
+    's/\(fun j => j\.getObjValAs\? Int "fill"\)/(fun _ => pure 0)/' \
+    "${diff_test[@]}"
+control --lean "the model's SplitIn is Split" proof/Main.lean \
+    's/Proc\.splitInCall \(← g/Proc.splitCall (← g/' \
     "${diff_test[@]}"
 
 exit $failed

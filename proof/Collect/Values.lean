@@ -197,21 +197,33 @@ theorem out_emitAll (l : List α) : (emitAll l).out = l := by
   | nil => rfl
   | cons v vs ih => simp [emitAll, ih]
 
-/-- `takeLast` yields only once its source has returned: a source that
-never returns, such as an endless one, makes it read for ever and yield
-nothing, which Lean models as `diverge`. -/
-theorem out_takeLast (n : Nat) (c : Proc α) (hc : c.fin = .returned) :
-    (takeLast n c).out = keepLast n c.out := by
-  unfold takeLast
-  suffices ∀ buf : List α, (forRange takeLastBody
-      (fun buf => emitAll (keepLast n buf)) c buf).out = keepLast n (buf ++ c.out) by
+/-- A method that reads every value first yields only once its source has
+returned: a source that never returns, such as an endless one, makes it read
+for ever and yield nothing, which Lean models as `diverge`. -/
+theorem out_readAllThen_of_ne (g : List α → List β) (c : Proc α) :
+    (readAllThen g c).out = if c.fin = .returned then g c.out else [] := by
+  unfold readAllThen
+  suffices ∀ buf : List α, (forRange readAllBody
+      (fun buf => emitAll (g buf)) c buf).out =
+        if c.fin = .returned then g (buf ++ c.out) else [] by
     simpa using this []
   induction c with
   | done => intro buf; simp [out_emitAll]
-  | diverge => simp at hc
-  | panic => simp at hc
-  | read k ih => intro buf; simpa using ih (by simpa using hc) buf
-  | emit v k ih => intro buf; simp [takeLastBody, ih _ (by simpa using hc)]
+  | diverge => intro buf; simp
+  | panic => intro buf; simp
+  | read k ih => intro buf; simp only [forRange_read, out_read, fin_read]; exact ih buf
+  | emit v k ih =>
+    intro buf
+    simp only [forRange_emit, Ctl.run_cont, readAllBody, fin_emit, out_emit, ih (true) (buf ++ [v])]
+    by_cases h : (k true).fin = .returned <;> simp [h]
+
+theorem out_readAllThen (g : List α → List β) (c : Proc α) (hc : c.fin = .returned) :
+    (readAllThen g c).out = g c.out := by
+  simp [out_readAllThen_of_ne, hc]
+
+theorem out_takeLast (n : Nat) (c : Proc α) (hc : c.fin = .returned) :
+    (takeLast n c).out = keepLast n c.out :=
+  out_readAllThen _ c hc
 
 theorem out_take_nonneg (n : Int) (hn : 0 ≤ n) (c : Proc α) :
     (take n c).out = c.out.take n.toNat := by

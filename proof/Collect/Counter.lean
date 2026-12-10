@@ -94,6 +94,102 @@ theorem take_last_values :
       (take (-9223372036854775808) (ofList [1, 2])).out = [1, 2] := by
   decide
 
+/-! ## The buffering methods -/
+
+/-- `Chunk` of a size under 1 panics when it is called, before it reads
+anything (`chunk.go:13`, `chunkCheckSize`): it returns no collection, so no
+flatten of it is the identity or anything else. The law has `n > 0` as a
+condition of the call. -/
+theorem chunk_nonpositive_panics (c : Proc Nat) :
+    chunk 0 c = none ∧ chunk (-1) c = none ∧ chunk (-9223372036854775808) c = none := by
+  simp [chunk]
+
+theorem chunk_positive_returns (c : Proc Nat) : chunk 3 c = some (chunkLoop 3 c) := by
+  simp [chunk]
+
+/-- The panic is a decision of the contract (it is `slices.Chunk`'s too) and
+not what keeps `Chunk` then flatten the identity: the loop, with the check
+gone, treats a size of 0 as a size of 1, and flattens to the same values. -/
+theorem chunk_unguarded_zero :
+    (chunkLoop 0 (ofList [1, 2, 3])).out = [[1], [2], [3]] ∧
+      (flatten (chunkLoop 0 (ofList [1, 2, 3]))).out = [1, 2, 3] := by
+  decide
+
+/-- `Chunk` then flatten yields what the collection yields, and reads more
+than the collection does for a consumer that stops: the first value is not
+yielded before its chunk is full. -/
+theorem chunk_flatten_reads_ahead :
+    reads ((flatten (chunkLoop 3 (ofList [1, 2, 3, 4, 5, 6]))).trace (stopAt 0)).1 = 3 ∧
+      reads ((ofList [1, 2, 3, 4, 5, 6]).trace (stopAt 0)).1 = 1 := by
+  decide
+
+/-- For a source that does not return, `Chunk` then flatten loses the chunk
+that was not full when the source was cut. So the law is an equality for a
+source that returns (`chunk_flatten`) and a prefix for any source
+(`chunk_flatten_prefix`). -/
+theorem chunk_flatten_drops_partial :
+    (flatten (chunkLoop 3 (endless id 5))).out = [0, 1, 2] ∧ (endless id 5).out = [0, 1, 2, 3, 4] := by
+  decide
+
+/-- `ChunkWhile` yields a run once it has read the value that ends it, one
+more than the run: that value is read, and kept for the next run. `Chunk`
+reads no more than its chunk. -/
+theorem chunkWhile_reads_past_run :
+    (chunkWhile (fun v buf => decide (v = buf.getLast?.getD 0 + 1)) (ofList [1, 2, 3, 7, 8])).out =
+        [[1, 2, 3], [7, 8]] ∧
+      reads ((chunkWhile (fun v buf => decide (v = buf.getLast?.getD 0 + 1))
+        (ofList [1, 2, 3, 7, 8])).trace (stopAt 0)).1 = 4 ∧
+      reads ((chunkLoop 3 (ofList [1, 2, 3, 7, 8])).trace (stopAt 0)).1 = 3 := by
+  decide
+
+/-- `UniqueBy` is not `ChunkBy` that keeps one of each run: a value that
+came before and is not next to it is dropped too, which is why it keeps every
+key it has seen (`unique_by.go:7`). -/
+theorem unique_not_adjacent :
+    (uniqueBy id (ofList [1, 2, 1])).out = [1, 2] ∧
+      (chunkBy id (ofList [1, 2, 1])).out = [[1], [2], [1]] := by
+  decide
+
+/-- `Multiply` reads its source once: three copies of two values read two. -/
+theorem multiply_reads_once :
+    (multiply 3 (ofList [1, 2])).out = [1, 2, 1, 2, 1, 2] ∧ (multiply 3 (ofList [1, 2])).nreads = 2 := by
+  decide
+
+/-- `Multiply` of a count that is not positive returns before it reads, as
+`multiply.go:7-9` does: it does not read a source to find it has nothing to
+repeat. -/
+theorem multiply_nonpositive_reads_nothing :
+    (multiply 0 (ofList [1, 2])).nreads = 0 ∧ (multiply 1 (ofList [1, 2])).nreads = 2 := by
+  decide
+
+/-- `Reverse` is an involution on a source that returns (`reverse_reverse`),
+and not on one that does not: both reads see no end, and yield nothing. -/
+theorem reverse_involution_needs_finite :
+    (reverse (reverse (endless id 3))).out = [] ∧ (endless id 3).out = [0, 1, 2] := by
+  decide
+
+/-- A method that reads every value first, over a source that never
+returns, yields nothing and diverges, whatever it is: the first value is not
+the first of anything yet. -/
+theorem sort_endless_yields_nothing (f : Nat → Int) :
+    (sortBy f (endless id 3)).out = [] ∧ (sortBy f (endless id 3)).fin = .diverged := by
+  refine ⟨?_, ?_⟩
+  · rw [sortBy, sortFunc, out_readAllThen_of_ne]
+    simp [endless_fin_ne]
+  · rw [sortBy, sortFunc, fin_readAllThen, endless_fin_ne]
+
+/-- `SortByDesc` is not `Reverse` of `SortBy`: equal keys keep their order in
+each, so with a tie they come out in opposite orders. -/
+theorem sortByDesc_not_reverse_sortBy :
+    (sortByDesc (fun x => x / 10) (ofList [10, 11])).out = [10, 11] ∧
+      (reverse (sortBy (fun x => x / 10) (ofList [10, 11]))).out = [11, 10] := by
+  constructor
+  · rw [sortByDesc, sortFunc, out_readAllThen _ _ (ofList_fin _), ofList_out]
+    simp [stableSort, cmpInt]
+  · rw [reverse, out_readAllThen _ _ (by rw [sortBy, sortFunc, fin_readAllThen, ofList_fin])]
+    rw [sortBy, sortFunc, out_readAllThen _ _ (ofList_fin _), ofList_out]
+    simp [stableSort, cmpInt]
+
 /-! ## The hypotheses can be met -/
 
 /-- An endless source cut by `Take`, run against a consumer that stops

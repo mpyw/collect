@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"iter"
 	"math"
@@ -114,15 +115,18 @@ func (p leanPred) fn() func(int) bool {
 	return func(x int) bool { return !inner(x) }
 }
 
-// leanFn is a function of the generator: x, x + c, x * c or -x.
+// leanFn is a function of the generator: x, x + c, x * c, -x or x % m.
 type leanFn struct {
-	kind string // id, add, mul or neg
-	c    int
+	kind string // id, add, mul, neg or rem
+	c    int    // add, mul, and m of rem
 }
 
 func (f leanFn) spec() map[string]any {
-	if f.kind == "add" || f.kind == "mul" {
+	switch f.kind {
+	case "add", "mul":
 		return map[string]any{"f": f.kind, "c": f.c}
+	case "rem":
+		return map[string]any{"f": f.kind, "m": f.c}
 	}
 	return map[string]any{"f": f.kind}
 }
@@ -135,8 +139,77 @@ func (f leanFn) fn() func(int) int {
 		return func(x int) int { return x * f.c }
 	case "neg":
 		return func(x int) int { return -x }
+	case "rem":
+		return func(x int) int { return x % f.c }
 	}
 	return func(x int) int { return x }
+}
+
+// leanKeep is what ChunkWhile asks of a value and the run so far.
+type leanKeep struct {
+	kind string // always, never, ascending, shorter, sumBelow or sameParity
+	n    int    // shorter: the length, sumBelow: the sum
+}
+
+func (k leanKeep) spec() map[string]any {
+	switch k.kind {
+	case "shorter":
+		return map[string]any{"keep": k.kind, "k": k.n}
+	case "sumBelow":
+		return map[string]any{"keep": k.kind, "t": k.n}
+	}
+	return map[string]any{"keep": k.kind}
+}
+
+func (k leanKeep) fn() func(v int, run []int) bool {
+	switch k.kind {
+	case "always":
+		return func(int, []int) bool { return true }
+	case "never":
+		return func(int, []int) bool { return false }
+	case "ascending":
+		return func(v int, run []int) bool { return v >= run[len(run)-1] }
+	case "shorter":
+		return func(_ int, run []int) bool { return len(run) < k.n }
+	case "sumBelow":
+		return func(v int, run []int) bool {
+			sum := v
+			for _, w := range run {
+				sum += w
+			}
+			return sum <= k.n
+		}
+	}
+	return func(v int, run []int) bool { return v%2 == run[0]%2 }
+}
+
+// leanGroup is the method that cuts the end of a chain into groups: Chunk,
+// ChunkWhile, ChunkBy, SplitIn or Split. It may be followed by FlatMap of the
+// identity, which undoes the cut.
+type leanGroup struct {
+	kind string // chunk, chunkWhile, chunkBy, splitIn or split
+	n    int    // chunk, splitIn and split
+	keep leanKeep
+	key  leanFn // chunkBy
+	sel  string // for a keyed collection
+}
+
+func (g leanGroup) MarshalJSON() ([]byte, error) {
+	m := map[string]any{"kind": g.kind}
+	switch g.kind {
+	case "chunk", "splitIn", "split":
+		m["n"] = g.n
+	case "chunkWhile":
+		for k, v := range g.keep.spec() {
+			m[k] = v
+		}
+	case "chunkBy":
+		m["f"] = g.key.spec()
+	}
+	if g.sel != "" {
+		m["sel"] = g.sel
+	}
+	return json.Marshal(m)
 }
 
 // leanSel is what a function of a keyed method reads of the pair: its key,
@@ -153,11 +226,13 @@ func leanSel(sel string) func(k, v int) int {
 
 // leanOp is one method applied to a chain.
 type leanOp struct {
-	name string // map, filter, reject, take, skip, takeWhile, takeUntil, skipWhile or skipUntil
-	sel  string // for a keyed method
-	n    int    // take and skip
-	pred leanPred
-	f    leanFn
+	name   string // map, filter, reject, take, skip, takeWhile, takeUntil, skipWhile, skipUntil, reverse, sortBy, sortByDesc, uniqueBy, multiply, pad or slice
+	sel    string // for a keyed method
+	n      int    // take, skip and multiply; the size of pad and the offset of slice
+	length int    // slice
+	fill   int    // pad
+	pred   leanPred
+	f      leanFn
 }
 
 func (o leanOp) MarshalJSON() ([]byte, error) {
@@ -166,9 +241,14 @@ func (o leanOp) MarshalJSON() ([]byte, error) {
 		m["sel"] = o.sel
 	}
 	switch o.name {
-	case "take", "skip":
+	case "take", "skip", "multiply":
 		m["n"] = o.n
-	case "map":
+	case "pad":
+		m["size"], m["fill"] = o.n, o.fill
+	case "slice":
+		m["offset"], m["length"] = o.n, o.length
+	case "reverse":
+	case "map", "sortBy", "sortByDesc", "uniqueBy":
 		m["arg"] = o.f.spec()
 	default:
 		m["arg"] = o.pred.spec()
@@ -200,7 +280,9 @@ type leanRequest struct {
 	Adapter *leanAdapter `json:"adapter,omitempty"`
 	Ops     []leanOp     `json:"ops"`
 	End     string       `json:"end,omitempty"` // pairs, keys or values
-	Stop    *int         `json:"stop"`          // the consumer stops at this value, or never
+	Group   *leanGroup   `json:"group,omitempty"`
+	Flatten bool         `json:"flatten,omitempty"` // FlatMap of the identity after Group
+	Stop    *int         `json:"stop"`              // the consumer stops at this value, or never
 }
 
 // leanCase is a request and the shapes it is one of, which the floors count.
@@ -232,18 +314,71 @@ func leanGenPred(r *rand.Rand, depth int) leanPred {
 }
 
 func leanGenFn(r *rand.Rand) leanFn {
-	switch r.IntN(5) {
+	switch r.IntN(7) {
 	case 0:
 		return leanFn{kind: "id"}
 	case 1, 2:
 		return leanFn{kind: "add", c: r.IntN(7) - 3}
 	case 3:
 		return leanFn{kind: "mul", c: r.IntN(5) - 1}
+	case 4, 5:
+		// Few values, so that keys tie: the sorts have to keep ties in
+		// order, and UniqueBy and ChunkBy have keys to compare.
+		return leanFn{kind: "rem", c: 2 + r.IntN(3)}
 	}
 	return leanFn{kind: "neg"}
 }
 
-var leanOpNames = []string{"map", "filter", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil"}
+func leanGenKeep(r *rand.Rand) leanKeep {
+	switch r.IntN(6) {
+	case 0:
+		return leanKeep{kind: "always"}
+	case 1:
+		return leanKeep{kind: "never"}
+	case 2:
+		return leanKeep{kind: "ascending"}
+	case 3:
+		return leanKeep{kind: "shorter", n: 1 + r.IntN(4)}
+	case 4:
+		return leanKeep{kind: "sumBelow", n: r.IntN(12) - 2}
+	}
+	return leanKeep{kind: "sameParity"}
+}
+
+var leanOpNames = []string{
+	"map", "filter", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
+	"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "pad", "slice",
+}
+
+// leanWorldOps are the methods of a world: Pad has no keyed form.
+func leanWorldOps(world string) []string {
+	if world == "seq" {
+		return leanOpNames
+	}
+	return slices.DeleteFunc(slices.Clone(leanOpNames), func(name string) bool { return name == "pad" })
+}
+
+var leanGroupKinds = []string{"chunk", "chunkWhile", "chunkBy", "splitIn", "split"}
+
+// leanGenGroup makes the method that ends a chain in groups, with sizes
+// that reach its edges: under 1, which panics, 1, and past the end.
+func leanGenGroup(r *rand.Rand, kind string, keyed bool, length int) leanGroup {
+	g := leanGroup{kind: kind}
+	if keyed {
+		g.sel = []string{"key", "value", "sum"}[r.IntN(3)]
+	}
+	switch kind {
+	case "chunk":
+		g.n = leanIntArg(r, 1, 1, 2, 2, 3, 4, length, length+1, 0, -1, math.MinInt, math.MaxInt)
+	case "splitIn", "split":
+		g.n = leanIntArg(r, 1, 2, 2, 3, 4, length, length+1, 0, -1, math.MinInt, math.MaxInt)
+	case "chunkWhile":
+		g.keep = leanGenKeep(r)
+	case "chunkBy":
+		g.key = leanGenFn(r)
+	}
+	return g
+}
 
 // leanGenOp picks a method, and arguments that reach its edges: counts of
 // 0, past the end, negative, and the extremes of an int.
@@ -257,8 +392,18 @@ func leanGenOp(r *rand.Rand, name string, keyed bool, length int) leanOp {
 		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, 5, -1, -2, -3, -length-1, math.MinInt, math.MaxInt)
 	case "skip":
 		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, -1, -2, math.MinInt, math.MaxInt)
-	case "map":
+	case "map", "sortBy", "sortByDesc", "uniqueBy":
 		op.f = leanGenFn(r)
+	case "reverse":
+	case "multiply":
+		// Small: the run makes every copy, and the Lean model a list of them.
+		op.n = leanIntArg(r, 0, 1, 2, 2, 3, 4, -1, math.MinInt)
+	case "pad":
+		op.n = r.IntN(17) - 8
+		op.fill = 100 + r.IntN(3)
+	case "slice":
+		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, -1, -2, -length, math.MinInt, math.MaxInt)
+		op.length = leanIntArg(r, 0, 1, 2, 3, length, -1, -2, math.MinInt, math.MaxInt)
 	default:
 		op.pred = leanGenPred(r, 1)
 	}
@@ -273,13 +418,17 @@ func leanGenSource(r *rand.Rand, world string) (leanSource, []string) {
 		src := leanSource{Kind: "endless", Start: r.IntN(5) - 2, Step: r.IntN(4) - 1, Limit: 1 + r.IntN(8)}
 		return src, []string{"src:endless"}
 	}
-	n := leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8)
+	// 16 is past the 12 values up to which a sort that is not stable is
+	// still one: it takes this many to tell SortStableFunc from SortFunc.
+	n := leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8, 16)
 	tags := []string{"src:list"}
 	switch {
 	case n == 0:
 		tags = append(tags, "src:empty")
 	case n == 1:
 		tags = append(tags, "src:one")
+	case n > 12:
+		tags = append(tags, "src:long", "src:huge")
 	case n >= 4:
 		tags = append(tags, "src:long")
 	default:
@@ -372,10 +521,11 @@ func leanGenCases(r *rand.Rand, world string, chains int) []leanCase {
 		// and a method as its source.
 		var ops []leanOp
 		depth := 1 + r.IntN(3)
+		names := leanWorldOps(world)
 		for d := 0; d < depth; d++ {
-			name := leanOpNames[r.IntN(len(leanOpNames))]
-			if d == 0 && i < len(leanOpNames) {
-				name = leanOpNames[i]
+			name := names[r.IntN(len(names))]
+			if d == 0 && i < len(names) {
+				name = names[i]
 			}
 			ops = append(ops, leanGenOp(r, name, keyed, src.length()))
 		}
@@ -409,20 +559,28 @@ func leanGenCases(r *rand.Rand, world string, chains int) []leanCase {
 				tags = append(tags, "pred:"+op.pred.kind)
 			}
 		}
-		if world == "seq2" {
-			req.End = []string{"pairs", "keys", "values"}[r.IntN(3)]
-		}
 		if world == "adapt" {
 			adapter := leanAdapters[r.IntN(len(leanAdapters))]
 			req.Adapter = &adapter
-			req.End = []string{"pairs", "keys", "values"}[r.IntN(3)]
 			tags = append(tags, "adapter:"+req.Adapter.kind)
 		}
-		if req.End != "" {
+		// Every other chain ends in a method that cuts it into groups, each
+		// kind in turn, and in the seq world every other round of them with
+		// FlatMap of the identity after it. The rest end as a keyed
+		// collection can: in its pairs, keys or values.
+		if i%2 == 1 {
+			g := leanGenGroup(r, leanGroupKinds[(i/2)%len(leanGroupKinds)], keyed, src.length())
+			req.Group = &g
+			req.Flatten = !keyed && (i/2/len(leanGroupKinds))%2 == 1
+			tags = append(tags, leanGroupTags(world, g, src.length(), req.Flatten)...)
+		} else if keyed {
+			req.End = []string{"pairs", "keys", "values"}[r.IntN(3)]
 			tags = append(tags, "end:"+req.End)
 		}
-		// Every position of an early stop, and one past the end.
-		for stop := -1; stop <= src.length()+1; stop++ {
+		// Every position of an early stop, and one past the end. A method
+		// that repeats or pads yields more than its source has, and the
+		// positions go as far as that.
+		for stop := -1; stop <= leanStopBound(ops, src.length())+1; stop++ {
 			c := req
 			stopTags := append([]string(nil), tags...)
 			if stop < 0 {
@@ -436,6 +594,45 @@ func leanGenCases(r *rand.Rand, world string, chains int) []leanCase {
 		}
 	}
 	return cases
+}
+
+// leanGroupTags are the shapes of a group end that the floors count.
+func leanGroupTags(world string, g leanGroup, length int, flatten bool) []string {
+	tags := []string{world + ":" + g.kind, "group:" + g.kind}
+	if flatten {
+		tags = append(tags, "group:flatten:"+g.kind)
+	}
+	switch {
+	case g.kind == "chunkWhile":
+		tags = append(tags, "keep:"+g.keep.kind)
+	case g.kind == "chunkBy":
+		tags = append(tags, "key:"+g.key.kind)
+	case g.n == math.MinInt:
+		tags = append(tags, g.kind+":min int")
+	case g.n < 0:
+		tags = append(tags, g.kind+":negative")
+	case g.n == 0:
+		tags = append(tags, g.kind+":zero")
+	case g.n > length:
+		tags = append(tags, g.kind+":past the end")
+	default:
+		tags = append(tags, g.kind+":within")
+	}
+	return tags
+}
+
+// leanStopBound is how many values the chain can yield at most, up to a
+// cap: as many as its source has, more after a method that repeats or pads.
+func leanStopBound(ops []leanOp, length int) int {
+	for _, op := range ops {
+		switch op.name {
+		case "multiply":
+			length *= max(op.n, 1)
+		case "pad":
+			length = max(length, op.n, -op.n)
+		}
+	}
+	return min(length, 24)
 }
 
 // leanDivergedValue is what a source that has read as many values as its limit
@@ -522,6 +719,20 @@ func leanApplySeq(c collect.Collection[int], op leanOp) collect.Collection[int] 
 		return c.TakeUntil(op.pred.fn())
 	case "skipWhile":
 		return c.SkipWhile(op.pred.fn())
+	case "reverse":
+		return c.Reverse()
+	case "sortBy":
+		return c.SortBy(op.f.fn())
+	case "sortByDesc":
+		return c.SortByDesc(op.f.fn())
+	case "uniqueBy":
+		return c.UniqueBy(op.f.fn())
+	case "multiply":
+		return c.Multiply(op.n)
+	case "pad":
+		return c.Pad(op.n, op.fill)
+	case "slice":
+		return c.Slice(op.n, op.length)
 	}
 	return c.SkipUntil(op.pred.fn())
 }
@@ -529,14 +740,28 @@ func leanApplySeq(c collect.Collection[int], op leanOp) collect.Collection[int] 
 func leanApplySeq2(c collect.KeyedCollection[int, int], op leanOp) collect.KeyedCollection[int, int] {
 	sel := leanSel(op.sel)
 	match := func(k, v int) bool { return false }
-	if op.name != "map" && op.name != "take" && op.name != "skip" {
+	switch op.name {
+	case "filter", "reject", "takeWhile", "takeUntil", "skipWhile", "skipUntil":
 		pred := op.pred.fn()
 		match = func(k, v int) bool { return pred(sel(k, v)) }
 	}
+	f := op.f.fn()
+	key := func(k, v int) int { return f(sel(k, v)) }
 	switch op.name {
 	case "map":
-		f := op.f.fn()
-		return c.Map(func(k, v int) int { return f(sel(k, v)) })
+		return c.Map(key)
+	case "reverse":
+		return c.Reverse()
+	case "sortBy":
+		return c.SortBy(key)
+	case "sortByDesc":
+		return c.SortByDesc(key)
+	case "uniqueBy":
+		return c.UniqueBy(key)
+	case "multiply":
+		return c.Multiply(op.n)
+	case "slice":
+		return c.Slice(op.n, op.length)
 	case "filter":
 		return c.Filter(match)
 	case "reject":
@@ -597,6 +822,84 @@ func leanFinish(run *leanRun) {
 	}
 }
 
+// leanCall makes the call of a method that panics when it is called, as
+// Chunk does for a size under 1. Such a panic is the outcome "callpanicked",
+// and the run ends before its consumer starts.
+func leanCall[V any](run *leanRun, call func() V) (v V, ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if err, isErr := r.(error); isErr && errors.Is(err, collect.ErrInvalidArgument) {
+				run.outcome = "callpanicked"
+			} else {
+				run.outcome = "panicked: " + fmt.Sprint(r)
+			}
+			ok = false
+		}
+	}()
+	return call(), true
+}
+
+// leanCutSeq is the method that ends a chain of Collection[int] in groups.
+func leanCutSeq(c collect.Collection[int], g leanGroup) collect.Collection[collect.Collection[int]] {
+	switch g.kind {
+	case "chunk":
+		return c.Chunk(g.n)
+	case "chunkWhile":
+		keep := g.keep.fn()
+		return c.ChunkWhile(func(v int, run collect.Collection[int]) bool {
+			return keep(v, slices.Collect(run.Seq()))
+		})
+	case "chunkBy":
+		return c.ChunkBy(g.key.fn())
+	case "splitIn":
+		return c.SplitIn(g.n)
+	}
+	return c.Split(g.n)
+}
+
+// leanCutSeq2 is the same for a chain of KeyedCollection[int, int]. The
+// functions read what leanSel says of each pair.
+func leanCutSeq2(c collect.KeyedCollection[int, int], g leanGroup) collect.Collection[collect.KeyedCollection[int, int]] {
+	sel := leanSel(g.sel)
+	switch g.kind {
+	case "chunk":
+		return c.Chunk(g.n)
+	case "chunkWhile":
+		keep := g.keep.fn()
+		return c.ChunkWhile(func(k, v int, run collect.KeyedCollection[int, int]) bool {
+			var seen []int
+			for rk, rv := range run.Seq() {
+				seen = append(seen, sel(rk, rv))
+			}
+			return keep(sel(k, v), seen)
+		})
+	case "chunkBy":
+		f := g.key.fn()
+		return c.ChunkBy(func(k, v int) int { return f(sel(k, v)) })
+	case "splitIn":
+		return c.SplitIn(g.n)
+	}
+	return c.Split(g.n)
+}
+
+// leanFormatGroup writes a group as the Lean model does: [1,2,3].
+func leanFormatGroup(c collect.Collection[int]) string {
+	var parts []string
+	for v := range c.Seq() {
+		parts = append(parts, strconv.Itoa(v))
+	}
+	return "[" + strings.Join(parts, ",") + "]"
+}
+
+// leanFormatGroup2 writes a group of pairs: [0,1;2,3].
+func leanFormatGroup2(c collect.KeyedCollection[int, int]) string {
+	var parts []string
+	for k, v := range c.Seq() {
+		parts = append(parts, strconv.Itoa(k)+","+strconv.Itoa(v))
+	}
+	return "[" + strings.Join(parts, ";") + "]"
+}
+
 // leanGo runs the chain of the request on collect.
 func leanGo(req leanRequest) leanRun {
 	run := &leanRun{}
@@ -606,6 +909,21 @@ func leanGo(req leanRequest) leanRun {
 			c = leanApplySeq(c, op)
 		}
 		run.built = run.reads
+		if req.Group != nil {
+			cut, ok := leanCall(run, func() collect.Collection[collect.Collection[int]] {
+				return leanCutSeq(c, *req.Group)
+			})
+			run.built = run.reads
+			switch {
+			case !ok:
+			case req.Flatten:
+				flat := cut.FlatMap(func(group collect.Collection[int]) collect.Collection[int] { return group })
+				leanConsume(run, flat.Seq(), strconv.Itoa, req.Stop)
+			default:
+				leanConsume(run, cut.Seq(), leanFormatGroup, req.Stop)
+			}
+			return *run
+		}
 		leanConsume(run, c.Seq(), strconv.Itoa, req.Stop)
 		return *run
 	}
@@ -619,6 +937,16 @@ func leanGo(req leanRequest) leanRun {
 		kc = leanApplySeq2(kc, op)
 	}
 	run.built = run.reads
+	if req.Group != nil {
+		cut, ok := leanCall(run, func() collect.Collection[collect.KeyedCollection[int, int]] {
+			return leanCutSeq2(kc, *req.Group)
+		})
+		run.built = run.reads
+		if ok {
+			leanConsume(run, cut.Seq(), leanFormatGroup2, req.Stop)
+		}
+		return *run
+	}
 	switch req.End {
 	case "keys":
 		leanConsume(run, kc.Keys().Seq(), strconv.Itoa, req.Stop)
@@ -636,7 +964,7 @@ func leanGo(req leanRequest) leanRun {
 func leanFloors() map[string]int {
 	floors := map[string]int{
 		"src:empty": 30, "src:one": 30, "src:short": 30, "src:long": 30,
-		"src:cut": 10, "src:endless": 60,
+		"src:cut": 10, "src:endless": 60, "src:huge": 30,
 		"stop:never": 100, "stop:0": 100, "stop:1": 100, "stop:2": 100, "stop:3": 100,
 		"depth:0": 5, "depth:1": 100, "depth:2": 100, "depth:3": 100,
 		"take:negative": 30, "take:zero": 30, "take:past the end": 30, "take:within": 30,
@@ -646,9 +974,34 @@ func leanFloors() map[string]int {
 		"end:pairs": 20, "end:keys": 20, "end:values": 20,
 	}
 	for _, world := range []string{"seq", "seq2", "adapt"} {
-		for _, name := range leanOpNames {
+		// Named here, not read from the generator's list: a method that the
+		// list drops has to fail its floor.
+		for _, name := range []string{
+			"map", "filter", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
+			"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "slice",
+		} {
 			floors[world+":"+name] = 20
 		}
+		if world == "seq" {
+			floors["seq:pad"] = 20
+		}
+		for _, kind := range leanGroupKinds {
+			floors[world+":"+kind] = 20
+		}
+	}
+	for _, kind := range leanGroupKinds {
+		floors["group:flatten:"+kind] = 12
+	}
+	for _, kind := range []string{"chunk", "splitIn", "split"} {
+		for _, edge := range []string{"zero", "negative", "min int", "past the end", "within"} {
+			floors[kind+":"+edge] = 20
+		}
+	}
+	for _, keep := range []string{"always", "never", "ascending", "shorter", "sumBelow", "sameParity"} {
+		floors["keep:"+keep] = 10
+	}
+	for _, key := range []string{"id", "add", "mul", "neg", "rem"} {
+		floors["key:"+key] = 5
 	}
 	return floors
 }
@@ -657,7 +1010,7 @@ func TestGoAgreesWithLean(t *testing.T) {
 	r := rand.New(rand.NewPCG(20260710, 1))
 	var cases []leanCase
 	for _, world := range []string{"seq", "seq2", "adapt"} {
-		cases = append(cases, leanGenCases(r, world, 200)...)
+		cases = append(cases, leanGenCases(r, world, 300)...)
 	}
 	requests := make([]leanRequest, len(cases))
 	seen := map[string]int{}
@@ -701,7 +1054,7 @@ func TestGoAgreesWithLean(t *testing.T) {
 	// The answers have to include the runs the laws are about: a source cut
 	// where it would go on, an endless source that a method or the consumer
 	// ended, and runs that return. Lean never says a run panics.
-	for outcome, floor := range map[string]int{"returned": 1000, "diverged": 100} {
+	for outcome, floor := range map[string]int{"returned": 1000, "diverged": 100, "callpanicked": 100} {
 		if outcomes[outcome] < floor {
 			t.Errorf("the Lean model gave %d runs that %s, want at least %d", outcomes[outcome], outcome, floor)
 		}

@@ -23,9 +23,9 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 
 ### Proofs
 
-- `proof/` proves the laziness rules above in Lean for `Map`, `Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile`, `SkipUntil`, `Keyed`, `KeyBy`, `MapWithKeys`, `Keys` and `Values`. `proof/INVARIANTS.md` lists each claim, its theorems and what else checks it. The roadmap is in #12.
-- `proof/Collect/Method.lean` ports each of those loops, with the Go file and lines in its comment. Change one of those methods, and its port, in the same PR. `TestGoAgreesWithLean` (build tag `leanmodel`) fails when they differ.
-- A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `internal/leanmodel/lean_test.go`, and a seeded bug in `scripts/controls.sh`.
+- `proof/` proves the laziness rules above in Lean for `Map`, `Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile`, `SkipUntil`, `Keyed`, `KeyBy`, `MapWithKeys`, `Keys` and `Values`, and for the buffering methods `Chunk`, `ChunkWhile`, `ChunkBy`, `Split`, `SplitIn`, `Reverse`, `SortBy`, `SortByDesc`, `SortFunc`, `SortKeysBy`, `SortKeysByDesc`, `SortKeysFunc`, `UniqueBy`, `Multiply`, `Pad` and `Slice`. `proof/INVARIANTS.md` lists each claim, its theorems and what else checks it. The roadmap is in #12.
+- `proof/Collect/Method.lean` and `proof/Collect/Buffer.lean` port each of those loops, with the Go file and lines in its comment. Change one of those methods, and its port, in the same PR. `TestGoAgreesWithLean` (build tag `leanmodel`) fails when they differ.
+- A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `internal/leanmodel/lean_test.go`, and a seeded bug in `scripts/controls.sh`. A method that reads every value before its first yield is `readAllThen` of the list it computes, and says so in its doc comment; one that holds values and yields as it reads says when it yields, and has its reads proved.
 
 ### Both types
 

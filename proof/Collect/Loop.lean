@@ -33,6 +33,12 @@ inductive Ctl (β σ : Type) where
 def Ctl.yieldThen (v : β) (s : σ) : Ctl β σ :=
   .emit v (fun b => if b then .cont s else .brk)
 
+/-- `for _, u := range l { if !yield(u) { return } }`, and then the body ends
+with the state `s`. -/
+def Ctl.yieldAll : List β → σ → Ctl β σ
+  | [], s => .cont s
+  | u :: us, s => .emit u (fun b => if b then Ctl.yieldAll us s else .brk)
+
 namespace Proc
 
 /-- What a source does after its `yield` returned false and the loop

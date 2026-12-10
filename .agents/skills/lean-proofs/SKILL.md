@@ -31,6 +31,14 @@ When a theorem as first stated is false, find the counterexample, prove the stro
 | `Skip(n)` of `Take(n + m)` is `Take(m)` of `Skip(n)` | They yield the same, but at `m = 0` the first reads `n` values and the second reads none | `skip_take`, and `skip_take_reads` |
 | `Take(-n)` yields the last `n` values | Not of a source that never returns: it reads for ever and yields nothing | `out_take_neg` needs `fin = returned` |
 
+## Say when a method that buffers reads
+
+A buffering method has an answer to "when does it read": every value before the first yield (`Reverse`, the sorts, `Split`, `SplitIn`, `Pad` of a negative size, `Slice` with a negative offset or length), or a value ahead of what it yields (`ChunkWhile` and `ChunkBy` yield a run after the value that ends it), or exactly what it yields (`Chunk`, which yields a chunk when it has read its last value). State it as a theorem about reads, not as the doc comment's claim. `readAllThen_reads_all`, `Source.chunk_reads` and `Source.chunkWhile_reads` are the three shapes. A method that is `readAllThen g` gets the reads of every such method with `g` as the only thing to prove: `g` is a list function (`List.reverse`, a stable sort), and what it says of the values is a theorem about that function.
+
+A law about a buffering method usually needs the source to return. `Chunk` then flatten is the identity for a source that returns, and a prefix for one that was cut, and `Reverse` of `Reverse` of an endless source yields nothing. Prove both: the law with `fin = returned`, and the counterexample for a source that does not return (`chunk_flatten_drops_partial`, `reverse_involution_needs_finite`).
+
+A seeded bug only shows in the generator if the generator can tell the right code from the buggy one. `slices.SortFunc` is insertion sort up to 12 values, which is stable, so `SortFunc` in place of `SortStableFunc` is only caught by a source of 16 values (`src:huge`).
+
 ## Say whether a theorem is per method or per chain
 
 `map_stops` says a source that stops makes `Map` stop. `chain_stops` says it of every chain of the methods. State the per-method theorem first, since the chain theorem is an induction over it. A claim about "every chain" is not shown by testing chains, so the theorem and the test cover different things: the theorem covers every chain of the methods in `Op`, and the test covers whether the Go code is what `Method.lean` says.

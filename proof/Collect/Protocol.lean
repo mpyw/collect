@@ -138,8 +138,11 @@ theorem emitAll_wf (l : List α) : Wf (emitAll l) := by
   | nil => exact Wf.done
   | cons v vs ih => exact Wf.emit (by simp) (by simpa [emitAll] using ih)
 
-theorem takeLast_wf (n : Nat) {c : Proc α} (h : Wf c) : Wf (takeLast n c) :=
+theorem readAllThen_wf (g : List α → List β) {c : Proc α} (h : Wf c) : Wf (readAllThen g c) :=
   forRange_wf (fun _ _ => Ctl.Wf.cont) (fun _ => emitAll_wf _) h []
+
+theorem takeLast_wf (n : Nat) {c : Proc α} (h : Wf c) : Wf (takeLast n c) :=
+  readAllThen_wf _ h
 
 theorem take_wf (n : Int) {c : Proc α} (h : Wf c) : Wf (take n c) := by
   unfold take
@@ -174,6 +177,151 @@ theorem mapKV_stops (f : κ → α → β) {c : Proc (κ × α)} (h : Stops c) :
 theorem filterKV_stops (keep : κ → α → Bool) {c : Proc (κ × α)} (h : Stops c) :
     Stops (filterKV keep c) :=
   filter_stops _ h
+
+/-! ## The buffering methods keep a source that stops stopping -/
+
+theorem reverse_wf {c : Proc α} (h : Wf c) : Wf (reverse c) := readAllThen_wf _ h
+
+theorem reverse_stops {c : Proc α} (h : Stops c) : Stops (reverse c) :=
+  (reverse_wf h.wf).stops
+
+theorem sortFunc_wf (cmp : α → α → Int) {c : Proc α} (h : Wf c) : Wf (sortFunc cmp c) :=
+  readAllThen_wf _ h
+
+theorem sortFunc_stops (cmp : α → α → Int) {c : Proc α} (h : Stops c) : Stops (sortFunc cmp c) :=
+  (sortFunc_wf cmp h.wf).stops
+
+theorem sortBy_stops (f : α → Int) {c : Proc α} (h : Stops c) : Stops (sortBy f c) :=
+  sortFunc_stops _ h
+
+theorem sortByDesc_stops (f : α → Int) {c : Proc α} (h : Stops c) : Stops (sortByDesc f c) :=
+  sortFunc_stops _ h
+
+theorem sortKeysBy_stops (f : κ → Int) {c : Proc (κ × α)} (h : Stops c) :
+    Stops (sortKeysBy f c) :=
+  sortFunc_stops _ h
+
+theorem sortKeysByDesc_stops (f : κ → Int) {c : Proc (κ × α)} (h : Stops c) :
+    Stops (sortKeysByDesc f c) :=
+  sortFunc_stops _ h
+
+theorem sortKeysFunc_stops (cmp : κ → κ → Int) {c : Proc (κ × α)} (h : Stops c) :
+    Stops (sortKeysFunc cmp c) :=
+  sortFunc_stops _ h
+
+theorem splitIn_wf (n : Nat) {c : Proc α} (h : Wf c) : Wf (splitIn n c) := readAllThen_wf _ h
+
+theorem splitIn_stops (n : Nat) {c : Proc α} (h : Stops c) : Stops (splitIn n c) :=
+  (splitIn_wf n h.wf).stops
+
+theorem split_wf (n : Nat) {c : Proc α} (h : Wf c) : Wf (split n c) := readAllThen_wf _ h
+
+theorem split_stops (n : Nat) {c : Proc α} (h : Stops c) : Stops (split n c) :=
+  (split_wf n h.wf).stops
+
+theorem pad_wf (size : Int) (v : α) {c : Proc α} (h : Wf c) : Wf (pad size v c) := by
+  unfold pad
+  split
+  · exact readAllThen_wf _ h
+  · exact forRange_wf (fun _ _ => Ctl.yieldThen_wf _ _) (fun _ => emitAll_wf _) h 0
+
+theorem pad_stops (size : Int) (v : α) {c : Proc α} (h : Stops c) : Stops (pad size v c) :=
+  (pad_wf size v h.wf).stops
+
+theorem slice_wf (offset length : Int) {c : Proc α} (h : Wf c) : Wf (slice offset length c) := by
+  unfold slice
+  split
+  · exact take_wf _ (skip_wf _ h)
+  · exact readAllThen_wf _ h
+
+theorem slice_stops (offset length : Int) {c : Proc α} (h : Stops c) :
+    Stops (slice offset length c) :=
+  (slice_wf offset length h.wf).stops
+
+theorem uniqueBy_wf [DecidableEq κ] (f : α → κ) {c : Proc α} (h : Wf c) : Wf (uniqueBy f c) :=
+  forRange_wf (fun _ _ => by
+    unfold uniqueByBody
+    split
+    · exact Ctl.Wf.cont
+    · exact Ctl.yieldThen_wf _ _) (fun _ => Wf.done) h []
+
+theorem uniqueBy_stops [DecidableEq κ] (f : α → κ) {c : Proc α} (h : Stops c) :
+    Stops (uniqueBy f c) :=
+  (uniqueBy_wf f h.wf).stops
+
+theorem multiply_wf (n : Int) {c : Proc α} (h : Wf c) : Wf (multiply n c) := by
+  unfold multiply
+  split
+  · exact Wf.done
+  · exact forRange_wf (fun _ _ => Ctl.yieldThen_wf _ _) (fun _ => by
+      unfold multiplyAfter
+      split
+      · exact Wf.done
+      · exact emitAll_wf _) h []
+
+theorem multiply_stops (n : Int) {c : Proc α} (h : Stops c) : Stops (multiply n c) :=
+  (multiply_wf n h.wf).stops
+
+theorem chunkAfter_wf (buf : List α) : Wf (chunkAfter buf) := by
+  unfold chunkAfter
+  split
+  · exact Wf.done
+  · exact Wf.emit rfl Wf.done
+
+theorem chunkLoop_wf (n : Nat) {c : Proc α} (h : Wf c) : Wf (chunkLoop n c) :=
+  forRange_wf (fun _ _ => by
+    unfold chunkBody
+    split
+    · exact Ctl.Wf.cont
+    · exact Ctl.Wf.emit (by simp) (by simpa using Ctl.Wf.cont)) (fun _ => chunkAfter_wf _) h []
+
+theorem chunkLoop_stops (n : Nat) {c : Proc α} (h : Stops c) : Stops (chunkLoop n c) :=
+  (chunkLoop_wf n h.wf).stops
+
+/-- `Chunk` that panics when it is called has no process to stop. -/
+theorem chunk_stops (n : Int) {c : Proc α} (h : Stops c) {p : Proc (List α)}
+    (hp : chunk n c = some p) : Stops p := by
+  unfold chunk at hp
+  split at hp
+  · simp at hp
+  · simp only [Option.some.injEq] at hp
+    subst hp
+    exact chunkLoop_stops _ h
+
+theorem chunkWhile_wf (keep : α → List α → Bool) {c : Proc α} (h : Wf c) :
+    Wf (chunkWhile keep c) :=
+  forRange_wf (fun _ _ => by
+    unfold chunkWhileBody
+    split
+    · exact Ctl.Wf.emit (by simp) (by simpa using Ctl.Wf.cont)
+    · exact Ctl.Wf.cont) (fun _ => chunkAfter_wf _) h []
+
+theorem chunkWhile_stops (keep : α → List α → Bool) {c : Proc α} (h : Stops c) :
+    Stops (chunkWhile keep c) :=
+  (chunkWhile_wf keep h.wf).stops
+
+theorem chunkBy_wf [DecidableEq κ] [Inhabited κ] (f : α → κ) {c : Proc α} (h : Wf c) :
+    Wf (chunkBy f c) :=
+  forRange_wf (fun _ _ => by
+    unfold chunkByBody
+    split
+    · exact Ctl.Wf.emit (by simp) (by simpa using Ctl.Wf.cont)
+    · exact Ctl.Wf.cont) (fun _ => chunkAfter_wf _) h _
+
+theorem chunkBy_stops [DecidableEq κ] [Inhabited κ] (f : α → κ) {c : Proc α} (h : Stops c) :
+    Stops (chunkBy f c) :=
+  (chunkBy_wf f h.wf).stops
+
+theorem Ctl.yieldAll_wf (l : List β) (s : σ) : (Ctl.yieldAll l s).Wf := by
+  induction l with
+  | nil => exact Ctl.Wf.cont
+  | cons u us ih => exact Ctl.Wf.emit (by simp) (by simpa using ih)
+
+theorem flatten_wf {c : Proc (List α)} (h : Wf c) : Wf (flatten c) :=
+  forRange_wf (fun _ _ => Ctl.yieldAll_wf _ _) (fun _ => Wf.done) h ()
+
+theorem flatten_stops {c : Proc (List α)} (h : Stops c) : Stops (flatten c) :=
+  (flatten_wf h.wf).stops
 
 /-- A source that stops is the premise of all of the above, and the sources
 meet it. `FromSeq` of a function that calls `yield` after it returned false

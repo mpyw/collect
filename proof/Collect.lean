@@ -1,11 +1,14 @@
 import Collect.Proc
 import Collect.Loop
 import Collect.Method
+import Collect.Buffer
 import Collect.Stops
 import Collect.Protocol
 import Collect.Cut
 import Collect.Values
 import Collect.Reads
+import Collect.Buffering
+import Collect.BufferReads
 import Collect.Laws
 import Collect.Chain
 import Collect.Counter

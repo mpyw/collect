@@ -1,4 +1,4 @@
-import Collect.Reads
+import Collect.BufferReads
 
 /-!
 # Laws
