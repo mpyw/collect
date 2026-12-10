@@ -4,7 +4,9 @@ This file lists the claims that collect makes about its lazy methods and how eac
 It covers the one-to-one and filtering methods: `Map`, `MapWithKeys`, `KeyBy`, `Keyed`, `Keys`, `Values`, `Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile` and `SkipUntil`, on `Collection` and `KeyedCollection`.
 It covers the buffering methods too, which read ahead or hold values: `Chunk`, `ChunkWhile`, `ChunkBy`, `Split`, `SplitIn`, `Reverse`, `SortBy`, `SortByDesc`, `SortFunc`, `SortKeysBy`, `SortKeysByDesc`, `SortKeysFunc`, `UniqueBy`, `Multiply`, `Pad` and `Slice`.
 `SortFunc` and the `SortKeys` methods are proved, and the differential test reaches them through `SortBy`, which calls `SortFunc`, but not on their own.
-Multi-source methods (`Zip`, `Concat`) come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says.
+It covers the methods of several sources too: `Concat`, `Zip2` to `Zip5`, `CrossJoin`, `Union`, `Replace`, `Combine` and `MustCombine`, on `Collection` and `KeyedCollection`. A read there says which source it is (`r<t>` in the model's output), so the order in which the sources are read is a claim.
+`Union` and `Replace` take integer keys, so a float NaN key, which Go's map never finds, is out of the model, as for `UniqueBy`.
+The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family), and the methods that remain, come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says.
 
 ## Status key
 

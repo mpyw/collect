@@ -19,3 +19,4 @@ import Collect.CrossJoin
 import Collect.Keyed
 import Collect.Combine
 import Collect.MustCombine
+import Collect.MultiChain

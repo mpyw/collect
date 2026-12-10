@@ -1,5 +1,8 @@
 //go:build leanmodel
 
+// The cases of the world multi are part of the differential test in lean_test.go.
+//declscope:namespace lean
+
 package leanmodel
 
 import (

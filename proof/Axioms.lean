@@ -47,6 +47,7 @@ import Collect
 #print axioms Collect.chunkWhile_stops
 #print axioms Collect.chunkWhile_wf
 #print axioms Collect.cmpInt_le_zero
+#print axioms Collect.combine_chain_stops
 #print axioms Collect.combine_collection
 #print axioms Collect.combine_err
 #print axioms Collect.combine_events
@@ -56,6 +57,7 @@ import Collect
 #print axioms Collect.combine_reads_when_called
 #print axioms Collect.combine_returns
 #print axioms Collect.concat_assoc
+#print axioms Collect.concat_chain_stops
 #print axioms Collect.concat_cons
 #print axioms Collect.concat_diverged_first
 #print axioms Collect.concat_empty_left
@@ -70,6 +72,7 @@ import Collect
 #print axioms Collect.concat_stop_in_first
 #print axioms Collect.concat_stops
 #print axioms Collect.concat_wf
+#print axioms Collect.crossJoin_chain_stops
 #print axioms Collect.crossJoin_empty_other
 #print axioms Collect.crossJoin_eq
 #print axioms Collect.crossJoin_guard_needed
@@ -314,6 +317,7 @@ import Collect
 #print axioms Collect.reject_eq
 #print axioms Collect.reject_stops
 #print axioms Collect.reject_wf
+#print axioms Collect.replace_chain_stops
 #print axioms Collect.replace_empty_other
 #print axioms Collect.replace_eq
 #print axioms Collect.replace_other_diverges
@@ -413,6 +417,7 @@ import Collect
 #print axioms Collect.takeWhile_stops
 #print axioms Collect.takeWhile_wf
 #print axioms Collect.toNat_add
+#print axioms Collect.union_chain_stops
 #print axioms Collect.union_collection_wins
 #print axioms Collect.union_empty_other
 #print axioms Collect.union_eq
