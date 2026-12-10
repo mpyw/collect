@@ -28,13 +28,16 @@ type leanAnswer struct {
 	Events  []string `json:"events"`
 	Outcome string   `json:"outcome"`
 	Built   int      `json:"built"`
-	Error   *string  `json:"error"`
+	// Result is what a method that returns a value says it returned, as a
+	// string, for a world whose runs end in one.
+	Result string  `json:"result"`
+	Error  *string `json:"error"`
 }
 
 // leanAsk sends each request to the Lean model, proof/Main.lean, and returns
 // its answers in order. A missing model fails the test: a differential
 // test that skips proves nothing.
-func leanAsk(t *testing.T, requests []leanRequest) []leanAnswer {
+func leanAsk[R any](t *testing.T, requests []R) []leanAnswer {
 	t.Helper()
 	bin := os.Getenv("COLLECT_LEAN_MODEL")
 	if bin == "" {

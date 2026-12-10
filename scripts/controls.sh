@@ -4,6 +4,7 @@
 # fails when one does, or when a bug no longer applies to the code.
 #
 # It needs the Lean model built: cd proof && lake build.
+# CONTROLS_ONLY=<slice> runs the controls of one file of scripts/controls.d.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +19,10 @@ failed=0
 # build. Then collectmodel is built again from the restored file, so that
 # later controls run the real model.
 control() {
+    # CONTROLS_ONLY=<slice> runs only the controls of scripts/controls.d/<slice>.sh.
+    if [ -n "${CONTROLS_ONLY:-}" ] && [ "${controls_slice:-}" != "$CONTROLS_ONLY" ]; then
+        return
+    fi
     local lean=false
     if [ "$1" = --lean ]; then
         lean=true
@@ -453,5 +458,13 @@ control --lean "the model forgets the reads of a call to Combine" proof/Main.lea
 control --lean "the model's Combine error is a return" proof/Main.lean \
     's/\("outcome", Json\.str "callerror"\)/("outcome", Json.str "returned")/' \
     "${diff_test[@]}"
+
+# The controls of a slice that has its own world are in scripts/controls.d,
+# one file for each slice, which use control and diff_test above.
+for slice_controls in scripts/controls.d/*.sh; do
+    [ -e "$slice_controls" ] || continue
+    controls_slice=$(basename "$slice_controls" .sh)
+    . "$slice_controls"
+done
 
 exit $failed

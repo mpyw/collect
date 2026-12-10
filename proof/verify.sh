@@ -108,3 +108,7 @@ if [ -n "$extra" ]; then
     echo "a theorem rests on more than the standard axioms: $extra" >&2
     exit 1
 fi
+
+# Every exported function and method of the package has a row in the Coverage
+# table of INVARIANTS.md, and each row names claims that exist.
+./coverage.sh
