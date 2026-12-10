@@ -396,6 +396,9 @@ func leanMultiFloors() map[string]int {
 		floors[m+":cut last"] = 10
 		floors[m+":empty first"] = 20
 		floors[m+":empty last"] = 20
+		if m != "zip" && m != "crossJoin" {
+			floors[m+":after"] = 50 // methods applied to what the method returns
+		}
 	}
 	for n := 1; n <= 4; n++ {
 		floors["concat:n"+strconv.Itoa(n)] = 30

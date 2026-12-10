@@ -193,7 +193,7 @@ control "the generator never stops the consumer early" internal/leanmodel/lean_t
     's/for stop := -1; stop <= leanStopBound\(ops, src\.length\(\)\)\+1; stop\+\+/for stop := -1; stop < 0; stop++/' \
     "${diff_test[@]}"
 control "the generator never makes an empty source" internal/leanmodel/lean_test.go \
-    's/n := leanIntArg\(r, 0, 0, 1,/n := leanIntArg(r, 1, 1, 1,/' \
+    's/leanGenList\(r, world, leanIntArg\(r, 0, 0, 1,/leanGenList(r, world, leanIntArg(r, 1, 1, 1,/' \
     "${diff_test[@]}"
 control "the generator never makes a negative Take" internal/leanmodel/lean_test.go \
     's/length\+1, 5, -1, -2, -3, -length-1, math\.MinInt, math\.MaxInt\)/length+1, 5, math.MaxInt)/' \
@@ -224,7 +224,7 @@ control --lean "the model's remainder is Euclidean" proof/Main.lean \
     's/Int\.tmod x m == r/Int.emod x m == r/' \
     "${diff_test[@]}"
 control --lean "the model's source is cut one read late" proof/Main.lean \
-    's/pure \(stream \(fun i => items\[i\]\?\) limit 0\)/pure (stream (fun i => items[i]?) (limit + 1) 0)/' \
+    's/pure \(stream tag \(fun i => items\[i\]\?\) limit 0\)/pure (stream tag (fun i => items[i]?) (limit + 1) 0)/' \
     "${diff_test[@]}"
 control --lean "the model's keys of an endless source repeat every two" proof/Main.lean \
     's/\(i : Int\) % 3, v/(i : Int) % 2, v/' \
@@ -247,6 +247,211 @@ control --lean "the model pads with zero" proof/Main.lean \
     "${diff_test[@]}"
 control --lean "the model's SplitIn is Split" proof/Main.lean \
     's/Proc\.splitInCall \(← g/Proc.splitCall (← g/' \
+    "${diff_test[@]}"
+
+# A method over several sources reads them in the order, and as far, as the
+# laws say, and returns when yield returns false.
+control "Concat goes on after yield returns false" concat.go \
+    's/for v := range source\.Seq\(\) \{\n\t\t\t\tif !yield\(v\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/for v := range source.Seq() {\n\t\t\t\tyield(v)/' \
+    "${diff_test[@]}"
+control "keyed Concat goes on after yield returns false" concat.go \
+    's/for k, v := range source\.Seq\(\) \{\n\t\t\t\tif !yield\(k, v\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/for k, v := range source.Seq() {\n\t\t\t\tyield(k, v)/' \
+    "${diff_test[@]}"
+control "Concat reads others before the collection" concat.go \
+    's/slices\.Concat\(\[\]Collection\[T\]\{c\}, others\)/slices.Concat(others, []Collection[T]{c})/' \
+    "${diff_test[@]}"
+control "keyed Concat reads others before the collection" concat.go \
+    's/slices\.Concat\(\[\]KeyedCollection\[K, V\]\{c\}, others\)/slices.Concat(others, []KeyedCollection[K, V]{c})/' \
+    "${diff_test[@]}"
+control "Concat drops its last source" concat.go \
+    's/for _, source := range sources \{\n\t\t\tfor v := range/for _, source := range sources[:len(sources)-1] {\n\t\t\tfor v := range/' \
+    "${diff_test[@]}"
+control "keyed Concat drops its last source" concat.go \
+    's/for _, source := range sources \{\n\t\t\tfor k, v := range/for _, source := range sources[:len(sources)-1] {\n\t\t\tfor k, v := range/' \
+    "${diff_test[@]}"
+
+control "Zip2 ends with the shorter one" zip2.go \
+    's/if !okT && !okU \{/if !okT || !okU {/' \
+    "${diff_test[@]}"
+control "Zip2 pulls other before the collection" zip2.go \
+    's/(\t\t\tt, okT := nextT\(\)\n)(\t\t\tu, okU := nextU\(\)\n)/$2$1/' \
+    "${diff_test[@]}"
+control "Zip2 does not stop the collection" zip2.go \
+    's/\t\tdefer stopT\(\)\n/\t\t_ = stopT\n/' \
+    "${diff_test[@]}"
+control "Zip2 does not stop other" zip2.go \
+    's/\t\tdefer stopU\(\)\n/\t\t_ = stopU\n/' \
+    "${diff_test[@]}"
+control "Zip2 stops the collection before other" zip2.go \
+    's/\t\tdefer stopT\(\)\n(\t\tnextU, stopU := iter\.Pull\(other\.Seq\(\)\)\n\t\tdefer stopU\(\)\n)/$1\t\tdefer stopT()\n/' \
+    "${diff_test[@]}"
+control "Zip2 pads other with 1, not the zero value" zip2.go \
+    's/(\t\t\tu, okU := nextU\(\)\n)/$1\t\t\tif !okU {\n\t\t\t\tif one, ok := any(1).(U); ok {\n\t\t\t\t\tu = one\n\t\t\t\t}\n\t\t\t}\n/' \
+    "${diff_test[@]}"
+control "Zip2 pads the collection with 1, not the zero value" zip2.go \
+    's/(\t\t\tt, okT := nextT\(\)\n)/$1\t\t\tif !okT {\n\t\t\t\tif one, ok := any(1).(T); ok {\n\t\t\t\t\tt = one\n\t\t\t\t}\n\t\t\t}\n/' \
+    "${diff_test[@]}"
+
+control "Zip3 ends with the shortest" zip3.go \
+    's/if !okT && !okU && !okV \{/if !okT || !okU || !okV {/' \
+    "${diff_test[@]}"
+control "Zip3 pulls the third before the second" zip3.go \
+    's/(\t\t\tu, okU := nextU\(\)\n)(\t\t\tv, okV := nextV\(\)\n)/$2$1/' \
+    "${diff_test[@]}"
+control "Zip3 does not stop the second" zip3.go \
+    's/\t\tdefer stopU\(\)\n/\t\t_ = stopU\n/' \
+    "${diff_test[@]}"
+control "Zip3 stops the first before the others" zip3.go \
+    's/\t\tdefer stopT\(\)\n(\t\tnextU, stopU := iter\.Pull\(us\.Seq\(\)\)\n\t\tdefer stopU\(\)\n\t\tnextV, stopV := iter\.Pull\(vs\.Seq\(\)\)\n\t\tdefer stopV\(\)\n)/$1\t\tdefer stopT()\n/' \
+    "${diff_test[@]}"
+control "Zip3 pads the third with 1, not the zero value" zip3.go \
+    's/(\t\t\tv, okV := nextV\(\)\n)/$1\t\t\tif !okV {\n\t\t\t\tif one, ok := any(1).(V); ok {\n\t\t\t\t\tv = one\n\t\t\t\t}\n\t\t\t}\n/' \
+    "${diff_test[@]}"
+
+control "Zip4 ends with the shortest" zip4.go \
+    's/if !okT && !okU && !okV && !okW \{/if !okT || !okU || !okV || !okW {/' \
+    "${diff_test[@]}"
+control "Zip4 pulls the first after the last" zip4.go \
+    's/(\t\t\tt, okT := nextT\(\)\n)(\t\t\tu, okU := nextU\(\)\n\t\t\tv, okV := nextV\(\)\n\t\t\tw, okW := nextW\(\)\n)/$2$1/' \
+    "${diff_test[@]}"
+control "Zip4 does not stop the third" zip4.go \
+    's/\t\tdefer stopV\(\)\n/\t\t_ = stopV\n/' \
+    "${diff_test[@]}"
+control "Zip4 stops the last before the one before it" zip4.go \
+    's/\t\tdefer stopV\(\)\n(\t\tnextW, stopW := iter\.Pull\(ws\.Seq\(\)\)\n\t\tdefer stopW\(\)\n)/$1\t\tdefer stopV()\n/' \
+    "${diff_test[@]}"
+
+control "Zip5 ends with the shortest" zip5.go \
+    's/if !okT && !okU && !okV && !okW && !okX \{/if !okT || !okU || !okV || !okW || !okX {/' \
+    "${diff_test[@]}"
+control "Zip5 pulls the fourth before the third" zip5.go \
+    's/(\t\t\tv, okV := nextV\(\)\n)(\t\t\tw, okW := nextW\(\)\n)/$2$1/' \
+    "${diff_test[@]}"
+control "Zip5 does not stop the last" zip5.go \
+    's/\t\tdefer stopX\(\)\n/\t\t_ = stopX\n/' \
+    "${diff_test[@]}"
+control "Zip5 stops the second before the third" zip5.go \
+    's/\t\tdefer stopU\(\)\n(\t\tnextV, stopV := iter\.Pull\(vs\.Seq\(\)\)\n\t\tdefer stopV\(\)\n)/$1\t\tdefer stopU()\n/' \
+    "${diff_test[@]}"
+
+control "CrossJoin of an empty other reads the collection" cross_join.go \
+    's/\t\tif len\(others\) == 0 \{\n(\t\t\t\/\/.*\n)+\t\t\treturn\n\t\t\}\n//' \
+    "${diff_test[@]}"
+control "CrossJoin goes through other for each value of the collection the wrong way round" cross_join.go \
+    's/for t := range c\.Seq\(\) \{\n\t\t\tfor _, u := range others \{/for _, u := range others {\n\t\t\tfor t := range c.Seq() {/' \
+    "${diff_test[@]}"
+control "CrossJoin reads the collection whole before other" cross_join.go \
+    's/(\t\tothers := other\.All\(\)\n)/\t\t_ = c.All()\n$1/' \
+    "${diff_test[@]}"
+control "CrossJoin reads only two values of other" cross_join.go \
+    's/others := other\.All\(\)/others := other.Take(2).All()/' \
+    "${diff_test[@]}"
+
+control "Union keeps the first value of a key that other has twice" union.go \
+    's/\t\t\t\tvs\[i\] = v\n\t\t\t\tcontinue/\t\t\t\t_ = i\n\t\t\t\tcontinue/' \
+    "${diff_test[@]}"
+control "Union yields a pair of other whose key the collection has" union.go \
+    's/\t\t\t\tused\[i\] = true\n/\t\t\t\t_ = i\n/' \
+    "${diff_test[@]}"
+control "Union reads the collection before other" union.go \
+    's/(\t\tindex := map\[K\]int\{\}\n)/\t\tfor range c.Seq() {\n\t\t}\n$1/' \
+    "${diff_test[@]}"
+control "Union loses the last pair of other" union.go \
+    's/for i, k := range ks \{/for i, k := range ks[:max(len(ks)-1, 0)] {/' \
+    "${diff_test[@]}"
+
+control "Replace does not use the value of other" replace.go \
+    's/v, used\[i\] = vs\[i\], true/used[i] = true/' \
+    "${diff_test[@]}"
+control "Replace does not yield the pairs of other that the collection lacks" replace.go \
+    's/\t\tfor i, k := range ks \{\n\t\t\tif !used\[i\] && !yield\(k, vs\[i\]\) \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\}\n//' \
+    "${diff_test[@]}"
+control "Replace keeps the first value of a key that other has twice" replace.go \
+    's/\t\t\t\tvs\[i\] = v\n\t\t\t\tcontinue/\t\t\t\t_ = i\n\t\t\t\tcontinue/' \
+    "${diff_test[@]}"
+
+control "Combine reads the values before the keys" combine.go \
+    's/ks, vs := keys\.All\(\), values\.All\(\)/vs := values.All()\n\tks := keys.All()/' \
+    "${diff_test[@]}"
+control "Combine returns an error only when there are more keys" combine.go \
+    's/if len\(ks\) != len\(vs\) \{/if len(ks) > len(vs) {/' \
+    "${diff_test[@]}"
+control "Combine returns an error every time" combine.go \
+    's/if len\(ks\) != len\(vs\) \{/if true {/' \
+    "${diff_test[@]}"
+
+control "MustCombine does not panic for more values than keys" must_combine.go \
+    's/\t\tif _, ok := next\(\); ok \{\n\t\t\tpanic\(fmt\.Errorf\("%w: more values than keys", ErrLengthMismatch\)\)\n\t\t\}\n//' \
+    "${diff_test[@]}"
+control "MustCombine does not stop the values" must_combine.go \
+    's/\t\tdefer stop\(\)\n/\t\t_ = stop\n/' \
+    "${diff_test[@]}"
+control "MustCombine does not panic for more keys than values" must_combine.go \
+    's/panic\(fmt\.Errorf\("%w: more keys than values", ErrLengthMismatch\)\)/return/' \
+    "${diff_test[@]}"
+
+control "Zip2 goes on after yield returns false" zip2.go \
+    's/if !yield\(Z\(Tuple2\[T, U\]\{t, u\}\)\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(Z(Tuple2[T, U]{t, u}))/' \
+    "${diff_test[@]}"
+control "CrossJoin goes on after yield returns false" cross_join.go \
+    's/if !yield\(Z\(Tuple2\[T, U\]\{t, u\}\)\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/yield(Z(Tuple2[T, U]{t, u}))/' \
+    "${diff_test[@]}"
+control "Union goes on after yield returns false" union.go \
+    's/if !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, v)/' \
+    "${diff_test[@]}"
+control "Union goes on after yield returns false for the pairs of other" union.go \
+    's/if !used\[i\] && !yield\(k, vs\[i\]\) \{\n\t\t\t\treturn\n\t\t\t\}/if !used[i] {\n\t\t\t\tyield(k, vs[i])\n\t\t\t}/' \
+    "${diff_test[@]}"
+control "Replace yields a pair of other that the collection replaced again" replace.go \
+    's/v, used\[i\] = vs\[i\], true/v = vs[i]/' \
+    "${diff_test[@]}"
+control "Replace goes on after yield returns false" replace.go \
+    's/if !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, v)/' \
+    "${diff_test[@]}"
+control "Combine yields the values in the wrong order" combine.go \
+    's/if !yield\(k, vs\[i\]\)/if !yield(k, vs[len(vs)-1-i])/' \
+    "${diff_test[@]}"
+control "MustCombine goes on after yield returns false" must_combine.go \
+    's/if !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, v)/' \
+    "${diff_test[@]}"
+
+# The generator has to make the shapes of a method over several sources.
+control "the generator makes no closing source" internal/leanmodel/multi_test.go \
+    's/Closing: r\.IntN\(2\) == 0/Closing: r.IntN(2) < 0/' \
+    "${diff_test[@]}"
+control "the generator makes sources of equal length only" internal/leanmodel/multi_test.go \
+    's/equal := r\.IntN\(3\) == 0/equal := true/' \
+    "${diff_test[@]}"
+control "the generator never makes an endless collection with an empty other for CrossJoin" internal/leanmodel/multi_test.go \
+    's/if method == "crossJoin" && round%4 == 0 \{/if method == "crossJoin" \&\& round%4 == 5 {/' \
+    "${diff_test[@]}"
+control "the generator never repeats a key" internal/leanmodel/lean_test.go \
+    's/src\.pairs\[i\] = \[2\]int\{r\.IntN\(4\), r\.IntN\(10\) - 2\}/src.pairs[i] = [2]int{i, r.IntN(10) - 2}/' \
+    "${diff_test[@]}"
+control "the generator gives no method to what a method over several sources returns" internal/leanmodel/multi_test.go \
+    's/if !clean && leanMultiKeyedResult\(method\) && r\.IntN\(2\) == 0 \{/if false {/' \
+    "${diff_test[@]}"
+
+control --lean "the model ignores that a source closes" proof/Main.lean \
+    's/\(if closing then Proc\.closeWith i src else src\)/src/' \
+    "${diff_test[@]}"
+control --lean "the model writes a row of Zip with semicolons" proof/Main.lean \
+    's/def showRow \(l : List Int\) : String := ","\.intercalate/def showRow (l : List Int) : String := ";".intercalate/' \
+    "${diff_test[@]}"
+control --lean "the model swaps the sources of a method over two" proof/Main.lean \
+    's/\| \[x, y\] => pure \(x, y\)/| [x, y] => pure (y, x)/' \
+    "${diff_test[@]}"
+control --lean "the model drops the methods after Concat" proof/Main.lean \
+    's/chain \(← opsOf intOp j\) \(Proc\.concat \(← ints\)\)/Proc.concat (← ints)/' \
+    "${diff_test[@]}"
+control --lean "the model drops the methods after Union" proof/Main.lean \
+    's/chain \(← opsOf pairOp j\) \(Proc\.union c o\)/Proc.union c o/' \
+    "${diff_test[@]}"
+control --lean "the model forgets the reads of a call to Combine" proof/Main.lean \
+    's/answerAfter showPair call\.events \(\(chain/answerAfter showPair [] ((chain/' \
+    "${diff_test[@]}"
+control --lean "the model's Combine error is a return" proof/Main.lean \
+    's/\("outcome", Json\.str "callerror"\)/("outcome", Json.str "returned")/' \
     "${diff_test[@]}"
 
 exit $failed
