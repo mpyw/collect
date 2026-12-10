@@ -1,0 +1,10 @@
+name = "Collect"
+defaultTargets = ["Collect", "collectmodel"]
+
+[[lean_lib]]
+name = "Collect"
+
+# The model as a program, which the Go differential tests run.
+[[lean_exe]]
+name = "collectmodel"
+root = "Main"

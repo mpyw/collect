@@ -52,3 +52,49 @@ jobs:
           mise exec -- golangci-lint run ./...
           mise exec -- declscope shrink ./...
           mise exec -- declscope ./...
+
+  # The Lean proofs of the laws, and the Go methods held to the model they
+  # are about. See proof/INVARIANTS.md for which check covers which claim.
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: jdx/mise-action@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # proof/lean-toolchain pins the Lean version, which elan installs on
+      # first use.
+      - name: Build the proofs and check their axioms
+        run: ./proof/verify.sh
+
+      # The Lean model must do what the Go methods do.
+      - name: Compare the Go methods with the Lean model
+        env:
+          COLLECT_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/collectmodel
+        run: |
+          go vet -tags leanmodel ./...
+          go test -tags leanmodel -count=1 ./...
+
+      # The default Lint step does not build files behind the leanmodel tag.
+      - name: Lint the differential test
+        env:
+          GOFLAGS: -tags=leanmodel
+        run: |
+          mise exec -- golangci-lint run --build-tags leanmodel ./...
+          mise exec -- declscope shrink ./...
+          mise exec -- declscope ./...
+
+      # Each seeded bug must make the comparison fail.
+      - name: Run the controls
+        run: ./scripts/controls.sh
