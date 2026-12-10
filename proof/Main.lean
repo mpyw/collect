@@ -16,12 +16,16 @@ A run is `{"fn": "run", ...}`. Its fields:
 | `adapter` | for `adapt`: `keyed`, `keyBy` with `f`, or `mapWithKeys` with `k` and `f` |
 | `ops` | the methods, in order |
 | `end` | for `seq2` and `adapt`: `pairs`, `keys` or `values` |
+| `group` | instead of `end`: a method that cuts the chain into groups, `chunk`, `chunkWhile`, `chunkBy`, `splitIn` or `split`, with its `n`, `keep` or `f`, and `sel` for pairs |
+| `flatten` | after `group`: `FlatMap` of the identity, which undoes the cut |
 | `stop` | the consumer stops at this value, counting from 0, or never when null |
 
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
 `"r"` for a read of the source and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
-written `k,v`. `built` is what calling the methods read.
+written `k,v`, a group `[a,b]` or `[k,v;k,v]`. `built` is what calling the
+methods read. The outcome is `returned`, `diverged`, `panicked`, or
+`callpanicked` for a call that panics before any read, as `Chunk(0)` does.
 -/
 
 open Lean (Json)
@@ -42,15 +46,29 @@ def Pred.eval : Pred → Int → Bool
   | .rem m r, x => Int.tmod x m == r
   | .not p, x => !p.eval x
 
-/-- A function of the generator: it is Go's `x + c`, `x * c`, `-x`. -/
+/-- A function of the generator: it is Go's `x + c`, `x * c`, `-x`, `x % m`. -/
 inductive Fn where
-  | id | add (c : Int) | mul (c : Int) | neg
+  | id | add (c : Int) | mul (c : Int) | neg | rem (m : Nat)
 
 def Fn.eval : Fn → Int → Int
   | .id, x => x
   | .add c, x => x + c
   | .mul c, x => x * c
   | .neg, x => -x
+  | .rem m, x => Int.tmod x m
+
+/-- What `ChunkWhile` asks of a value and the run so far, in the generator:
+Go's `keep(v, chunk)`. -/
+inductive Keep where
+  | always | never | ascending | shorter (k : Nat) | sumBelow (t : Int) | sameParity
+
+def Keep.eval : Keep → Int → List Int → Bool
+  | .always, _, _ => true
+  | .never, _, _ => false
+  | .ascending, v, buf => decide (v ≥ buf.getLast?.getD v)
+  | .shorter k, _, buf => decide (buf.length < k)
+  | .sumBelow t, v, buf => decide (buf.foldl (· + ·) 0 + v ≤ t)
+  | .sameParity, v, buf => decide (Int.tmod v 2 = Int.tmod (buf.headD 0) 2)
 
 partial def predOf (j : Json) : Except String Pred := do
   match (← j.getObjValAs? String "p") with
@@ -68,7 +86,18 @@ def fnOf (j : Json) : Except String Fn := do
   | "add" => pure (.add (← j.getObjValAs? Int "c"))
   | "mul" => pure (.mul (← j.getObjValAs? Int "c"))
   | "neg" => pure .neg
+  | "rem" => pure (.rem (← j.getObjValAs? Nat "m"))
   | other => throw s!"unknown function {other}"
+
+def keepOf (j : Json) : Except String Keep := do
+  match (← j.getObjValAs? String "keep") with
+  | "always" => pure .always
+  | "never" => pure .never
+  | "ascending" => pure .ascending
+  | "shorter" => pure (.shorter (← j.getObjValAs? Nat "k"))
+  | "sumBelow" => pure (.sumBelow (← j.getObjValAs? Int "t"))
+  | "sameParity" => pure .sameParity
+  | other => throw s!"unknown keep {other}"
 
 /-- What a function of a keyed method reads of the pair. -/
 def selOf (j : Json) : Except String ((Int × Int) → Int) :=
@@ -84,26 +113,40 @@ generator becomes the function of the method: the identity for a
 collection, and a read of the pair for a keyed collection, whose `Map` keeps
 the key. -/
 def opOf (pred : Json → Pred → Except String (α → Bool))
-    (fn : Json → Fn → Except String (α → α)) (j : Json) : Except String (Op α) := do
-  let p : Except String (α → Bool) := do pred j (← predOf (← j.getObjVal? "arg"))
+    (fn : Json → Fn → Except String (α → α))
+    (key : Json → Fn → Except String (α → Int)) (fill : Json → Except String α)
+    (j : Json) : Except String (Op α) := do
+  let p := fun (_ : Unit) => do pred j (← predOf (← j.getObjVal? "arg"))
+  let k := fun (_ : Unit) => do key j (← fnOf (← j.getObjVal? "arg"))
   match (← j.getObjValAs? String "op") with
   | "map" => pure (.map (← fn j (← fnOf (← j.getObjVal? "arg"))))
-  | "filter" => pure (.filter (← p))
-  | "reject" => pure (.reject (← p))
+  | "filter" => pure (.filter (← p ()))
+  | "reject" => pure (.reject (← p ()))
   | "take" => pure (.take (← j.getObjValAs? Int "n"))
   | "skip" => pure (.skip (← j.getObjValAs? Int "n"))
-  | "takeWhile" => pure (.takeWhile (← p))
-  | "takeUntil" => pure (.takeUntil (← p))
-  | "skipWhile" => pure (.skipWhile (← p))
-  | "skipUntil" => pure (.skipUntil (← p))
+  | "takeWhile" => pure (.takeWhile (← p ()))
+  | "takeUntil" => pure (.takeUntil (← p ()))
+  | "skipWhile" => pure (.skipWhile (← p ()))
+  | "skipUntil" => pure (.skipUntil (← p ()))
+  | "reverse" => pure .reverse
+  | "sortBy" => pure (.sortBy (← k ()))
+  | "sortByDesc" => pure (.sortByDesc (← k ()))
+  | "uniqueBy" => pure (.uniqueBy (← k ()))
+  | "multiply" => pure (.multiply (← j.getObjValAs? Int "n"))
+  | "pad" => pure (.pad (← j.getObjValAs? Int "size") (← fill j))
+  | "slice" => pure (.slice (← j.getObjValAs? Int "offset") (← j.getObjValAs? Int "length"))
   | other => throw s!"unknown method {other}"
 
 def intOp : Json → Except String (Op Int) :=
-  opOf (fun _ p => pure p.eval) (fun _ f => pure f.eval)
+  opOf (fun _ p => pure p.eval) (fun _ f => pure f.eval) (fun _ f => pure f.eval)
+    (fun j => j.getObjValAs? Int "fill")
 
+/-- `Pad` has no keyed form: a value it adds has no key. -/
 def pairOp : Json → Except String (Op (Int × Int)) :=
   opOf (fun j p => do let s ← selOf j; pure fun x => p.eval (s x))
     (fun j f => do let s ← selOf j; pure fun x => (x.1, f.eval (s x)))
+    (fun j f => do let s ← selOf j; pure fun x => f.eval (s x))
+    (fun _ => throw "Pad has no keyed form")
 
 def opsOf (op : Json → Except String (Op α)) (j : Json) : Except String (List (Op α)) := do
   (← j.getObjValAs? (Array Json) "ops").toList.mapM op
@@ -154,6 +197,39 @@ def consumerOf (j : Json) : Except String (Nat → Bool) :=
   | .ok v => do pure (Proc.stopAt (← v.getNat?))
   | .error _ => pure Proc.allTrue
 
+def showList (fmt : α → String) (sep : String) (l : List α) : String :=
+  "[" ++ sep.intercalate (l.map fmt) ++ "]"
+
+/-- A method that panics when it is called, before any read: there is no run
+to log, and the reads are those of the chain it was called on. -/
+def callPanicked (built : Nat) : Json :=
+  Json.mkObj [("events", Json.arr #[]), ("outcome", Json.str "callpanicked"), ("built", Json.num built)]
+
+/-- The method at the end of a chain that cuts it into groups (`group`), and
+then, if `flatten`, `FlatMap` of the identity over the groups. `sel` reads
+the number that a function of the generator looks at in a value. -/
+def groupEnd (fmt : α → String) (sep : String) (sel : α → Int) (j : Json) (c : Proc α)
+    (a : Nat → Bool) (built : Nat) : Except String Json := do
+  let g ← j.getObjVal? "group"
+  let flat := (j.getObjValAs? Bool "flatten").toOption.getD false
+  let finish (p : Proc (List α)) : Json :=
+    if flat then answer fmt ((Proc.flatten p).trace a) built
+    else answer (showList fmt sep) (p.trace a) built
+  let cut (p : Option (Proc (List α))) : Json := match p with
+    | none => callPanicked built
+    | some p => finish p
+  match (← g.getObjValAs? String "kind") with
+  | "chunk" => pure (cut (Proc.chunk (← g.getObjValAs? Int "n") c))
+  | "chunkWhile" =>
+    let keep ← keepOf g
+    pure (finish (Proc.chunkWhile (fun v buf => keep.eval (sel v) (buf.map sel)) c))
+  | "chunkBy" =>
+    let f ← fnOf (← g.getObjVal? "f")
+    pure (finish (Proc.chunkBy (fun v => f.eval (sel v)) c))
+  | "splitIn" => pure (cut (Proc.splitInCall (← g.getObjValAs? Int "n") c))
+  | "split" => pure (cut (Proc.splitCall (← g.getObjValAs? Int "n") c))
+  | other => throw s!"unknown group {other}"
+
 def endOf (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) : Except String Json := do
   match (← j.getObjValAs? String "end") with
   | "pairs" => pure (answer showPair (c.trace a) built)
@@ -161,17 +237,28 @@ def endOf (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) : 
   | "values" => pure (answer toString ((Proc.values c).trace a) built)
   | other => throw s!"unknown end {other}"
 
+/-- The end of a chain of pairs: a method that cuts it into groups, or its
+pairs, keys or values. -/
+def finishKeyed (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) :
+    Except String Json := do
+  match j.getObjVal? "group" with
+  | .ok g => groupEnd showPair ";" (← selOf g) j c a built
+  | .error _ => endOf j c a built
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
   | "seq" =>
     let src ← sourceOf j (fun _ v => v) (·.getInt?)
     let ops ← opsOf intOp j
-    pure (answer toString ((chain ops src).trace a) (chainCall ops src).reads)
+    if (j.getObjVal? "group").isOk then
+      groupEnd toString "," id j (chain ops src) a (chainCall ops src).reads
+    else
+      pure (answer toString ((chain ops src).trace a) (chainCall ops src).reads)
   | "seq2" =>
     let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
     let ops ← opsOf pairOp j
-    endOf j (chain ops src) a (chainCall ops src).reads
+    finishKeyed j (chain ops src) a (chainCall ops src).reads
   | "adapt" =>
     let src ← sourceOf j (fun _ v => v) (·.getInt?)
     let ad ← j.getObjVal? "adapter"
@@ -184,7 +271,7 @@ def run (j : Json) : Except String Json := do
         pure (Proc.mapWithKeys (fun x => (k.eval x, v.eval x)) src)
       | other => throw s!"unknown adapter {other}"
     let ops ← opsOf pairOp j
-    endOf j (chain ops keyed) a (chainCall ops keyed).reads
+    finishKeyed j (chain ops keyed) a (chainCall ops keyed).reads
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=
