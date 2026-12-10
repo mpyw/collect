@@ -36,6 +36,14 @@ func TestRangeStepFloat(t *testing.T) {
 	assertEqual(t, collect.RangeStep(0, 1, 0.3).All(), []float64{0, 0.3, 0.6, 0.8999999999999999})
 	assertEqual(t, collect.RangeStep(1, 0, 0.3).All(), []float64{1, 0.7, 0.4, 0.10000000000000009})
 	assertEqual(t, collect.RangeStep(0.9, 1, 0.05).All(), []float64{0.9, 0.9500000000000001, 1})
+	inf := math.Inf(1)
+	assertEqual(t, collect.RangeStep(0, inf, inf).All(), []float64{0, inf})
+	assertEqual(t, collect.RangeStep(0, -inf, inf).All(), []float64{0, -inf})
+	assertEqual(t, collect.RangeStep(0, 1, inf).All(), []float64{0})
+	// Inf - Inf is NaN, which ends the range. Take keeps a failure from
+	// going on without end.
+	assertEqual(t, collect.RangeStep(inf, 0, inf).Take(3).All(), []float64{inf})
+	assertEqual(t, collect.RangeStep(-inf, 1, inf).Take(3).All(), []float64{-inf})
 	if n := collect.RangeStep(0.0, 1, 0.1).Count(); n != 11 {
 		t.Errorf("RangeStep(0, 1, 0.1) has %d numbers, want 11", n)
 	}
