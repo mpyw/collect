@@ -1074,16 +1074,6 @@ func TestGoAgreesWithLean(t *testing.T) {
 			seen[tag]++
 		}
 	}
-	if os.Getenv("LEAN_DEBUG_TAGS") != "" {
-		var names []string
-		for tag := range seen {
-			names = append(names, tag)
-		}
-		slices.Sort(names)
-		for _, tag := range names {
-			t.Logf("TAG %s %d", tag, seen[tag])
-		}
-	}
 	for tag, floor := range leanFloors() {
 		if seen[tag] < floor {
 			t.Errorf("the generator made %d cases of %q, want at least %d", seen[tag], tag, floor)
