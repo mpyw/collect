@@ -16,32 +16,33 @@ namespace Collect
 
 open Proc
 
-/-- A source: it reads a value and then yields it, once for each value,
-and it stops. `ofList` and `stream` are sources. -/
-inductive Source : Proc α → Prop
-  | done : Source .done
-  | diverge : Source .diverge
-  | step {v : α} {k : Bool → Proc α} : k false = .done → Source (k true) → Source (.read (.emit v k))
+/-- A source of the number `t`: it reads a value and then yields it, once for
+each value, and it stops. `ofList` and `stream` are sources. -/
+inductive Source (t : Nat) : Proc α → Prop
+  | done : Source t .done
+  | diverge : Source t .diverge
+  | step {v : α} {k : Bool → Proc α} :
+      k false = .done → Source t (k true) → Source t (.read t (.emit v k))
 
-theorem Source.wf {p : Proc α} (h : Source p) : Wf p := by
+theorem Source.wf {t : Nat} {p : Proc α} (h : Source t p) : Wf p := by
   induction h with
   | done => exact Wf.done
   | diverge => exact Wf.diverge
   | step hf _ ih => exact Wf.read (Wf.emit hf ih)
 
 /-- Each value of a source costs one read. -/
-theorem Source.nreads_eq {p : Proc α} (h : Source p) : p.nreads = p.out.length := by
+theorem Source.nreads_eq {t : Nat} {p : Proc α} (h : Source t p) : p.nreads = p.out.length := by
   induction h with
   | done => rfl
   | diverge => rfl
   | step _ _ ih => simp [ih]
 
-theorem ofList_source (l : List α) : Source (ofList l) := by
+theorem ofList_source (t : Nat) (l : List α) : Source t (ofList t l) := by
   induction l with
   | nil => exact Source.done
   | cons v vs ih => exact Source.step (by simp) (by simpa using ih)
 
-theorem stream_source (src : Nat → Option α) : ∀ fuel i, Source (stream src fuel i)
+theorem stream_source (t : Nat) (src : Nat → Option α) : ∀ fuel i, Source t (stream t src fuel i)
   | 0, i => by
     simp only [stream]
     split
@@ -51,35 +52,36 @@ theorem stream_source (src : Nat → Option α) : ∀ fuel i, Source (stream src
     simp only [stream]
     split
     · exact Source.done
-    · exact Source.step (by simp) (by simpa using stream_source src fuel (i + 1))
+    · exact Source.step (by simp) (by simpa using stream_source t src fuel (i + 1))
 
-theorem endless_source (f : Nat → α) (fuel : Nat) : Source (endless f fuel) :=
-  stream_source _ _ _
+theorem endless_source (t : Nat) (f : Nat → α) (fuel : Nat) : Source t (endless t f fuel) :=
+  stream_source t _ _ _
 
 /-- An endless source yields as many values as its fuel lets it read. -/
-theorem endless_out_length (f : Nat → α) (fuel : Nat) : (endless f fuel).out.length = fuel := by
-  suffices ∀ fuel i, (stream (fun j => some (f j)) fuel i).out.length = fuel from this fuel 0
+theorem endless_out_length (t : Nat) (f : Nat → α) (fuel : Nat) :
+    (endless t f fuel).out.length = fuel := by
+  suffices ∀ fuel i, (stream t (fun j => some (f j)) fuel i).out.length = fuel from this fuel 0
   intro fuel
   induction fuel with
   | zero => intro i; simp [stream]
   | succ fuel ih => intro i; simp [stream, ih]
 
-theorem endless_fin_ne (f : Nat → α) (fuel : Nat) : (endless f fuel).fin = .diverged := by
-  suffices ∀ fuel i, (stream (fun j => some (f j)) fuel i).fin = .diverged from this fuel 0
+theorem endless_fin_ne (t : Nat) (f : Nat → α) (fuel : Nat) : (endless t f fuel).fin = .diverged := by
+  suffices ∀ fuel i, (stream t (fun j => some (f j)) fuel i).fin = .diverged from this fuel 0
   intro fuel
   induction fuel with
   | zero => intro i; simp [stream]
   | succ fuel ih => intro i; simp [stream, ih]
 
-theorem ofList_out (l : List α) : (ofList l).out = l := by
+theorem ofList_out (t : Nat) (l : List α) : (ofList t l).out = l := by
   induction l with
   | nil => rfl
   | cons v vs ih => simp [ofList, ih]
 
-theorem ofList_nreads (l : List α) : (ofList l).nreads = l.length := by
-  rw [(ofList_source l).nreads_eq, ofList_out]
+theorem ofList_nreads (t : Nat) (l : List α) : (ofList t l).nreads = l.length := by
+  rw [(ofList_source t l).nreads_eq, ofList_out]
 
-theorem ofList_fin (l : List α) : (ofList l).fin = .returned := by
+theorem ofList_fin (t : Nat) (l : List α) : (ofList t l).fin = .returned := by
   induction l with
   | nil => rfl
   | cons v vs ih => simp [ofList, ih]
@@ -96,7 +98,7 @@ theorem nreads_map (f : α → β) (c : Proc α) : (map f c).nreads = c.nreads :
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => simp [ih]
 
 theorem fin_map (f : α → β) (c : Proc α) : (map f c).fin = c.fin := by
@@ -105,7 +107,7 @@ theorem fin_map (f : α → β) (c : Proc α) : (map f c).fin = c.fin := by
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => simp [ih]
 
 /-- Map's full run is its source's, with the values mapped: the same reads,
@@ -117,7 +119,7 @@ theorem evs_map (f : α → β) (c : Proc α) :
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simp [evs, ih, Event.map]
+  | read t k ih => simp [evs, ih, Event.map]
   | emit v k ih => simp [evs, ih, Event.map]
 
 theorem nreads_filter (keep : α → Bool) (c : Proc α) : (filter keep c).nreads = c.nreads := by
@@ -126,7 +128,7 @@ theorem nreads_filter (keep : α → Bool) (c : Proc α) : (filter keep c).nread
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => by_cases h : keep v = true <;> simp [h, ih]
 
 theorem fin_filter (keep : α → Bool) (c : Proc α) : (filter keep c).fin = c.fin := by
@@ -135,7 +137,7 @@ theorem fin_filter (keep : α → Bool) (c : Proc α) : (filter keep c).fin = c.
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => by_cases h : keep v = true <;> simp [h, ih]
 
 theorem nreads_skip (n : Int) (c : Proc α) : (skip n c).nreads = c.nreads := by
@@ -145,7 +147,7 @@ theorem nreads_skip (n : Int) (c : Proc α) : (skip n c).nreads = c.nreads := by
   | done => intro i; rfl
   | diverge => intro i; rfl
   | panic => intro i; rfl
-  | read k ih => intro i; simpa using ih i
+  | read t k ih => intro i; simpa using ih i
   | emit v k ih =>
     intro i
     by_cases h : (i : Int) < n <;> simp [skipBody, h, ih]
@@ -157,7 +159,7 @@ theorem nreads_skipWhile (m : α → Bool) (c : Proc α) : (skipWhile m c).nread
   | done => intro sk; rfl
   | diverge => intro sk; rfl
   | panic => intro sk; rfl
-  | read k ih => intro sk; simpa using ih sk
+  | read t k ih => intro sk; simpa using ih sk
   | emit v k ih =>
     intro sk
     cases sk with
@@ -178,10 +180,18 @@ theorem reads_append (l₁ l₂ : List (Event α)) : reads (l₁ ++ l₂) = read
   | nil => simp [reads]
   | cons e es ih => cases e <;> simp [reads, ih]; omega
 
-theorem reads_replicate_read (n : Nat) : reads (List.replicate n (Event.read : Event α)) = n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [List.replicate_succ, reads, ih]
+theorem reads_map_read (ts : List Nat) : reads (ts.map (fun t => (Event.read t : Event α))) = ts.length := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp [reads, ih]
+
+theorem nreads_eq_tags (p : Proc α) : p.nreads = p.tags.length := by
+  induction p with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read t k ih => simpa [tags] using ih
+  | emit v k ih => simpa [tags] using ih true
 
 theorem reads_yields (l : List α) : reads (l.map (fun v => Event.yield v true)) = 0 := by
   induction l with
@@ -209,44 +219,44 @@ theorem fin_readAllThen (g : List α → List β) (c : Proc α) : (readAllThen g
   | done => intro buf; simp [fin_emitAll]
   | diverge => intro buf; simp
   | panic => intro buf; simp
-  | read k ih => intro buf; simpa using ih buf
+  | read t k ih => intro buf; simpa using ih buf
   | emit v k ih => intro buf; simp [readAllBody, ih]
 
 theorem evs_readAllThen (g : List α → List β) (c : Proc α) :
-    (readAllThen g c).evs = List.replicate c.nreads Event.read ++
+    (readAllThen g c).evs = c.tags.map Event.read ++
       (if c.fin = .returned then (g c.out).map (fun v => Event.yield v true) else []) := by
   unfold readAllThen
   suffices ∀ buf : List α, (forRange readAllBody (fun buf => emitAll (g buf)) c buf).evs =
-      List.replicate c.nreads Event.read ++
+      c.tags.map Event.read ++
         (if c.fin = .returned then (g (buf ++ c.out)).map (fun v => Event.yield v true)
          else []) by simpa using this []
   induction c with
-  | done => intro buf; simp [evs_emitAll, nreads, evs, reads]
-  | diverge => intro buf; simp [nreads, evs, reads]
-  | panic => intro buf; simp [nreads, evs, reads]
-  | read k ih =>
+  | done => intro buf; simp [evs_emitAll, tags]
+  | diverge => intro buf; simp [tags, evs]
+  | panic => intro buf; simp [tags, evs]
+  | read t k ih =>
     intro buf
     have := ih buf
-    simp only [forRange_read, nreads_read, List.replicate_succ, fin_read, out_read, List.cons_append]
+    simp only [forRange_read, tags, fin_read, out_read, List.map_cons, List.cons_append]
     rw [evs]
-    exact congrArg (List.cons Event.read) this
+    exact congrArg (List.cons (Event.read t)) this
   | emit v k ih =>
     intro buf
-    simp only [forRange_emit, Ctl.run_cont, readAllBody, nreads_emit, fin_emit, out_emit,
+    simp only [forRange_emit, Ctl.run_cont, readAllBody, tags, fin_emit, out_emit,
       ih true (buf ++ [v])]
     by_cases h : (k true).fin = .returned <;> simp [h]
 
 theorem nreads_readAllThen (g : List α → List β) (c : Proc α) :
     (readAllThen g c).nreads = c.nreads := by
   show reads (readAllThen g c).evs = reads c.evs
-  rw [evs_readAllThen, reads_append, reads_replicate_read]
+  rw [evs_readAllThen, reads_append, reads_map_read, ← nreads_eq_tags]
   split <;> simp [reads_yields, reads, nreads]
 
-theorem cutEvs_replicate_read (a : Nat → Bool) (m n : Nat) (es : List (Event α)) :
-    cutEvs a n (List.replicate m Event.read ++ es) = List.replicate m Event.read ++ cutEvs a n es := by
-  induction m with
-  | zero => rfl
-  | succ m ih => simp [List.replicate_succ, cutEvs, ih]
+theorem cutEvs_map_read (a : Nat → Bool) (ts : List Nat) (n : Nat) (es : List (Event α)) :
+    cutEvs a n (ts.map Event.read ++ es) = ts.map Event.read ++ cutEvs a n es := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp [cutEvs, ih]
 
 theorem reads_cutEvs_yields (a : Nat → Bool) (vs : List α) :
     ∀ n, reads (cutEvs a n (vs.map (fun v => Event.yield v true))) = 0 := by
@@ -259,11 +269,11 @@ theorem reads_cutEvs_yields (a : Nat → Bool) (vs : List α) :
     · simp [reads, ih]
     · simp [reads]
 
-theorem cutFin_replicate_read (a : Nat → Bool) (m n : Nat) (o : Outcome) :
-    cutFin a n (List.replicate m (Event.read : Event α)) o = o := by
-  induction m with
-  | zero => rfl
-  | succ m ih => simpa [List.replicate_succ, cutFin] using ih
+theorem cutFin_map_read (a : Nat → Bool) (ts : List Nat) (n : Nat) (o : Outcome) :
+    cutFin a n (ts.map (fun t => (Event.read t : Event α))) o = o := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simpa [cutFin] using ih
 
 /-- Reads at once: whatever its consumer does, a method that reads every
 value first has made its source read every value when the first value
@@ -272,8 +282,8 @@ theorem readAllThen_reads_all (g : List α → List β) {c : Proc α} (h : Wf c)
     (hc : c.fin = .returned) (a : Nat → Bool) :
     reads ((readAllThen g c).trace a).1 = c.nreads := by
   have := (readAllThen_wf g h).run_eq a 0
-  simp only [trace, this, evs_readAllThen, hc, ↓reduceIte, cutEvs_replicate_read, reads_append,
-    reads_replicate_read, reads_cutEvs_yields]
+  simp only [trace, this, evs_readAllThen, hc, ↓reduceIte, cutEvs_map_read, reads_append,
+    reads_map_read, reads_cutEvs_yields, ← nreads_eq_tags]
   rfl
 
 /-- And a source that does not return, such as an endless one cut by its
@@ -284,12 +294,12 @@ theorem readAllThen_diverges (g : List α → List β) {c : Proc α} (h : Wf c)
     yields ((readAllThen g c).trace a).1 = [] ∧ ((readAllThen g c).trace a).2 = .diverged := by
   have := (readAllThen_wf g h).run_eq a 0
   simp only [trace, this, evs_readAllThen, hc, reduceCtorEq, ↓reduceIte, List.append_nil,
-    cutEvs_replicate_read, fin_readAllThen, cutFin_replicate_read]
+    fin_readAllThen, cutFin_map_read]
   refine ⟨?_, trivial⟩
-  generalize c.nreads = m
-  induction m with
-  | zero => rfl
-  | succ m ih => simp [List.replicate_succ, cutEvs, yields, ih]
+  generalize c.tags = ts
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp [cutEvs, yields, ih]
 
 /-! ## The methods that stop reading -/
 
@@ -297,7 +307,7 @@ theorem afterBreak_done : (Proc.done : Proc α).afterBreak = (Proc.done : Proc �
 attribute [simp] afterBreak_done
 
 /-- `Take` reads one value for each it yields, and none past the last. -/
-theorem Source.nreads_takeLoop {c : Proc α} (h : Source c) (n : Nat) :
+theorem Source.nreads_takeLoop {c : Proc α} (h : Source t c) (n : Nat) :
     ∀ i, i < n → (forRange (takeBody n) (fun _ => .done) c i).nreads = min (n - i) c.nreads := by
   induction h with
   | done => intro i _; simp
@@ -310,7 +320,7 @@ theorem Source.nreads_takeLoop {c : Proc α} (h : Source c) (n : Nat) :
     · have h2 : n - i = (n - (i + 1)) + 1 := by omega
       simp [takeBody, hn, hf, h2, ih (i + 1) (by omega)]
 
-theorem Source.fin_takeLoop {c : Proc α} (h : Source c) (n : Nat) :
+theorem Source.fin_takeLoop {c : Proc α} (h : Source t c) (n : Nat) :
     ∀ i, i < n → (forRange (takeBody n) (fun _ => .done) c i).fin =
       if n - i ≤ c.out.length then .returned else c.fin := by
   induction h with
@@ -325,7 +335,7 @@ theorem Source.fin_takeLoop {c : Proc α} (h : Source c) (n : Nat) :
       have e := ih (i + 1) (by omega)
       simp [takeBody, hn, hf, e, h2]
 
-theorem Source.nreads_takeNat {c : Proc α} (h : Source c) (n : Nat) :
+theorem Source.nreads_takeNat {c : Proc α} (h : Source t c) (n : Nat) :
     (takeNat n c).nreads = min n c.nreads := by
   unfold takeNat
   split
@@ -333,7 +343,7 @@ theorem Source.nreads_takeNat {c : Proc α} (h : Source c) (n : Nat) :
   · unfold takeLoop
     simpa using h.nreads_takeLoop n 0 (by omega)
 
-theorem Source.fin_takeNat {c : Proc α} (h : Source c) (n : Nat) (hn : 0 < n) :
+theorem Source.fin_takeNat {c : Proc α} (h : Source t c) (n : Nat) (hn : 0 < n) :
     (takeNat n c).fin = if n ≤ c.out.length then .returned else c.fin := by
   have : ¬ n = 0 := by omega
   simp only [takeNat, this, ↓reduceIte, takeLoop]
@@ -341,7 +351,7 @@ theorem Source.fin_takeNat {c : Proc α} (h : Source c) (n : Nat) (hn : 0 < n) :
 
 /-- `TakeUntil` reads no value past the first that matches, which it reads
 and drops. -/
-theorem Source.nreads_takeUntil {c : Proc α} (h : Source c) (m : α → Bool) :
+theorem Source.nreads_takeUntil {c : Proc α} (h : Source t c) (m : α → Bool) :
     (takeUntil m c).nreads = min ((c.out.takeWhile (fun v => !m v)).length + 1) c.nreads := by
   unfold takeUntil
   induction h with
@@ -353,7 +363,7 @@ theorem Source.nreads_takeUntil {c : Proc α} (h : Source c) (m : α → Bool) :
     · simp only [Bool.not_eq_true] at hm
       simp [hm, hf, ih]
 
-theorem Source.fin_takeUntil {c : Proc α} (h : Source c) (m : α → Bool) :
+theorem Source.fin_takeUntil {c : Proc α} (h : Source t c) (m : α → Bool) :
     (takeUntil m c).fin =
       if (c.out.takeWhile (fun v => !m v)).length < c.out.length then .returned else c.fin := by
   unfold takeUntil
@@ -367,7 +377,7 @@ theorem Source.fin_takeUntil {c : Proc α} (h : Source c) (m : α → Bool) :
       simp [hm, hf, ih]
 
 /-- `TakeWhile` reads no value past the first for which `match` is false. -/
-theorem Source.nreads_takeWhile {c : Proc α} (h : Source c) (m : α → Bool) :
+theorem Source.nreads_takeWhile {c : Proc α} (h : Source t c) (m : α → Bool) :
     (takeWhile m c).nreads = min ((c.out.takeWhile m).length + 1) c.nreads := by
   simp only [takeWhile, h.nreads_takeUntil]
   simp
@@ -376,7 +386,7 @@ theorem Source.nreads_takeWhile {c : Proc α} (h : Source c) (m : α → Bool) :
 source must read once for each value it gives, as `Source` says: a `Filter`
 between them reads on until it finds a value, and `Counter.take_reads_past_filter`
 is the run that reads more. -/
-theorem take_reads_le {c : Proc α} (h : Source c) (n : Nat) (a : Nat → Bool) :
+theorem take_reads_le {c : Proc α} (h : Source t c) (n : Nat) (a : Nat → Bool) :
     reads ((takeNat n c).trace a).1 ≤ n := by
   have := (takeNat_wf n h.wf).reads_le a
   rw [h.nreads_takeNat] at this
@@ -388,7 +398,7 @@ theorem cutFin_allTrue (es : List (Event α)) (o : Outcome) : ∀ n, cutFin allT
   | cons e es ih =>
     intro n
     cases e with
-    | read => simpa [cutFin] using ih n
+    | read t => simpa [cutFin] using ih n
     | yield v b => simp [cutFin, allTrue, ih]
 
 theorem cutFin_returned (a : Nat → Bool) (es : List (Event α)) :
@@ -398,7 +408,7 @@ theorem cutFin_returned (a : Nat → Bool) (es : List (Event α)) :
   | cons e es ih =>
     intro n
     cases e with
-    | read => simpa [cutFin] using ih n
+    | read t => simpa [cutFin] using ih n
     | yield v b =>
       simp only [cutFin]
       split
@@ -408,11 +418,11 @@ theorem cutFin_returned (a : Nat → Bool) (es : List (Event α)) :
 /-- `Take(n)` of an endless source ends, against every consumer. An
 endless source here is one that is read `fuel` times, which a chain that
 asks for `n ≤ fuel` values never gets to the end of. -/
-theorem take_ends (f : Nat → α) {n fuel : Nat} (hn : 0 < n) (hf : n ≤ fuel) (a : Nat → Bool) :
-    ((takeNat n (endless f fuel)).trace a).2 = .returned := by
-  have h := endless_source f fuel
+theorem take_ends (t : Nat) (f : Nat → α) {n fuel : Nat} (hn : 0 < n) (hf : n ≤ fuel)
+    (a : Nat → Bool) : ((takeNat n (endless t f fuel)).trace a).2 = .returned := by
+  have h := endless_source t f fuel
   have hw := takeNat_wf n h.wf
-  have hfin : (takeNat n (endless f fuel)).fin = .returned := by
+  have hfin : (takeNat n (endless t f fuel)).fin = .returned := by
     rw [h.fin_takeNat n hn, endless_out_length]
     simp [hf]
   have := hw.run_eq a 0
@@ -422,9 +432,9 @@ theorem take_ends (f : Nat → α) {n fuel : Nat} (hn : 0 < n) (hf : n ≤ fuel)
 /-- And the same source, read through `Map`, does not end: the fuel is
 spent and the run diverges, for every fuel. So the endless source is
 endless, and `take_ends` is the `Take`'s doing. -/
-theorem map_endless_diverges (f : α → β) (g : Nat → α) (fuel : Nat) :
-    ((map f (endless g fuel)).trace allTrue).2 = .diverged := by
-  have hw := map_wf f (endless_wf g fuel)
+theorem map_endless_diverges (t : Nat) (f : α → β) (g : Nat → α) (fuel : Nat) :
+    ((map f (endless t g fuel)).trace allTrue).2 = .diverged := by
+  have hw := map_wf f (endless_wf t g fuel)
   have := hw.run_eq allTrue 0
   simp only [trace, this, fin_map, endless_fin_ne]
   exact cutFin_allTrue _ _ 0

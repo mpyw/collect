@@ -22,22 +22,22 @@ open Proc
 /-- The events of `Chunk` over a source that reads once for each value
 and yields it, written on the list of its values: one read for each value,
 and the chunk right after the read of its last value. -/
-def chunkEvs (n : Nat) : List α → List α → Outcome → List (Event (List α))
+def chunkEvs (t n : Nat) : List α → List α → Outcome → List (Event (List α))
   | buf, [], fin => if fin = .returned then (if buf = [] then [] else [.yield buf true]) else []
   | buf, v :: vs, fin =>
-    .read :: (if (buf ++ [v]).length < n then chunkEvs n (buf ++ [v]) vs fin
-              else .yield (buf ++ [v]) true :: chunkEvs n [] vs fin)
+    .read t :: (if (buf ++ [v]).length < n then chunkEvs t n (buf ++ [v]) vs fin
+              else .yield (buf ++ [v]) true :: chunkEvs t n [] vs fin)
 
-/-- `Source c` gives a list of its values, read one by one. -/
-theorem Source.evs_eq {c : Proc α} (h : Source c) :
-    c.evs = c.out.flatMap (fun v => [Event.read, Event.yield v true]) := by
+/-- `Source t c` gives a list of its values, read one by one. -/
+theorem Source.evs_eq {c : Proc α} (h : Source t c) :
+    c.evs = c.out.flatMap (fun v => [Event.read t, Event.yield v true]) := by
   induction h with
   | done => rfl
   | diverge => rfl
   | step hf _ ih => simp [evs, ih]
 
-theorem Source.evs_chunkLoop {c : Proc α} (h : Source c) (n : Nat) :
-    ∀ buf : List α, (forRange (chunkBody n) chunkAfter c buf).evs = chunkEvs n buf c.out c.fin := by
+theorem Source.evs_chunkLoop {c : Proc α} (h : Source t c) (n : Nat) :
+    ∀ buf : List α, (forRange (chunkBody n) chunkAfter c buf).evs = chunkEvs t n buf c.out c.fin := by
   induction h with
   | done => intro buf; simp [chunkEvs, chunkAfter, evs]; split <;> simp [evs]
   | diverge => intro buf; simp [chunkEvs, evs]
@@ -53,9 +53,9 @@ theorem Source.evs_chunkLoop {c : Proc α} (h : Source c) (n : Nat) :
       exact congrArg (List.cons (Event.yield (buf ++ [v]) true)) (ih [])
 
 
-theorem reads_chunkEvs (n : Nat) (hn : 0 < n) (j : Nat) (l : List α) :
+theorem reads_chunkEvs (t n : Nat) (hn : 0 < n) (j : Nat) (l : List α) :
     ∀ (buf : List α) (m : Nat) (fin : Outcome), buf.length < n → m ≤ j →
-      reads (cutEvs (stopAt j) m (chunkEvs n buf l fin)) = min ((j - m + 1) * n - buf.length) l.length := by
+      reads (cutEvs (stopAt j) m (chunkEvs t n buf l fin)) = min ((j - m + 1) * n - buf.length) l.length := by
   induction l with
   | nil =>
     intro buf m fin hb hm
@@ -98,12 +98,12 @@ theorem reads_chunkEvs (n : Nat) (hn : 0 < n) (j : Nat) (l : List α) :
 stops at the `j`th chunk (counting from 0) has made its source read `(j + 1) *
 n` values, or all of them if there are fewer. No read goes ahead of the chunk
 that is asked for. -/
-theorem Source.chunk_reads {c : Proc α} (hs : Source c) (hn : 0 < n) (j : Nat) :
+theorem Source.chunk_reads {c : Proc α} (hs : Source t c) (hn : 0 < n) (j : Nat) :
     reads ((chunkLoop n c).trace (stopAt j)).1 = min ((j + 1) * n) c.nreads := by
   have h := (chunkLoop_wf n hs.wf).run_eq (stopAt j) 0
   unfold chunkLoop at h
   simp only [trace, chunkLoop, h, hs.evs_chunkLoop n [], hs.nreads_eq]
-  have := reads_chunkEvs n hn j c.out [] 0 c.fin (by simpa using hn) (Nat.zero_le _)
+  have := reads_chunkEvs t n hn j c.out [] 0 c.fin (by simpa using hn) (Nat.zero_le _)
   simpa using this
 
 /-! ## How much the stateful methods read -/
@@ -117,7 +117,7 @@ theorem nreads_uniqueBy [DecidableEq κ] (f : α → κ) (c : Proc α) :
   | done => intro seen; rfl
   | diverge => intro seen; rfl
   | panic => intro seen; rfl
-  | read k ih => intro seen; simpa using ih seen
+  | read t k ih => intro seen; simpa using ih seen
   | emit v k ih =>
     intro seen
     by_cases h : f v ∈ seen <;> simp [uniqueByBody, h, ih]
@@ -141,7 +141,7 @@ theorem nreads_multiply (n : Int) (c : Proc α) :
       split <;> simp [nreads_emitAll]
     | diverge => intro rd; rfl
     | panic => intro rd; rfl
-    | read k ih => intro rd; simpa using ih rd
+    | read t k ih => intro rd; simpa using ih rd
     | emit v k ih => intro rd; simp [multiplyBody, ih]
 
 theorem nreads_chunkLoop (n : Nat) (c : Proc α) : (chunkLoop n c).nreads = c.nreads := by
@@ -154,7 +154,7 @@ theorem nreads_chunkLoop (n : Nat) (c : Proc α) : (chunkLoop n c).nreads = c.nr
     split <;> simp [nreads_emitAll]
   | diverge => intro buf; rfl
   | panic => intro buf; rfl
-  | read k ih => intro buf; simpa using ih buf
+  | read t k ih => intro buf; simpa using ih buf
   | emit v k ih =>
     intro buf
     rw [forRange_emit]
@@ -223,15 +223,15 @@ def runsFrom (keep : α → List α → Bool) : List α → List α → List (Li
 
 /-- What a `ChunkWhile` loop does on a list of values read one by one: one
 read for each value, and a run right after the read of the value that ends it. -/
-def cwEvs (keep : α → List α → Bool) : List α → List α → Outcome → List (Event (List α))
+def cwEvs (t : Nat) (keep : α → List α → Bool) : List α → List α → Outcome → List (Event (List α))
   | buf, [], fin => if fin = .returned then (if buf = [] then [] else [.yield buf true]) else []
   | buf, v :: vs, fin =>
-    .read :: (if buf ≠ [] ∧ keep v buf = false then .yield buf true :: cwEvs keep [v] vs fin
-              else cwEvs keep (buf ++ [v]) vs fin)
+    .read t :: (if buf ≠ [] ∧ keep v buf = false then .yield buf true :: cwEvs t keep [v] vs fin
+              else cwEvs t keep (buf ++ [v]) vs fin)
 
-theorem Source.evs_chunkWhile {c : Proc α} (h : Source c) (keep : α → List α → Bool) :
+theorem Source.evs_chunkWhile {c : Proc α} (h : Source t c) (keep : α → List α → Bool) :
     ∀ buf : List α, (forRange (chunkWhileBody keep) chunkAfter c buf).evs
-      = cwEvs keep buf c.out c.fin := by
+      = cwEvs t keep buf c.out c.fin := by
   induction h with
   | done => intro buf; simp [cwEvs, chunkAfter, evs]; split <;> simp [evs]
   | diverge => intro buf; simp [cwEvs, evs]
@@ -261,9 +261,9 @@ theorem runsFrom_head (keep : α → List α → Bool) (l : List α) :
       simp only [List.length_append, List.length_singleton] at hle
       omega
 
-theorem reads_cwEvs (keep : α → List α → Bool) (j : Nat) (l : List α) :
+theorem reads_cwEvs (t : Nat) (keep : α → List α → Bool) (j : Nat) (l : List α) :
     ∀ (buf : List α) (m : Nat) (fin : Outcome), m ≤ j →
-      reads (cutEvs (stopAt j) m (cwEvs keep buf l fin)) =
+      reads (cutEvs (stopAt j) m (cwEvs t keep buf l fin)) =
         min ((((runsFrom keep buf l).take (j - m + 1)).map List.length).sum + 1 - buf.length) l.length := by
   induction l with
   | nil =>
@@ -280,8 +280,8 @@ theorem reads_cwEvs (keep : α → List α → Bool) (j : Nat) (l : List α) :
     by_cases hc : buf ≠ [] ∧ keep v buf = false
     · have hb : buf ≠ [] := hc.1
       have hbl : 0 < buf.length := List.length_pos_iff.mpr hb
-      have e1 : cwEvs keep buf (v :: vs) fin
-          = .read :: (.yield buf true :: cwEvs keep [v] vs fin) := by
+      have e1 : cwEvs t keep buf (v :: vs) fin
+          = .read t :: (.yield buf true :: cwEvs t keep [v] vs fin) := by
         rw [cwEvs, if_pos hc]
       have e2 : runsFrom keep buf (v :: vs) = buf :: runsFrom keep [v] vs := by
         rw [runsFrom, if_pos hc]
@@ -297,7 +297,7 @@ theorem reads_cwEvs (keep : α → List α → Bool) (j : Nat) (l : List α) :
         rw [e, List.take_succ_cons]
         simp only [List.map_cons, List.sum_cons, List.length_singleton]
         omega
-    · have e1 : cwEvs keep buf (v :: vs) fin = .read :: cwEvs keep (buf ++ [v]) vs fin := by
+    · have e1 : cwEvs t keep buf (v :: vs) fin = .read t :: cwEvs t keep (buf ++ [v]) vs fin := by
         rw [cwEvs, if_neg hc]
       have e2 : runsFrom keep buf (v :: vs) = runsFrom keep (buf ++ [v]) vs := by
         rw [runsFrom, if_neg hc]
@@ -312,7 +312,7 @@ theorem reads_cwEvs (keep : α → List α → Bool) (j : Nat) (l : List α) :
       omega
 
 theorem yields_cwEvs (keep : α → List α → Bool) (l : List α) :
-    ∀ (buf : List α) (fin : Outcome), yields (cwEvs keep buf l fin) =
+    ∀ (buf : List α) (fin : Outcome), yields (cwEvs t keep buf l fin) =
       if fin = .returned then runsFrom keep buf l else (runsFrom keep buf l).dropLast := by
   induction l with
   | nil =>
@@ -322,8 +322,8 @@ theorem yields_cwEvs (keep : α → List α → Bool) (l : List α) :
   | cons v vs ih =>
     intro buf fin
     by_cases hc : buf ≠ [] ∧ keep v buf = false
-    · have e1 : cwEvs keep buf (v :: vs) fin
-          = .read :: (.yield buf true :: cwEvs keep [v] vs fin) := by
+    · have e1 : cwEvs t keep buf (v :: vs) fin
+          = .read t :: (.yield buf true :: cwEvs t keep [v] vs fin) := by
         rw [cwEvs, if_pos hc]
       have e2 : runsFrom keep buf (v :: vs) = buf :: runsFrom keep [v] vs := by
         rw [runsFrom, if_pos hc]
@@ -333,7 +333,7 @@ theorem yields_cwEvs (keep : α → List α → Bool) (l : List α) :
       by_cases hf : fin = .returned
       · simp [hf]
       · simp only [hf, ↓reduceIte, hr, List.dropLast_cons_of_ne_nil (by simp : r :: rs ≠ [])]
-    · have e1 : cwEvs keep buf (v :: vs) fin = .read :: cwEvs keep (buf ++ [v]) vs fin := by
+    · have e1 : cwEvs t keep buf (v :: vs) fin = .read t :: cwEvs t keep (buf ++ [v]) vs fin := by
         rw [cwEvs, if_neg hc]
       have e2 : runsFrom keep buf (v :: vs) = runsFrom keep (buf ++ [v]) vs := by
         rw [runsFrom, if_neg hc]
@@ -343,27 +343,27 @@ theorem yields_cwEvs (keep : α → List α → Bool) (l : List α) :
 
 /-- `ChunkWhile` yields the runs of `runsFrom`: all of them if its source
 returns, and without the last, which is cut, if not. -/
-theorem Source.out_chunkWhile {c : Proc α} (hs : Source c) (keep : α → List α → Bool) :
+theorem Source.out_chunkWhile {c : Proc α} (hs : Source t c) (keep : α → List α → Bool) :
     (chunkWhile keep c).out =
       if c.fin = .returned then runsFrom keep [] c.out else (runsFrom keep [] c.out).dropLast := by
-  have h := yields_cwEvs keep c.out [] c.fin
+  have h := yields_cwEvs (t := t) keep c.out [] c.fin
   unfold Proc.out at h ⊢
   have e := Source.evs_chunkWhile hs keep []
   unfold chunkWhile
   rw [e]
   exact h
 
-theorem Source.chunkWhile_reads {c : Proc α} (hs : Source c) (keep : α → List α → Bool) (j : Nat) :
+theorem Source.chunkWhile_reads {c : Proc α} (hs : Source t c) (keep : α → List α → Bool) (j : Nat) :
     reads ((chunkWhile keep c).trace (stopAt j)).1 =
       min ((((runsFrom keep [] c.out).take (j + 1)).map List.length).sum + 1) c.nreads := by
   have h := (chunkWhile_wf keep hs.wf).run_eq (stopAt j) 0
   unfold chunkWhile at h
   simp only [trace, chunkWhile, h, hs.evs_chunkWhile keep [], hs.nreads_eq]
-  have := reads_cwEvs keep j c.out [] 0 c.fin (Nat.zero_le _)
+  have := reads_cwEvs t keep j c.out [] 0 c.fin (Nat.zero_le _)
   simpa using this
 
 /-- `ChunkBy` is `ChunkWhile` of "the key stays the same". -/
-theorem Source.chunkBy_reads [DecidableEq κ] [Inhabited κ] {c : Proc α} (hs : Source c)
+theorem Source.chunkBy_reads [DecidableEq κ] [Inhabited κ] {c : Proc α} (hs : Source t c)
     (f : α → κ) (j : Nat) :
     reads ((chunkBy f c).trace (stopAt j)).1 =
       min ((((runsFrom (keepSameKey f) [] c.out).take (j + 1)).map List.length).sum + 1) c.nreads := by

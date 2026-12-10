@@ -22,7 +22,7 @@ theorem run_shift (p : Proc α) (a : Nat → Bool) (b : Bool) :
   | done => intros; rfl
   | diverge => intros; rfl
   | panic => intros; rfl
-  | read k ih => intro n st; simp only [run, ih]
+  | read t k ih => intro n st; simp only [run, ih]
   | emit v k ih =>
     intro n st
     simp only [run, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
@@ -36,7 +36,7 @@ theorem Stops.wf {p : Proc α} (h : Stops p) : Wf p := by
   | done => exact Wf.done
   | diverge => exact Wf.diverge
   | panic => exact absurd rfl (h (fun _ => true)).1
-  | read k ih =>
+  | read t k ih =>
     exact Wf.read (ih fun a => Good.of_read (by simpa [trace, run] using h a))
   | emit v k ih =>
     have hf : k false = .done := by
@@ -326,9 +326,9 @@ theorem flatten_stops {c : Proc (List α)} (h : Stops c) : Stops (flatten c) :=
 /-- A source that stops is the premise of all of the above, and the sources
 meet it. `FromSeq` of a function that calls `yield` after it returned false
 does not, and Go's range-over-func check is what stops it. -/
-theorem ofList_stops (l : List α) : Stops (ofList l) := (ofList_wf l).stops
+theorem ofList_stops (t : Nat) (l : List α) : Stops (ofList t l) := (ofList_wf t l).stops
 
-theorem endless_stops (f : Nat → α) (fuel : Nat) : Stops (endless f fuel) :=
-  (endless_wf f fuel).stops
+theorem endless_stops (t : Nat) (f : Nat → α) (fuel : Nat) : Stops (endless t f fuel) :=
+  (endless_wf t f fuel).stops
 
 end Collect

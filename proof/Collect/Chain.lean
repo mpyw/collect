@@ -106,27 +106,27 @@ call: it reads some number of values and returns the collection. -/
 the collection. -/
 inductive Call (α : Type) where
   | ret : Proc α → Call α
-  | read : Call α → Call α
+  | read : Nat → Call α → Call α
 
 def Call.reads : Call α → Nat
   | .ret _ => 0
-  | .read k => k.reads + 1
+  | .read _ k => k.reads + 1
 
 def Call.result : Call α → Proc α
   | .ret c => c
-  | .read k => k.result
+  | .read _ k => k.result
 
 /-- Call a method on what an earlier call returned: its reads come after
 the earlier call's. -/
 def Call.bind (f : Proc α → Call β) : Call α → Call β
   | .ret c => f c
-  | .read k => .read (k.bind f)
+  | .read t k => .read t (k.bind f)
 
 theorem Call.reads_bind (f : Proc α → Call β) (k : Call α) :
     (k.bind f).reads = k.reads + (f k.result).reads := by
   induction k with
   | ret c => simp [Call.bind, Call.reads, Call.result]
-  | read k ih => simp [Call.bind, Call.reads, Call.result, ih]; omega
+  | read t k ih => simp [Call.bind, Call.reads, Call.result, ih]; omega
 
 /-- Calling a lazy method returns the process it builds, which has not
 run, and reads nothing. -/
@@ -155,16 +155,17 @@ theorem chainCall_reads (ops : List (Op α)) (c : Proc α) : (chainCall ops c).r
 not. So `chainCall_reads` tells the two apart: it does not hold of a chain
 with `Eager` in it. -/
 def eagerCall (c : Proc α) : Call α :=
-  (List.replicate c.nreads Call.read).foldr (fun f acc => f acc) (.ret (ofList c.out))
+  c.tags.foldr (fun t acc => Call.read t acc) (.ret (ofList 0 c.out))
 
 theorem eagerCall_reads (c : Proc α) : (eagerCall c).reads = c.nreads := by
   unfold eagerCall
-  generalize c.nreads = n
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [List.replicate_succ, Call.reads, ih]
+  rw [nreads_eq_tags]
+  generalize c.tags = ts
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp [Call.reads, ih]
 
-theorem eager_reads_when_called : (eagerCall (ofList [1, 2, 3])).reads = 3 := by
+theorem eager_reads_when_called : (eagerCall (ofList 0 [1, 2, 3])).reads = 3 := by
   rw [eagerCall_reads, ofList_nreads]; rfl
 
 end Collect

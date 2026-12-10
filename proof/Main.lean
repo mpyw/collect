@@ -21,7 +21,7 @@ A run is `{"fn": "run", ...}`. Its fields:
 | `stop` | the consumer stops at this value, counting from 0, or never when null |
 
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
-`"r"` for a read of the source and `"y:v:t"` or `"y:v:f"` for a call of
+`"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
 written `k,v`, a group `[a,b]` or `[k,v;k,v]`. `built` is what calling the
 methods read. The outcome is `returned`, `diverged`, `panicked`, or
@@ -160,11 +160,11 @@ def sourceOf (j : Json) (item : Nat → Int → α) (listItem : Json → Except 
   match (← s.getObjValAs? String "kind") with
   | "list" =>
     let items ← (← s.getObjValAs? (Array Json) "items").toList.mapM listItem
-    pure (stream (fun i => items[i]?) limit 0)
+    pure (stream 0 (fun i => items[i]?) limit 0)
   | "endless" =>
     let start ← s.getObjValAs? Int "start"
     let step ← s.getObjValAs? Int "step"
-    pure (stream (fun i => some (item i (start + step * i))) limit 0)
+    pure (stream 0 (fun i => some (item i (start + step * i))) limit 0)
   | other => throw s!"unknown source {other}"
 
 def pairOfJson (j : Json) : Except String (Int × Int) := do
@@ -174,7 +174,7 @@ def pairOfJson (j : Json) : Except String (Int × Int) := do
   | _ => throw "a pair has a key and a value"
 
 def showEvent (fmt : α → String) : Event α → String
-  | .read => "r"
+  | .read t => s!"r{t}"
   | .yield v b => s!"y:{fmt v}:{if b then "t" else "f"}"
 
 def showPair (p : Int × Int) : String := s!"{p.1},{p.2}"

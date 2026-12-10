@@ -41,11 +41,11 @@ import Collect
 #print axioms Collect.Ctl.run_yieldThen
 #print axioms Collect.Ctl.yieldAll_wf
 #print axioms Collect.Ctl.yieldThen_wf
+#print axioms Collect.cutEvs_map_read
 #print axioms Collect.cutEvs_reads
-#print axioms Collect.cutEvs_replicate_read
 #print axioms Collect.cutEvs_stopAt
 #print axioms Collect.cutFin_allTrue
-#print axioms Collect.cutFin_replicate_read
+#print axioms Collect.cutFin_map_read
 #print axioms Collect.cutFin_returned
 #print axioms Collect.cutFin_stopAt
 #print axioms Collect.dedupGo_append
@@ -131,6 +131,7 @@ import Collect
 #print axioms Collect.nreads_done
 #print axioms Collect.nreads_emit
 #print axioms Collect.nreads_emitAll
+#print axioms Collect.nreads_eq_tags
 #print axioms Collect.nreads_filter
 #print axioms Collect.nreads_map
 #print axioms Collect.nreads_multiply
@@ -195,7 +196,7 @@ import Collect
 #print axioms Collect.reads_chunkEvs
 #print axioms Collect.reads_cutEvs_yields
 #print axioms Collect.reads_cwEvs
-#print axioms Collect.reads_replicate_read
+#print axioms Collect.reads_map_read
 #print axioms Collect.reads_yields
 #print axioms Collect.reject_eq
 #print axioms Collect.reject_stops

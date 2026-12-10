@@ -651,7 +651,7 @@ type leanRun struct {
 
 func (r *leanRun) read() {
 	r.reads++
-	r.log = append(r.log, "r")
+	r.log = append(r.log, "r0")
 }
 
 // leanSourceSeq is the source of a chain of Collection[int]: it counts each

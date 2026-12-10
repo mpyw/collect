@@ -48,7 +48,7 @@ def afterBreak : Proc α → Proc β
   | .done => .done
   | .diverge => .diverge
   | .panic => .panic
-  | .read k => .read k.afterBreak
+  | .read t k => .read t k.afterBreak
   | .emit _ _ => .panic
 
 end Proc
@@ -67,7 +67,7 @@ def forRange (body : σ → α → Ctl β σ) (after : σ → Proc β) : Proc α
   | .done, s => after s
   | .diverge, _ => .diverge
   | .panic, _ => .panic
-  | .read k, s => .read (forRange body after k s)
+  | .read t k, s => .read t (forRange body after k s)
   | .emit v k, s =>
     (body s v).run (fun s' => forRange body after (k true) s') (Proc.afterBreak (k false))
 
