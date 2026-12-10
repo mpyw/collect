@@ -34,13 +34,14 @@ var leanMultiMethods = []string{
 // leanMultiPairs says whether the sources of the method are collections of
 // pairs.
 func leanMultiPairs(method string) bool {
-	return method == "concatKeyed" || method == "union" || method == "replace"
+	return method == "concatKeyed" || method == "union" || method == "replace" || leanSetKeyed(method)
 }
 
 // leanMultiKeyedResult says whether the method returns a KeyedCollection,
 // which the request's Ops are then applied to.
 func leanMultiKeyedResult(method string) bool {
-	return method != "concat" && method != "zip" && method != "crossJoin"
+	return method != "concat" && method != "zip" && method != "crossJoin" &&
+		(!leanIsSet(method) || leanSetKeyed(method))
 }
 
 func leanGenOps(r *rand.Rand, world string, depth, length int) []leanOp {
@@ -56,11 +57,11 @@ func leanGenOps(r *rand.Rand, world string, depth, length int) []leanOp {
 // method over several sources, each source with a methods of its own, and for
 // each chain a run against a consumer that takes everything and one against a
 // consumer that stops at every position.
-func leanGenMultiCases(r *rand.Rand, chains int) []leanCase {
+func leanGenMultiCases(r *rand.Rand, chains int, methods []string) []leanCase {
 	var cases []leanCase
 	for i := 0; i < chains; i++ {
-		method := leanMultiMethods[i%len(leanMultiMethods)]
-		round := i / len(leanMultiMethods)
+		method := methods[i%len(methods)]
+		round := i / len(methods)
 		world := "seq"
 		if leanMultiPairs(method) {
 			world = "seq2"
@@ -113,6 +114,9 @@ func leanGenMultiCases(r *rand.Rand, chains int) []leanCase {
 				sources[s].Ops = leanGenOps(r, world, 1+r.IntN(2), src.length())
 			}
 		}
+		if leanIsSet(method) {
+			leanShapeSetSources(r, method, clean, sources)
+		}
 		// CrossJoin of an empty collection reads none of the other one, which
 		// matters when that one never ends.
 		if method == "crossJoin" && round%4 == 0 {
@@ -125,7 +129,10 @@ func leanGenMultiCases(r *rand.Rand, chains int) []leanCase {
 		if !clean && leanMultiKeyedResult(method) && r.IntN(2) == 0 {
 			req.Ops = leanGenOps(r, "seq2", 1+r.IntN(2), 4)
 		}
-		if !clean && method == "concat" && r.IntN(2) == 0 {
+		if leanIsSet(method) {
+			leanGenSetRequest(r, &req)
+		}
+		if !clean && (method == "concat" || (leanIsSet(method) && !leanSetKeyed(method))) && r.IntN(2) == 0 {
 			req.Ops = leanGenOps(r, "seq", 1+r.IntN(2), 4)
 		}
 		tags := leanMultiTags(req)
@@ -206,7 +213,9 @@ func leanMultiTags(req leanRequest) []string {
 		default:
 			tags = append(tags, m+":middle longer")
 		}
-	case "union", "replace":
+	case "union", "replace", "diffByKeyed", "intersectByKeyed", "diffFuncKeyed", "intersectFuncKeyed",
+		"diffKeys", "intersectKeys", "diffAssocBy", "intersectAssocBy":
+		tags = append(tags, leanSetTags(req)...)
 		keys := func(s leanMultiSource) map[int]int {
 			seen := map[int]int{}
 			for _, p := range s.pairs {
@@ -238,6 +247,8 @@ func leanMultiTags(req leanRequest) []string {
 		} else {
 			tags = append(tags, m+":no shared key")
 		}
+	case "diffBy", "intersectBy", "diffFunc", "intersectFunc":
+		tags = append(tags, leanSetTags(req)...)
 	}
 	return tags
 }
@@ -255,6 +266,10 @@ func leanMultiStopBound(req leanRequest) int {
 		total = slices.Max(bounds)
 	case "crossJoin":
 		total = bounds[0] * bounds[1]
+	case "diffBy", "intersectBy", "diffFunc", "intersectFunc", "diffByKeyed", "intersectByKeyed",
+		"diffFuncKeyed", "intersectFuncKeyed", "diffKeys", "intersectKeys", "diffAssocBy",
+		"intersectAssocBy":
+		total = bounds[0]
 	default:
 		for _, b := range bounds {
 			total += b
@@ -308,6 +323,9 @@ func leanConsumePairs(run *leanRun, req leanRequest, c collect.KeyedCollection[i
 
 // leanGoMulti runs the method of the request over its sources on collect.
 func leanGoMulti(run *leanRun, req leanRequest) leanRun {
+	if leanIsSet(req.Method) {
+		return leanGoSets(run, req)
+	}
 	switch req.Method {
 	case "concat":
 		cs := leanMultiInts(run, req)
@@ -456,6 +474,9 @@ func leanMultiAnswerShapes(req leanRequest, want leanAnswer) map[string]bool {
 		if strings.HasSuffix(e, ":f") {
 			after = want.Events[i+1:]
 		}
+	}
+	if leanIsSet(req.Method) {
+		return leanSetAnswerShapes(req, want)
 	}
 	switch req.Method {
 	case "zip":

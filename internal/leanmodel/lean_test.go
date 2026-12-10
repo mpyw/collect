@@ -291,6 +291,12 @@ type leanRequest struct {
 	// methods, and then Ops, which apply to what the method returns.
 	Method  string            `json:"method,omitempty"`
 	Sources []leanMultiSource `json:"sources,omitempty"`
+
+	// The set operations: the function f of the ones that take one, and the
+	// equality of the Func ones.
+	KeyFn map[string]any `json:"keyfn,omitempty"`
+	Eq    string         `json:"eq,omitempty"`
+	keyFn leanFn
 }
 
 // leanCase is a request and the shapes it is one of, which the floors count.
@@ -1048,6 +1054,9 @@ func leanFloors() map[string]int {
 	for tag, floor := range leanMultiFloors() {
 		floors[tag] = floor
 	}
+	for tag, floor := range leanSetFloors() {
+		floors[tag] = floor
+	}
 	for _, kind := range []string{"chunk", "splitIn", "split"} {
 		for _, edge := range []string{"zero", "negative", "min int", "past the end", "within"} {
 			floors[kind+":"+edge] = 20
@@ -1068,7 +1077,8 @@ func TestGoAgreesWithLean(t *testing.T) {
 	for _, world := range []string{"seq", "seq2", "adapt"} {
 		cases = append(cases, leanGenCases(r, world, 300)...)
 	}
-	cases = append(cases, leanGenMultiCases(r, 800)...)
+	cases = append(cases, leanGenMultiCases(r, 800, leanMultiMethods)...)
+	cases = append(cases, leanGenMultiCases(r, 3000, leanSetMethods)...)
 	requests := make([]leanRequest, len(cases))
 	seen := map[string]int{}
 	for i, c := range cases {
@@ -1108,7 +1118,11 @@ func TestGoAgreesWithLean(t *testing.T) {
 	if disagree > 0 {
 		t.Errorf("Go and Lean disagree on %d of %d runs", disagree, len(answers))
 	}
-	for name, floor := range leanMultiAnswerFloors() {
+	answerFloors := leanMultiAnswerFloors()
+	for name, floor := range leanSetAnswerFloors() {
+		answerFloors[name] = floor
+	}
+	for name, floor := range answerFloors {
 		got := 0
 		for i, want := range answers {
 			if requests[i].World == "multi" && leanMultiAnswerShapes(requests[i], want)[name] {

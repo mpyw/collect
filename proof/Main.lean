@@ -24,8 +24,14 @@ A run of `{"world": "multi", ...}` is a method over several sources, each
 with its own number (its position in `sources`), its own `limit`, the `ops`
 applied to it, and `closing` for a source that reads once more after `yield`
 returned false. `method` is `concat`, `concatKeyed`, `zip`, `crossJoin`,
-`union`, `replace`, `combine` or `mustCombine`, and the request's own `ops`
-apply to what it returns, where that is a `Collection[int]` or a
+`union`, `replace`, `combine`, `mustCombine`, or one of the set operations
+(`diffBy`, `intersectBy`, `diffFunc`, `intersectFunc` of two `Collection[int]`,
+and `diffByKeyed`, `intersectByKeyed`, `diffFuncKeyed`, `intersectFuncKeyed`,
+`diffKeys`, `intersectKeys`, `diffAssocBy`, `intersectAssocBy` of two
+`KeyedCollection[int, int]`, the first source being the collection and the
+second `other`; `keyfn` is the function `f` of the ones that take one, and
+`eq` the equality of the `Func` ones), and the request's own `ops` apply to
+what it returns, where that is a `Collection[int]` or a
 `KeyedCollection[int, int]`.
 
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
@@ -274,6 +280,20 @@ def answerAfter (fmt : α → String) (call : List (Event α)) (r : List (Event 
     (built : Nat) : Json :=
   answer fmt (call ++ r.1, r.2) built
 
+/-- The equality of `DiffFunc` and `IntersectFunc`, in the generator: Go's
+`eq(a, b)`, which is asymmetric for `lt`. -/
+def eqOf (j : Json) : Except String (Int → Int → Bool) := do
+  match (← j.getObjValAs? String "eq") with
+  | "eq" => pure fun a b => decide (a = b)
+  | "sameParity" => pure fun a b => Int.tmod a 2 == Int.tmod b 2
+  | "lt" => pure fun a b => decide (a < b)
+  | "always" => pure fun _ _ => true
+  | "never" => pure fun _ _ => false
+  | other => throw s!"unknown equality {other}"
+
+def keyFnOf (j : Json) : Except String (Int → Int) := do
+  pure (← fnOf (← j.getObjVal? "keyfn")).eval
+
 def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
   let ints := multiSources j (fun _ v => v) (·.getInt?) intOp
   let pairs := multiSources j (fun i v => ((i : Int) % 3, v)) pairOfJson pairOp
@@ -313,6 +333,45 @@ def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
       pure (Json.mkObj [("events", Json.arr (call.events.map
         (fun e => Json.str (showEvent showPair e))).toArray),
         ("outcome", Json.str "callerror"), ("built", Json.num call.reads)])
+  | "diffBy" =>
+    let (c, o) ← two (← ints)
+    pure (answer toString ((chain (← opsOf intOp j) (Proc.diffBy (← keyFnOf j) c o)).trace a) 0)
+  | "intersectBy" =>
+    let (c, o) ← two (← ints)
+    pure (answer toString ((chain (← opsOf intOp j) (Proc.intersectBy (← keyFnOf j) c o)).trace a) 0)
+  | "diffFunc" =>
+    let (c, o) ← two (← ints)
+    pure (answer toString ((chain (← opsOf intOp j) (Proc.diffFunc (← eqOf j) c o)).trace a) 0)
+  | "intersectFunc" =>
+    let (c, o) ← two (← ints)
+    pure (answer toString ((chain (← opsOf intOp j) (Proc.intersectFunc (← eqOf j) c o)).trace a) 0)
+  | "diffByKeyed" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffByKeyed (← keyFnOf j) c o)).trace a) 0)
+  | "intersectByKeyed" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair
+      ((chain (← opsOf pairOp j) (Proc.intersectByKeyed (← keyFnOf j) c o)).trace a) 0)
+  | "diffFuncKeyed" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffFuncKeyed (← eqOf j) c o)).trace a) 0)
+  | "intersectFuncKeyed" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair
+      ((chain (← opsOf pairOp j) (Proc.intersectFuncKeyed (← eqOf j) c o)).trace a) 0)
+  | "diffKeys" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffKeys c o)).trace a) 0)
+  | "intersectKeys" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.intersectKeys c o)).trace a) 0)
+  | "diffAssocBy" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffAssocBy (← keyFnOf j) c o)).trace a) 0)
+  | "intersectAssocBy" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair
+      ((chain (← opsOf pairOp j) (Proc.intersectAssocBy (← keyFnOf j) c o)).trace a) 0)
   | other => throw s!"unknown method {other}"
 
 def run (j : Json) : Except String Json := do

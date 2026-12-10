@@ -6,7 +6,7 @@ It covers the buffering methods too, which read ahead or hold values: `Chunk`, `
 `SortFunc` and the `SortKeys` methods are proved, and the differential test reaches them through `SortBy`, which calls `SortFunc`, but not on their own.
 It covers the methods of several sources too: `Concat`, `Zip2` to `Zip5`, `CrossJoin`, `Union`, `Replace`, `Combine` and `MustCombine`, on `Collection` and `KeyedCollection`. A read there says which source it is (`r<t>` in the model's output), so the order in which the sources are read is a claim.
 `Union` and `Replace` take integer keys, so a float NaN key, which Go's map never finds, is out of the model, as for `UniqueBy`.
-The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family), and the methods that remain, come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
+The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family, twelve forms, which read `other` whole before the collection) are covered too. The methods that remain come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
 
 ## Status key
 
@@ -41,6 +41,8 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | P9 | `Concat`, `Zip2` to `Zip5`, `CrossJoin`, `Union` and `Replace` keep sources that stop stopping: after `yield` returns false they call it no more, read no more, and return. So does a chain after any of them | Lean + diff | `Collect.cat_wf`, `Collect.concat_wf`, `Collect.concat_stops`, `Collect.crossJoin_wf`, `Collect.crossJoin_stops`, `Collect.union_wf`, `Collect.union_stops`, `Collect.replace_wf`, `Collect.replace_stops`, `Collect.concat_chain_stops`, `Collect.crossJoin_chain_stops`, `Collect.union_chain_stops`, `Collect.replace_chain_stops`, `Collect.combine_chain_stops`, `Collect.zip_wf`, `Collect.zip_stops`, `Collect.zip_chain_stops` |
 | P10 | `MustCombine` stops too, with one more leaf, the panic `ErrLengthMismatch`: a consumer that says stop is answered with a return, and the pulled values are stopped on every way out of it: the stop, a mismatch either way, and a panic of the keys | Lean + diff | `Collect.mustCombine_wfP`, `Collect.WfP.run_eq`, `Collect.PullTame.stop_done`, `Collect.mustCombine_stops_values`, `Collect.mustCombine_stops_values_on_panic`, `Collect.mustCombine_values_returned_on_panic`, `Collect.mustCombine_stops_values_on_key_panic` |
 | P11 | `Zip` stops every source it pulled on every way out, last first, as its deferred `stop` calls run: a consumer that stops at row `j` ends the run with one read for each source that still had a value, the last source first. Stopped first to last it would differ. A consumer that stops after the last row never stops `Zip`. A source that is done is not stopped | Lean + diff | `Collect.zip_stop_cleanup`, `Collect.zip_stop_cols`, `Collect.zip_stop_silent`, `Collect.zip_stop_beyond`, `Collect.zip_stop_order_matters`, `Collect.zip_stop_skips_done`, `Collect.stopAll_eq`, `Collect.PullWf.stop` |
+| P12 | The twelve set operations (`DiffBy`, `IntersectBy`, `DiffFunc`, `IntersectFunc` of both types, and `DiffKeys`, `IntersectKeys`, `DiffAssocBy`, `IntersectAssocBy`) are one loop that reads `other` whole, and then `Filter` of the collection by what it kept. The model is one definition, `setOp`, and each method is an instance of it, so the protocol is proved once: the process is well formed, and every chain of the earlier methods goes on after it and stops | Lean + diff | `Collect.setOp_wf`, `Collect.diffBy_wf`, `Collect.intersectBy_wf`, `Collect.diffByKeyed_wf`, `Collect.intersectByKeyed_wf`, `Collect.diffFunc_wf`, `Collect.intersectFunc_wf`, `Collect.diffFuncKeyed_wf`, `Collect.intersectFuncKeyed_wf`, `Collect.diffKeys_wf`, `Collect.intersectKeys_wf`, `Collect.diffAssocBy_wf`, `Collect.intersectAssocBy_wf`, `Collect.setOp_chain_stops`, `Collect.diffBy_chain_stops`, `Collect.intersectBy_chain_stops`, `Collect.diffFunc_chain_stops`, `Collect.intersectFunc_chain_stops`, `Collect.diffKeys_chain_stops`, `Collect.intersectKeys_chain_stops`, `Collect.diffAssocBy_chain_stops`, `Collect.intersectAssocBy_chain_stops`, `Collect.diffBy_chain_witness`, `Collect.setOp_stopAt` |
+| P13 | An `other` that does not return as a whole (it diverges or panics) means the collection is not read at all and nothing is yielded. Calling a set operation reads nothing, as the loops are in the returned sequence | Lean + diff | `Collect.setOp_other_diverges`, `Collect.setOpCall_reads`, `Collect.setOp_then_chain_call_reads`, `Collect.tags_filter`, `Collect.tags_map`, `Collect.fin_setOp` |
 
 ## Reads
 
@@ -66,6 +68,10 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | R18 | `Combine` reads when it is called, the keys whole and then the values whole, which is why it is not in R1. A keys source that does not return is read for ever and the values are not read | Lean + diff | `Collect.combine_events`, `Collect.combine_reads`, `Collect.combine_reads_when_called`, `Collect.combine_reads_keys_first`, `Collect.combine_keys_diverge`, `Collect.Call.events_readAll`, `Collect.Call.reads_readAll` |
 | R19 | `MustCombine` reads as it goes: a key and then a value for each pair, so a consumer that stops at the first pair has read one of each | Lean + diff | `Collect.mustCombine_lazy`, `Collect.mustCombine_reads_interleaved` |
 | R20 | `Zip` pulls one value of each source that has one, in the order of the sources, for each row, and reads an exhausted source no more. A consumer that stops at row `j` made each source read `min (j + 1) length` times, and none reads more than `j + 1` times | Lean + diff | `Collect.zip_run`, `Collect.zip_trace_cols`, `Collect.zip_reads_lockstep`, `Collect.zip_reads_stop`, `Collect.zip_reads_no_ahead`, `Collect.zip_reads_stop_witness` |
+| R21 | The reads of every set operation are the reads of `other`, whole and in order, and then, if `other` returned, the reads of the collection, whole: `other.tags ++ c.tags`. Against any consumer a run starts with all the reads of `other` | Lean + diff | `Collect.tags_setOp`, `Collect.evs_setOp`, `Collect.setOp_reads_other_first`, `Collect.tags_diffBy`, `Collect.tags_intersectBy`, `Collect.tags_diffFunc`, `Collect.tags_intersectFunc`, `Collect.tags_diffKeys`, `Collect.tags_intersectKeys`, `Collect.tags_diffAssocBy`, `Collect.tags_intersectAssocBy`, `Collect.diffBy_reads_other_first` |
+| R22 | The keyed `DiffBy` and `DiffFunc` read `other.Values()`, which reads as `other` does, and keyed `IntersectBy` ranges over `other` itself: the reads are the same | Lean + diff | `Collect.tags_diffByKeyed`, `Collect.tags_diffFuncKeyed`, `Collect.tags_intersectByKeyed`, `Collect.tags_intersectFuncKeyed` |
+| R23 | No consumer makes a set operation read more than `other` whole and the collection whole. The collection is read whole whatever `other` is: `IntersectBy` of an empty `other` reads all of the collection and yields nothing, and does not return when the collection never ends. There is no guard that returns first, as `CrossJoin`'s R17 is | Lean + diff | `Collect.nreads_setOp`, `Collect.setOp_reads_le`, `Collect.intersectBy_empty_other_reads_all`, `Collect.intersectBy_empty_other_endless_diverges` |
+| R24 | `DiffBy` of an empty `other` is the collection itself, as a process: the same reads and the same yields for every consumer | Lean + diff | `Collect.diffBy_empty_other`, `Collect.diffFunc_empty_other`, `Collect.filter_all_eq` |
 
 ## Values
 
@@ -85,6 +91,10 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | V12 | `Combine` returns the pairs, and reads nothing more, when the lengths are equal, and the error `ErrLengthMismatch` when they are not | Lean + diff | `Collect.combine_returns`, `Collect.combine_err`, `Collect.combine_collection` |
 | V13 | `MustCombine` yields the pairs of the shorter length, and panics at the end if and only if the lengths differ, whichever is longer. A consumer that stops at a pair that is yielded is not made to panic | Lean + diff | `Collect.out_mustCombine`, `Collect.fin_mustCombine`, `Collect.mustCombine_stop_returns`, `Collect.mustCombineLoop_all`, `Collect.mustCombine_keys_longer`, `Collect.mustCombine_values_longer`, `Collect.mustCombine_equal` |
 | V14 | `Zip2` to `Zip5` yield the rows of the padded transpose of their sources: row `i` has value `i` of each source, and the zero value of a source that has no value `i`. So the length is the longest source's. `Zip` of one source is its values as one-element rows. One source that does not return makes `Zip` not return, and a source that panics makes it panic | Lean + diff | `Collect.out_zip`, `Collect.fin_zip`, `Collect.length_out_zip`, `Collect.le_length_out_zip`, `Collect.length_out_zip_le`, `Collect.out_zip_singleton`, `Collect.zip_returns_iff`, `Collect.zip_returns_all`, `Collect.zip_diverges` |
+| V15 | The values of `DiffBy`, `IntersectBy`, `DiffFunc` and `IntersectFunc` are the collection's values that are not (are) among those of `other`, by the key `f` gives or by `eq(v, o)` for some `o`, in the collection's order. Nothing is yielded when `other` does not return | Lean + diff | `Collect.out_setOp`, `Collect.out_diffBy`, `Collect.out_intersectBy`, `Collect.out_diffFunc`, `Collect.out_intersectFunc`, `Collect.fin_setOp`, `Collect.mem_foldl_cons`, `Collect.any_foldl_snoc` |
+| V16 | Each pair of the keyed `DiffBy`, `IntersectBy`, `DiffFunc` and `IntersectFunc` keeps its own key, and only its value is compared, with the values of `other`. `DiffKeys` and `IntersectKeys` compare the keys only. The two are different methods: the pair `(1, 5)` is dropped by `DiffBy` of `(2, 5)` and kept by `DiffKeys` of it | Lean + diff | `Collect.out_diffByKeyed`, `Collect.out_intersectByKeyed`, `Collect.out_diffFuncKeyed`, `Collect.out_intersectFuncKeyed`, `Collect.out_diffKeys`, `Collect.out_intersectKeys`, `Collect.diffBy_ignores_keys`, `Collect.diffBy_by_key` |
+| V17 | `DiffAssocBy` and `IntersectAssocBy` compare a pair with the last value of its key in `other`, as `f` gives it: a pair whose key `other` has twice stays in `DiffAssocBy` when its value differs from the last one, even if it is the first | Lean + diff | `Collect.lookupKey_assoc`, `Collect.out_diffAssocBy`, `Collect.out_intersectAssocBy`, `Collect.diffAssocBy_last_wins`, `Collect.intersectAssocBy_last_wins` |
+| V18 | `DiffFunc` calls `eq(v, o)` with the collection's value first, so an equality that is not symmetric says which side is which. `DiffFunc` of `=` is `DiffBy` of the identity | Lean + diff | `Collect.diffFunc_arg_order`, `Collect.diffFunc_eq_diffBy` |
 
 ## Laws and their counterexamples
 
@@ -109,6 +119,11 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | L17 | `Concat` and `CrossJoin` are not commutative: the values come in the order of the sources, and the reads too | Lean | `Collect.concat_not_comm`, `Collect.crossJoin_not_comm` |
 | L18 | `Union` with an empty `other` and `Replace` with one are the collection itself, as processes. They are not commutative: for a shared key the collection's value stays, and `Replace` is not `Union` | Lean + diff | `Collect.union_empty_other`, `Collect.replace_empty_other`, `Collect.keyedLoop_empty`, `Collect.union_not_comm`, `Collect.union_ne_replace` |
 | L19 | The length of `Zip` is the MAX of the lengths, as `zip2.go` pads the shorter side with zero values, and not the min. "The length is the min" is false, and is kept as a counterexample | Lean + diff | `Collect.length_out_zip`, `Collect.zip_length_not_min` |
+| L20 | `Diff` and `Intersect` split the collection: their values together are the collection's, as a permutation, for each of the pairs of methods | Lean + diff | `Collect.diffBy_intersectBy_perm`, `Collect.diffFunc_intersectFunc_perm`, `Collect.diffKeys_intersectKeys_perm`, `Collect.diffAssocBy_intersectAssocBy_perm`, `Collect.filter_perm_of_not` |
+| L21 | The collection against itself: `DiffBy` yields nothing and `IntersectBy` yields all of it. Doing either twice with the same `other` changes nothing after the first | Lean + diff | `Collect.diffBy_self`, `Collect.intersectBy_self`, `Collect.diffBy_idem`, `Collect.intersectBy_idem` |
+| L22 | `Diff` is not commutative: `DiffBy` of `[1, 2]` and `[2, 3]` is not that of `[2, 3]` and `[1, 2]` | Lean | `Collect.diffBy_not_comm` |
+| L23 | `DiffKeys` yields less than `DiffAssocBy`, and `IntersectAssocBy` yields less than `IntersectKeys`: comparing the value too drops fewer from `Diff` and more from `Intersect`. They differ for a shared key with another value, which is the counterexample to taking the one for the other | Lean + diff | `Collect.diffKeys_sublist_diffAssocBy`, `Collect.intersectAssocBy_sublist_intersectKeys`, `Collect.diffKeys_ne_diffAssocBy`, `Collect.find_none_of_not_mem`, `Collect.filter_sublist_of_imp` |
+| L24 | The set operations are kept as one `Filter` with a set, and the sets are lists: `lookupKey` of the first loop is the last pair of its key, and the membership of a key is the membership in the keys of the values. The counterexample to the first value counting is `diffAssocBy_last_wins` | Lean + diff | `Collect.diffAssocBy_last_wins`, `Collect.intersectAssocBy_last_wins`, `Collect.lookupKey_assoc` |
 
 ## Coverage
 
@@ -156,14 +171,14 @@ Every exported function and method of the package has a row, and `proof/coverage
 | `Replace` | K | several sources | P9 R16 V11 L18 |
 | `Combine` | fn | several sources | P9 R18 V12 |
 | `MustCombine` | fn | several sources | P10 R19 V13 |
-| `DiffAssocBy` | K | sets | Open |
-| `DiffBy` | C K | sets | Open |
-| `DiffFunc` | C K | sets | Open |
-| `DiffKeys` | K | sets | Open |
-| `IntersectAssocBy` | K | sets | Open |
-| `IntersectBy` | C K | sets | Open |
-| `IntersectFunc` | C K | sets | Open |
-| `IntersectKeys` | K | sets | Open |
+| `DiffAssocBy` | K | sets | P12 P13 R21 V17 L20 L23 L24 |
+| `DiffBy` | C K | sets | P12 P13 R21 R22 V15 V16 L20 L21 L22 |
+| `DiffFunc` | C K | sets | P12 P13 R21 R22 R24 V15 V16 V18 L20 |
+| `DiffKeys` | K | sets | P12 P13 R21 V16 L20 L23 |
+| `IntersectAssocBy` | K | sets | P12 P13 R21 V17 L20 L23 L24 |
+| `IntersectBy` | C K | sets | P12 P13 R21 R22 R23 V15 V16 L20 L21 |
+| `IntersectFunc` | C K | sets | P12 P13 R21 R22 V15 V16 L20 |
+| `IntersectKeys` | K | sets | P12 P13 R21 V16 L20 L23 |
 | `CountBy` | C K | groups | Open |
 | `DuplicatesBy` | C K | groups | Open |
 | `GroupBy` | C K | groups | Open |

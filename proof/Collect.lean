@@ -21,3 +21,5 @@ import Collect.Combine
 import Collect.Zip
 import Collect.MustCombine
 import Collect.MultiChain
+import Collect.Sets
+import Collect.SetLaws
