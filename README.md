@@ -1035,35 +1035,6 @@ A float range computes from + i * step, as PHP's own range and Laravel's eager `
 
 </td>
 </tr>
-<tr>
-<td>
-
-[`chunk`](https://laravel.com/framework/docs/collections#method-chunk)
-
-```php
-LazyCollection::make([1, 2, 3])
-    ->chunk(0)
-    ->all();
-// []
-```
-
-</td>
-<td>
-
-[`Chunk`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk)
-
-```go
-collect.Of(1, 2, 3).Chunk(0)
-// panics
-```
-
-</td>
-<td>
-
-A size under 1 is a bug in the caller, as [`slices.Chunk(s, 0)`](https://pkg.go.dev/slices#Chunk) panics. Laravel returns an empty collection
-
-</td>
-</tr>
 </table>
 
 Some Laravel methods have another name or another way here:
