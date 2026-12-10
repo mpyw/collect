@@ -4,6 +4,7 @@ import Collect
 -- standard axioms, so none of them is proved with sorry.
 #print axioms Collect.afterBreak_done
 #print axioms Collect.Call.reads_bind
+#print axioms Collect.Call.Returns.bind
 #print axioms Collect.chain_stopAt
 #print axioms Collect.chain_stops
 #print axioms Collect.chain_wf
@@ -190,6 +191,7 @@ import Collect
 #print axioms Collect.pad_stops
 #print axioms Collect.pad_wf
 #print axioms Collect.readAllThen_diverges
+#print axioms Collect.readAllThen_eq_readAllDo
 #print axioms Collect.readAllThen_reads_all
 #print axioms Collect.readAllThen_wf
 #print axioms Collect.reads_append

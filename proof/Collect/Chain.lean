@@ -103,30 +103,58 @@ then, as `Eager` does (`eager.go:6-8`: `FromSlice(c.All())`). `Call` is a
 call: it reads some number of values and returns the collection. -/
 
 /-- What calling a method does: read, as many times as it reads, and return
-the collection. -/
+the collection. `Combine` can also read for ever when a source does not
+return (`diverge`), panic (`panic`), and return an error (`err`). -/
 inductive Call (α : Type) where
   | ret : Proc α → Call α
   | read : Nat → Call α → Call α
+  | diverge : Call α
+  | panic : Call α
+  | err : Call α
 
 def Call.reads : Call α → Nat
   | .ret _ => 0
   | .read _ k => k.reads + 1
+  | .diverge => 0
+  | .panic => 0
+  | .err => 0
 
+/-- The collection a call returns. A call that did not return one gives a
+process that does not run: `Combine`'s error comes with the zero
+`KeyedCollection`, which has no sequence to read. -/
 def Call.result : Call α → Proc α
   | .ret c => c
   | .read _ k => k.result
+  | .diverge => .diverge
+  | .panic => .panic
+  | .err => .panic
 
 /-- Call a method on what an earlier call returned: its reads come after
 the earlier call's. -/
 def Call.bind (f : Proc α → Call β) : Call α → Call β
   | .ret c => f c
   | .read t k => .read t (k.bind f)
+  | .diverge => .diverge
+  | .panic => .panic
+  | .err => .err
 
-theorem Call.reads_bind (f : Proc α → Call β) (k : Call α) :
+/-- The call returns a collection: it neither reads for ever nor panics nor
+fails. -/
+inductive Call.Returns : Call α → Prop
+  | ret (c : Proc α) : Call.Returns (.ret c)
+  | read (t : Nat) {k : Call α} : Call.Returns k → Call.Returns (.read t k)
+
+theorem Call.Returns.bind {f : Proc α → Call β} {k : Call α} (hk : k.Returns)
+    (hf : ∀ c, (f c).Returns) : (k.bind f).Returns := by
+  induction hk with
+  | ret c => exact hf c
+  | read t _ ih => exact Call.Returns.read t ih
+
+theorem Call.reads_bind (f : Proc α → Call β) {k : Call α} (hk : k.Returns) :
     (k.bind f).reads = k.reads + (f k.result).reads := by
-  induction k with
+  induction hk with
   | ret c => simp [Call.bind, Call.reads, Call.result]
-  | read t k ih => simp [Call.bind, Call.reads, Call.result, ih]; omega
+  | read t _ ih => simp [Call.bind, Call.reads, Call.result, ih]; omega
 
 /-- Calling a lazy method returns the process it builds, which has not
 run, and reads nothing. -/
@@ -141,14 +169,15 @@ theorem Op.call_reads (op : Op α) (c : Proc α) : (op.call c).reads = 0 := rfl
 /-- Building any chain of the slice reads nothing: a read is of the run,
 and a run is a consumer's. -/
 theorem chainCall_reads (ops : List (Op α)) (c : Proc α) : (chainCall ops c).reads = 0 := by
-  suffices ∀ (acc : Call α), acc.reads = 0 →
-      (ops.foldl (fun acc op => acc.bind op.call) acc).reads = 0 from this _ rfl
+  suffices ∀ (acc : Call α), acc.Returns → acc.reads = 0 →
+      (ops.foldl (fun acc op => acc.bind op.call) acc).reads = 0 from
+    this _ (Call.Returns.ret c) rfl
   induction ops with
-  | nil => intro acc h; exact h
+  | nil => intro acc _ h; exact h
   | cons op ops ih =>
-    intro acc h
-    apply ih
-    rw [Call.reads_bind, h]
+    intro acc hr h
+    apply ih _ (hr.bind (fun c' => Call.Returns.ret _))
+    rw [Call.reads_bind _ hr, h]
     rfl
 
 /-- `Eager` reads every value when it is called, which a lazy method does
