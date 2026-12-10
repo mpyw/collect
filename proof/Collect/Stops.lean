@@ -1,4 +1,4 @@
-import Collect.Method
+import Collect.Buffer
 
 /-!
 # A process stops when its consumer says stop

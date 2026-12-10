@@ -85,8 +85,17 @@ def emitAll : List α → Proc α
   | [] => .done
   | v :: vs => .emit v (fun b => if b then emitAll vs else .done)
 
-/-- The body of `takeLast`'s loop, `take.go:84-91`: it keeps the value. -/
-def takeLastBody (buf : List α) (v : α) : Ctl α (List α) := .cont (buf ++ [v])
+/-- The body of the loop of `All`, `all.go:8`, which `slices.Collect` runs:
+it keeps the value. -/
+def readAllBody (buf : List α) (v : α) : Ctl β (List α) := .cont (buf ++ [v])
+
+/-- A method that reads every value of its source before it yields any: its
+loop only keeps what it reads, as `All` does, and when the source returns,
+it yields `g` of what it kept, with `if !yield(w) { return }` for each.
+`takeLast` is one, and so are `Reverse`, `SortFunc` and the others of
+`Buffer.lean`: they differ in `g`. -/
+def readAllThen (g : List α → List β) (c : Proc α) : Proc β :=
+  forRange readAllBody (fun buf => emitAll (g buf)) c []
 
 /-- `Collection.Take` for `n < 0`, `take.go:12-19`. `takeLast` reads every
 value and then yields the last `n` of them, and `yield` is called only
@@ -94,8 +103,7 @@ after the source returned. The Go code keeps no more than `n` values at a
 time, in a ring, and the model keeps them all and drops what the ring
 would have: the same values come out, so the differential test is what
 holds the ring to this. -/
-def takeLast (n : Nat) (c : Proc α) : Proc α :=
-  forRange takeLastBody (fun buf => emitAll (keepLast n buf)) c []
+def takeLast (n : Nat) (c : Proc α) : Proc α := readAllThen (keepLast n) c
 
 /-- `Collection.Take`, `take.go:12-34`. A negative `n` takes the last `-n`
 values. `math.MinInt`, whose negation overflows in Go, takes them all, as

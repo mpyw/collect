@@ -7,9 +7,10 @@ A chain is a list of methods applied one after another, as
 `c.Filter(...).Map(...).Take(...)` is. The theorems here are about every
 chain, not the ones a test builds.
 
-`Op` is a method of the slice that keeps the type of its values, with the
-function it was given. The methods that change the type (`Keyed`, `KeyBy`,
-`MapWithKeys`, `Keys`, `Values`) have a theorem of their own in `Protocol`.
+`Op` is a method that keeps the type of its values, with the function it was
+given. The methods that change the type (`Keyed`, `KeyBy`, `MapWithKeys`,
+`Keys`, `Values`, and `Chunk` and the methods that cut into groups) have
+theorems of their own in `Protocol`.
 -/
 
 namespace Collect
@@ -27,6 +28,13 @@ inductive Op (α : Type) where
   | takeUntil (m : α → Bool)
   | skipWhile (m : α → Bool)
   | skipUntil (m : α → Bool)
+  | reverse
+  | sortBy (f : α → Int)
+  | sortByDesc (f : α → Int)
+  | uniqueBy (f : α → Int)
+  | multiply (n : Int)
+  | pad (size : Int) (v : α)
+  | slice (offset length : Int)
 
 /-- What the method returns. -/
 def Op.apply : Op α → Proc α → Proc α
@@ -39,6 +47,13 @@ def Op.apply : Op α → Proc α → Proc α
   | .takeUntil m => Proc.takeUntil m
   | .skipWhile m => Proc.skipWhile m
   | .skipUntil m => Proc.skipUntil m
+  | .reverse => Proc.reverse
+  | .sortBy f => Proc.sortBy f
+  | .sortByDesc f => Proc.sortByDesc f
+  | .uniqueBy f => Proc.uniqueBy f
+  | .multiply n => Proc.multiply n
+  | .pad size v => Proc.pad size v
+  | .slice offset length => Proc.slice offset length
 
 /-- The chain `c.M1(...).M2(...)...`. -/
 def chain (ops : List (Op α)) (c : Proc α) : Proc α :=
@@ -55,6 +70,13 @@ theorem Op.wf (op : Op α) {c : Proc α} (h : Wf c) : Wf (op.apply c) := by
   | takeUntil m => exact takeUntil_wf m h
   | skipWhile m => exact skipWhile_wf m h
   | skipUntil m => exact skipUntil_wf m h
+  | reverse => exact reverse_wf h
+  | sortBy f => exact sortFunc_wf _ h
+  | sortByDesc f => exact sortFunc_wf _ h
+  | uniqueBy f => exact uniqueBy_wf f h
+  | multiply n => exact multiply_wf n h
+  | pad size v => exact pad_wf size v h
+  | slice offset length => exact slice_wf offset length h
 
 /-- Every chain of the slice, over a source that stops, stops, against every
 consumer. -/

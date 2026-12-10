@@ -167,6 +167,130 @@ theorem nreads_skipWhile (m : α → Bool) (c : Proc α) : (skipWhile m c).nread
 theorem nreads_skipUntil (m : α → Bool) (c : Proc α) : (skipUntil m c).nreads = c.nreads :=
   nreads_skipWhile _ c
 
+/-! ## The methods that read every value first
+
+`readAllThen` reads all of its source before it yields one value. The
+theorems below say what that costs a consumer: none that stops can make it
+read less, and a source that never returns makes it yield nothing. -/
+
+theorem reads_append (l₁ l₂ : List (Event α)) : reads (l₁ ++ l₂) = reads l₁ + reads l₂ := by
+  induction l₁ with
+  | nil => simp [reads]
+  | cons e es ih => cases e <;> simp [reads, ih]; omega
+
+theorem reads_replicate_read (n : Nat) : reads (List.replicate n (Event.read : Event α)) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ, reads, ih]
+
+theorem reads_yields (l : List α) : reads (l.map (fun v => Event.yield v true)) = 0 := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simp [reads, ih]
+
+theorem evs_emitAll (l : List α) : (emitAll l).evs = l.map (fun v => Event.yield v true) := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simp [emitAll, evs, ih]
+
+theorem fin_emitAll (l : List α) : (emitAll l).fin = .returned := by
+  induction l with
+  | nil => rfl
+  | cons v vs ih => simp [emitAll, ih]
+
+theorem nreads_emitAll (l : List α) : (emitAll l).nreads = 0 := by
+  simp [nreads, evs_emitAll, reads_yields]
+
+theorem fin_readAllThen (g : List α → List β) (c : Proc α) : (readAllThen g c).fin = c.fin := by
+  unfold readAllThen
+  suffices ∀ buf : List α,
+      (forRange readAllBody (fun buf => emitAll (g buf)) c buf).fin = c.fin from this []
+  induction c with
+  | done => intro buf; simp [fin_emitAll]
+  | diverge => intro buf; simp
+  | panic => intro buf; simp
+  | read k ih => intro buf; simpa using ih buf
+  | emit v k ih => intro buf; simp [readAllBody, ih]
+
+theorem evs_readAllThen (g : List α → List β) (c : Proc α) :
+    (readAllThen g c).evs = List.replicate c.nreads Event.read ++
+      (if c.fin = .returned then (g c.out).map (fun v => Event.yield v true) else []) := by
+  unfold readAllThen
+  suffices ∀ buf : List α, (forRange readAllBody (fun buf => emitAll (g buf)) c buf).evs =
+      List.replicate c.nreads Event.read ++
+        (if c.fin = .returned then (g (buf ++ c.out)).map (fun v => Event.yield v true)
+         else []) by simpa using this []
+  induction c with
+  | done => intro buf; simp [evs_emitAll, nreads, evs, reads]
+  | diverge => intro buf; simp [nreads, evs, reads]
+  | panic => intro buf; simp [nreads, evs, reads]
+  | read k ih =>
+    intro buf
+    have := ih buf
+    simp only [forRange_read, nreads_read, List.replicate_succ, fin_read, out_read, List.cons_append]
+    rw [evs]
+    exact congrArg (List.cons Event.read) this
+  | emit v k ih =>
+    intro buf
+    simp only [forRange_emit, Ctl.run_cont, readAllBody, nreads_emit, fin_emit, out_emit,
+      ih true (buf ++ [v])]
+    by_cases h : (k true).fin = .returned <;> simp [h]
+
+theorem nreads_readAllThen (g : List α → List β) (c : Proc α) :
+    (readAllThen g c).nreads = c.nreads := by
+  show reads (readAllThen g c).evs = reads c.evs
+  rw [evs_readAllThen, reads_append, reads_replicate_read]
+  split <;> simp [reads_yields, reads, nreads]
+
+theorem cutEvs_replicate_read (a : Nat → Bool) (m n : Nat) (es : List (Event α)) :
+    cutEvs a n (List.replicate m Event.read ++ es) = List.replicate m Event.read ++ cutEvs a n es := by
+  induction m with
+  | zero => rfl
+  | succ m ih => simp [List.replicate_succ, cutEvs, ih]
+
+theorem reads_cutEvs_yields (a : Nat → Bool) (vs : List α) :
+    ∀ n, reads (cutEvs a n (vs.map (fun v => Event.yield v true))) = 0 := by
+  induction vs with
+  | nil => intro n; simp [cutEvs, reads]
+  | cons v vs ih =>
+    intro n
+    simp only [List.map_cons, cutEvs]
+    split
+    · simp [reads, ih]
+    · simp [reads]
+
+theorem cutFin_replicate_read (a : Nat → Bool) (m n : Nat) (o : Outcome) :
+    cutFin a n (List.replicate m (Event.read : Event α)) o = o := by
+  induction m with
+  | zero => rfl
+  | succ m ih => simpa [List.replicate_succ, cutFin] using ih
+
+/-- Reads at once: whatever its consumer does, a method that reads every
+value first has made its source read every value when the first value
+comes. A consumer that stops at the first value saves it nothing. -/
+theorem readAllThen_reads_all (g : List α → List β) {c : Proc α} (h : Wf c)
+    (hc : c.fin = .returned) (a : Nat → Bool) :
+    reads ((readAllThen g c).trace a).1 = c.nreads := by
+  have := (readAllThen_wf g h).run_eq a 0
+  simp only [trace, this, evs_readAllThen, hc, ↓reduceIte, cutEvs_replicate_read, reads_append,
+    reads_replicate_read, reads_cutEvs_yields]
+  rfl
+
+/-- And a source that does not return, such as an endless one cut by its
+limit, makes it read all it is given and yield nothing, for every consumer:
+the run diverges. -/
+theorem readAllThen_diverges (g : List α → List β) {c : Proc α} (h : Wf c)
+    (hc : c.fin = .diverged) (a : Nat → Bool) :
+    yields ((readAllThen g c).trace a).1 = [] ∧ ((readAllThen g c).trace a).2 = .diverged := by
+  have := (readAllThen_wf g h).run_eq a 0
+  simp only [trace, this, evs_readAllThen, hc, reduceCtorEq, ↓reduceIte, List.append_nil,
+    cutEvs_replicate_read, fin_readAllThen, cutFin_replicate_read]
+  refine ⟨?_, trivial⟩
+  generalize c.nreads = m
+  induction m with
+  | zero => rfl
+  | succ m ih => simp [List.replicate_succ, cutEvs, yields, ih]
+
 /-! ## The methods that stop reading -/
 
 theorem afterBreak_done : (Proc.done : Proc α).afterBreak = (Proc.done : Proc β) := rfl
