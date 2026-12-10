@@ -1,0 +1,111 @@
+import Collect.Chain
+
+/-!
+# Counterexamples
+
+Each guard in the Go code, and each law that is not true as first stated,
+with the run that shows it. A theorem that holds without its guard, or a
+law with no counterexample, would not say what the guard is for.
+-/
+
+namespace Collect
+
+open Proc
+
+/-! ## The guards of `Take` -/
+
+/-- `Take(0)` without the `n == 0` return of `take.go:22-24`: the loop
+returns after the `i`th value is yielded, and `i == 0` is never true, so it
+takes every value. -/
+theorem take_zero_guard_needed :
+    (takeLoop 0 (ofList [1, 2, 3])).out = [1, 2, 3] ∧ (takeNat 0 (ofList [1, 2, 3])).out = [] := by
+  decide
+
+/-- `Take` as `if i == n { return }` before the yield, which reads one value
+more than it yields. This is why `take.go:30-32` checks after the yield. -/
+def takeCheckFirst (n : Nat) (c : Proc α) : Proc α :=
+  forRange (fun i v => if i = n then .brk else Ctl.yieldThen v (i + 1)) (fun _ => .done) c 0
+
+theorem take_check_first_reads_past_n :
+    (takeCheckFirst 3 (endless id 10)).nreads = 4 ∧ (takeNat 3 (endless id 10)).nreads = 3 := by
+  decide
+
+/-- A loop that ignores the answer of `yield`, as `for v := range c.Seq() {
+yield(f(v)) }` does: its consumer is called after it said stop, which is
+Go's panic. This is what `Stops` rules out, and `Protocol` shows every
+method of the slice is not this. -/
+def mapIgnoringStop (f : α → β) (c : Proc α) : Proc β :=
+  forRange (fun _ v => Ctl.emit (f v) (fun _ => .cont ())) (fun _ => .done) c ()
+
+theorem ignoring_stop_panics :
+    ((mapIgnoringStop id (ofList [1, 2, 3])).trace (stopAt 0)).2 = .panicked := by
+  decide
+
+theorem ignoring_stop_not_stops : ¬ Stops (mapIgnoringStop id (ofList [1, 2, 3])) := by
+  intro h
+  exact (h (stopAt 0)).1 ignoring_stop_panics
+
+/-! ## The latch of `SkipWhile` -/
+
+/-- `SkipWhile` that asks `match` of every value, and not of the values
+before the first that fails it: it skips later matches too. This is why
+`skip_while.go:9` keeps `skipping` and only asks while it holds. -/
+def skipWhileNoLatch (m : α → Bool) (c : Proc α) : Proc α :=
+  forRange (fun _ v => if !m v then Ctl.yieldThen v () else .cont ()) (fun _ => .done) c ()
+
+theorem skip_while_latch_needed :
+    (skipWhile (· < 3) (ofList [1, 5, 1])).out = [5, 1] ∧
+      (skipWhileNoLatch (· < 3) (ofList [1, 5, 1])).out = [5] := by
+  decide
+
+/-! ## Laws that are not true as first stated -/
+
+/-- `Take` and `Filter` don't commute. -/
+theorem filter_take_not_comm :
+    (filter (fun v => v % 2 == 0) (takeNat 2 (ofList [1, 2, 3, 4]))).out = [2] ∧
+      (takeNat 2 (filter (fun v => v % 2 == 0) (ofList [1, 2, 3, 4]))).out = [2, 4] := by
+  decide
+
+/-- `Take(n)` reads at most `n` values of a source that reads once for each
+value, `take_reads_le`. Behind a `Filter` it reads on until it has `n`
+values, so the bound does not hold of every collection. -/
+theorem take_reads_past_filter :
+    (takeNat 1 (filter (fun v => v > 5) (ofList [1, 2, 3, 10]))).nreads = 4 := by
+  decide
+
+/-- `Skip(n)` of `Take(n + m)` is `Take(m)` of `Skip(n)`, in what they
+yield, `skip_take`. In what they read it fails at `m = 0`: `Take(0)` returns
+before it reads, and the other side has read `n` values by then. -/
+theorem skip_take_reads :
+    (skip 2 (takeNat (2 + 0) (ofList [1, 2, 3, 4]))).out = (takeNat 0 (skip 2 (ofList [1, 2, 3, 4]))).out ∧
+    (skip 2 (takeNat (2 + 0) (ofList [1, 2, 3, 4]))).nreads = 2 ∧
+    (takeNat 0 (skip 2 (ofList [1, 2, 3, 4]))).nreads = 0 := by
+  decide
+
+/-- `Take` of a negative count reads every value, and yields only after
+the source returned: against a consumer that stops at the first value, it
+has read all of them. -/
+theorem take_last_reads_all :
+    reads ((take (-2) (ofList [1, 2, 3, 4, 5])).trace (stopAt 0)).1 = 5 := by
+  decide
+
+theorem take_last_values :
+    (take (-2) (ofList [1, 2, 3, 4, 5])).out = [4, 5] ∧
+      (take (-9223372036854775808) (ofList [1, 2])).out = [1, 2] := by
+  decide
+
+/-! ## The hypotheses can be met -/
+
+/-- An endless source cut by `Take`, run against a consumer that stops
+inside it: `take_ends` says it returns, and this is the run. -/
+theorem take_ends_witness :
+    ((takeNat 3 (endless id 5)).trace (stopAt 1)).2 = .returned ∧
+      yields ((takeNat 3 (endless id 5)).trace allTrue).1 = [0, 1, 2] ∧
+      reads ((takeNat 3 (endless id 5)).trace allTrue).1 = 3 :=
+  ⟨take_ends id (by omega) (by omega) _, by decide, by decide⟩
+
+/-- The same source, cut by nothing, does not end. -/
+theorem endless_not_cut_diverges :
+    ((map id (endless id 5)).trace allTrue).2 = .diverged := map_endless_diverges id id 5
+
+end Collect

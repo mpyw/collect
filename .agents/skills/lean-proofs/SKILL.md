@@ -1,0 +1,59 @@
+---
+name: lean-proofs
+description: "Write or change the Lean proofs in collect's proof/ directory, or port a method's loop to Lean. Read before adding a theorem, changing a definition that Main.lean exposes, reviewing a PR that changes proof/, or answering whether the proofs are enough."
+---
+
+# Proofs that carry weight
+
+`proof/verify.sh` checks the mechanics: every file is imported and built, no escape hatch such as `sorry`, `axiom`, or `implemented_by` is used, every theorem rests on the standard axioms only, and every theorem that `proof/INVARIANTS.md` names exists. This skill covers what no script can judge, which is whether a theorem says anything.
+
+## Model what the Go code does, loop by loop
+
+A method is one `for v := range c.Seq() { ... }` loop. `forRange` in `Loop.lean` is that loop, and a method's body is written as the Go body, with the file and lines in its doc comment (`Method.lean`). Do not write a method as the list function it computes (`List.filter`). A theorem that `Filter` yields `List.filter` is then true by the definition, and says nothing about when the loop reads, or what it does after `yield` returns false. The list function is what the theorem proves (`Values.lean`), not what the model is.
+
+`Take` checks `i == n` after it yields, so it never reads the value past the nth. `Counter.take_check_first_reads_past_n` is the loop that checks before, and it reads one more. A port that "simplifies" the check would pass every value theorem and lose that one.
+
+## Do not hide the risk in a hypothesis
+
+A theorem is only as good as its hypotheses. `Wf` and `Source` are hypotheses about the source: that it stops after `yield` returns false, and that it reads once for each value it gives. They are theorems for `ofList` and `endless` (`ofList_source`, `endless_source`). They are the stated hypothesis for a source that a caller writes and passes to `FromSeq`, since Go's own range-over-func rules are out of the roadmap's scope. When a new hypothesis says something about the Go code, prove it in a theorem of its own, or name the differential test that covers it in the doc comment.
+
+## Pair a guard with its counterexample
+
+When the Go code has a guard, also prove that the guard is needed, with a concrete run where the code without it is wrong. `Counter.lean` has them: `take_zero_guard_needed` for `if n == 0 { return }`, `skip_while_latch_needed` for the `skipping` flag, and `ignoring_stop_not_stops` for the `return` after `!yield(v)`. A guard with no counterexample can be deleted by the next reader.
+
+## When the plain statement is false, find out why
+
+When a theorem as first stated is false, find the counterexample, prove the strongest true statement, and keep the counterexample as a theorem.
+
+| First statement | What was false | Where |
+| --- | --- | --- |
+| `Take(n)` reads at most `n` values | Behind a `Filter` it reads on until it has `n` values | `take_reads_le` needs `Source`, and `take_reads_past_filter` is the run |
+| `Skip(n)` of `Take(n + m)` is `Take(m)` of `Skip(n)` | They yield the same, but at `m = 0` the first reads `n` values and the second reads none | `skip_take`, and `skip_take_reads` |
+| `Take(-n)` yields the last `n` values | Not of a source that never returns: it reads for ever and yields nothing | `out_take_neg` needs `fin = returned` |
+
+## Say whether a theorem is per method or per chain
+
+`map_stops` says a source that stops makes `Map` stop. `chain_stops` says it of every chain of the methods. State the per-method theorem first, since the chain theorem is an induction over it. A claim about "every chain" is not shown by testing chains, so the theorem and the test cover different things: the theorem covers every chain of the methods in `Op`, and the test covers whether the Go code is what `Method.lean` says.
+
+## Scope each hypothesis to what the call reads
+
+A hypothesis over every source holds for no real program. Put it on the sources the chain reads, and prove a witness: a concrete run that meets the hypotheses, passed through the theorem itself (`take_ends_witness` passes through `take_ends`). A separate example that never calls the theorem doesn't show the hypotheses can be met.
+
+## Test both sides of every theorem
+
+A theorem is about the model. The model matches the Go code only through the differential test, so it has to be able to fail.
+
+| Link | Checked by |
+| --- | --- |
+| The model's methods and the Go methods | `TestGoAgreesWithLean` (build tag `leanmodel`), through `proof/Main.lean` |
+| The Go methods and Laravel's `LazyCollection` | Not yet: step 6 of the roadmap, the oracle |
+
+The test records the whole run, not only the final slice: every read of the source and every `yield` with its answer, in order, and whether the run returned, diverged, or panicked. A consumer that stops at each position finds a method that calls `yield` again, because Go panics then.
+
+A generator has to vary every input the code branches on: the count of `Take` and `Skip` (zero, negative, past the end, `math.MinInt`, `math.MaxInt`), a predicate that is always or never true, an empty, short or long source, one cut by its limit, an endless one, and a consumer that stops at every position. Give it a floor that fails the test when a shape is never generated (`leanFloors`). Without the floor, a branch no input reaches passes every run.
+
+Seed a bug in `scripts/controls.sh` for each kind of difference the test must see, in the Go code and in the model. A bug in a definition that a proof pins fails `lake build` first. Seed those in `Main.lean` instead, which no proof is about.
+
+## What Lean can't reach
+
+Lean proves facts about the model. Whether the model is the code is settled by the differential test, for the chains it generates. Whether Go calls `yield` only as the language allows is Go's rule, which the model states as `Wf` and the runtime enforces by panicking. Whether collect does what Laravel does is the oracle's. When someone asks whether the proofs are enough, answer for each link, and say which one covers each claim. `proof/INVARIANTS.md` is that answer.

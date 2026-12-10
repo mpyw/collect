@@ -21,6 +21,12 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 - A method must not call a pinned method of the package's own types either, such as `c.Chunk(n)` inside `SplitIn`. The call instantiates `C` as the nested type, which is the same cycle. Loop by hand. To keep pairs, use `pairsOf` and `keyedOf` in `collection.go`, or a `rememberState[Entry[K, V]]`, which has no methods that lead back.
 - `Collection[T any]` cannot add a constraint to `T` in a method. A method that needs numbers, an order or equality takes a key function with its own type parameter, such as `SumBy[N Number](f func(T) N)`. Callers pass `Identity` for Laravel's form with no key. Do not use `any` as a map key to get equality: it compiles for every `T` and panics on a slice.
 
+### Proofs
+
+- `proof/` proves the laziness rules above in Lean for `Map`, `Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile`, `SkipUntil`, `Keyed`, `KeyBy`, `MapWithKeys`, `Keys` and `Values`. `proof/INVARIANTS.md` lists each claim, its theorems and what else checks it. The roadmap is in #12.
+- `proof/Collect/Method.lean` ports each of those loops, with the Go file and lines in its comment. Change one of those methods, and its port, in the same PR. `TestGoAgreesWithLean` (build tag `leanmodel`) fails when they differ.
+- A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `lean_test.go`, and a seeded bug in `scripts/controls.sh`.
+
 ### Both types
 
 - A method exists on both `Collection` and `KeyedCollection`. On `KeyedCollection`, its functions take `(K, V)`, it keeps each pair's key, and a result with an item returns `(K, V, bool)` or `(K, V, error)`. `Value` and `Key` are the `Identity` of such a function.
@@ -83,6 +89,7 @@ Read the matching one in `.agents/skills/` before you start.
 | --- | --- |
 | `declscope-authoring` | Adding, naming or moving any declaration |
 | `declscope-adoption` | Changing declscope's configuration |
+| `lean-proofs` | Adding or changing a theorem or definition in `proof/`, a method that it ports, or its differential test |
 
 ## Layout
 
@@ -92,6 +99,9 @@ Read the matching one in `.agents/skills/` before you start.
 | `<method>.go` | One method, for every type that has it: `map.go` holds the `Map` of `Collection` and of `KeyedCollection` |
 | `<method>_test.go` | The examples and tests of that method, for every type |
 | `fixture_test.go` | Test helpers that several test files use, each `//declscope:shared` |
+| `lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator |
+| `proof/` | The Lean model and its proofs (`Collect/`), the model as a program (`Main.lean`), and `INVARIANTS.md` |
+| `scripts/controls.sh` | Seeds a bug at a time and requires the differential test to catch each |
 
 A file is named for its method in snake case (`key_by.go` for `KeyBy`). So the method's name carries the file's declscope namespace, and a private helper of the file starts with it (`chunkCheckSize` in `chunk.go`). Two methods that mirror each other, such as `Filter` and `Reject`, still get a file each. A `Must` method gets its own file too (`must_first.go`).
 
@@ -102,6 +112,14 @@ go vet ./... && go test -race ./...
 mise exec -- golangci-lint run ./...
 mise exec -- declscope shrink ./...
 mise exec -- declscope ./...
+```
+
+When you touch `proof/`, a method it ports, or `lean_test.go`, also run these. `lake` needs elan, which reads `proof/lean-toolchain`. The `leanmodel` files are not built without the tag, so run declscope and golangci-lint with it as well (`GOFLAGS=-tags=leanmodel`, `--build-tags leanmodel`).
+
+```sh
+./proof/verify.sh
+COLLECT_LEAN_MODEL=$PWD/proof/.lake/build/bin/collectmodel go test -tags leanmodel -count=1 .
+./scripts/controls.sh
 ```
 
 declscope runs with `.declscope.yaml` (`qualify: ondemand`, `exported: true`).
