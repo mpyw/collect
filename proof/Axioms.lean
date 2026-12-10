@@ -4,7 +4,12 @@ import Collect
 -- standard axioms, so none of them is proved with sorry.
 #print axioms Collect.afterBreak_afterBreak
 #print axioms Collect.afterBreak_done
+#print axioms Collect.Call.events_readAll
+#print axioms Collect.Call.final_readAll_diverged
+#print axioms Collect.Call.final_readAll_panicked
+#print axioms Collect.Call.final_readAll_returned
 #print axioms Collect.Call.reads_bind
+#print axioms Collect.Call.reads_readAll
 #print axioms Collect.Call.Returns.bind
 #print axioms Collect.cat_assoc
 #print axioms Collect.cat_done_left
@@ -42,6 +47,14 @@ import Collect
 #print axioms Collect.chunkWhile_stops
 #print axioms Collect.chunkWhile_wf
 #print axioms Collect.cmpInt_le_zero
+#print axioms Collect.combine_collection
+#print axioms Collect.combine_err
+#print axioms Collect.combine_events
+#print axioms Collect.combine_keys_diverge
+#print axioms Collect.combine_reads
+#print axioms Collect.combine_reads_keys_first
+#print axioms Collect.combine_reads_when_called
+#print axioms Collect.combine_returns
 #print axioms Collect.concat_assoc
 #print axioms Collect.concat_cons
 #print axioms Collect.concat_diverged_first
@@ -126,10 +139,12 @@ import Collect
 #print axioms Collect.fin_filter
 #print axioms Collect.fin_foldDo
 #print axioms Collect.fin_map
+#print axioms Collect.fin_mustCombine
 #print axioms Collect.fin_panic
 #print axioms Collect.fin_read
 #print axioms Collect.fin_readAllDo
 #print axioms Collect.fin_readAllThen
+#print axioms Collect.fin_readsThen
 #print axioms Collect.fin_replace
 #print axioms Collect.fin_reverse
 #print axioms Collect.fin_union
@@ -190,6 +205,19 @@ import Collect
 #print axioms Collect.multiply_reads_once
 #print axioms Collect.multiply_stops
 #print axioms Collect.multiply_wf
+#print axioms Collect.mustCombine_equal
+#print axioms Collect.mustCombine_keys_longer
+#print axioms Collect.mustCombine_lazy
+#print axioms Collect.mustCombine_reads_interleaved
+#print axioms Collect.mustCombine_stop_returns
+#print axioms Collect.mustCombine_stops_values
+#print axioms Collect.mustCombine_stops_values_on_key_panic
+#print axioms Collect.mustCombine_stops_values_on_panic
+#print axioms Collect.mustCombine_values_longer
+#print axioms Collect.mustCombine_values_returned_on_panic
+#print axioms Collect.mustCombine_wfP
+#print axioms Collect.mustCombineLoop_all
+#print axioms Collect.mustCombineLoop_wfP
 #print axioms Collect.nodup_keys_collapse
 #print axioms Collect.nodup_keys_foldl_upsert
 #print axioms Collect.nreads_chunkLoop
@@ -233,6 +261,7 @@ import Collect
 #print axioms Collect.out_map
 #print axioms Collect.out_multiply
 #print axioms Collect.out_multiplyLoop
+#print axioms Collect.out_mustCombine
 #print axioms Collect.out_pad_neg
 #print axioms Collect.out_pad_nonneg
 #print axioms Collect.out_padLoop
@@ -241,6 +270,7 @@ import Collect
 #print axioms Collect.out_readAllDo
 #print axioms Collect.out_readAllThen
 #print axioms Collect.out_readAllThen_of_ne
+#print axioms Collect.out_readsThen
 #print axioms Collect.out_reject
 #print axioms Collect.out_replace
 #print axioms Collect.out_reverse
@@ -263,6 +293,12 @@ import Collect
 #print axioms Collect.out_yieldAll_run
 #print axioms Collect.pad_stops
 #print axioms Collect.pad_wf
+#print axioms Collect.pullNext_decomp
+#print axioms Collect.pullNext_wfP
+#print axioms Collect.pullRun_decomp
+#print axioms Collect.pullRun_wfP
+#print axioms Collect.PullTame.stop_done
+#print axioms Collect.PullTame.stop_wfP
 #print axioms Collect.readAllDo_eq_foldDo
 #print axioms Collect.readAllDo_wf
 #print axioms Collect.readAllThen_diverges
@@ -354,6 +390,7 @@ import Collect
 #print axioms Collect.tags_emitAll
 #print axioms Collect.tags_foldDo
 #print axioms Collect.tags_readAllDo
+#print axioms Collect.tags_readsThen
 #print axioms Collect.tags_replace
 #print axioms Collect.tags_union
 #print axioms Collect.take_check_first_reads_past_n
@@ -401,7 +438,9 @@ import Collect
 #print axioms Collect.Wf.reads_le
 #print axioms Collect.Wf.run_eq
 #print axioms Collect.Wf.stops
+#print axioms Collect.Wf.wfP
 #print axioms Collect.Wf.yields_stopAt
+#print axioms Collect.WfP.run_eq
 #print axioms Collect.yieldAll_run
 #print axioms Collect.yields_append
 #print axioms Collect.yields_cwEvs
