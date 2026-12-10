@@ -275,7 +275,7 @@ type leanSource struct {
 // what the Go side runs.
 type leanRequest struct {
 	Fn      string       `json:"fn"`
-	World   string       `json:"world"` // seq, seq2 or adapt
+	World   string       `json:"world"` // seq, seq2, adapt or multi
 	Source  leanSource   `json:"source"`
 	Adapter *leanAdapter `json:"adapter,omitempty"`
 	Ops     []leanOp     `json:"ops"`
@@ -283,6 +283,11 @@ type leanRequest struct {
 	Group   *leanGroup   `json:"group,omitempty"`
 	Flatten bool         `json:"flatten,omitempty"` // FlatMap of the identity after Group
 	Stop    *int         `json:"stop"`              // the consumer stops at this value, or never
+
+	// The world multi: a method over several sources, each with its own
+	// methods, and then Ops, which apply to what the method returns.
+	Method  string            `json:"method,omitempty"`
+	Sources []leanMultiSource `json:"sources,omitempty"`
 }
 
 // leanCase is a request and the shapes it is one of, which the floors count.
@@ -413,14 +418,25 @@ func leanGenOp(r *rand.Rand, name string, keyed bool, length int) leanOp {
 // leanGenSource makes a source of every shape the roadmap names: empty,
 // short, longer than its limit, and endless.
 func leanGenSource(r *rand.Rand, world string) (leanSource, []string) {
-	keyed := world == "seq2"
 	if r.IntN(3) == 0 {
-		src := leanSource{Kind: "endless", Start: r.IntN(5) - 2, Step: r.IntN(4) - 1, Limit: 1 + r.IntN(8)}
-		return src, []string{"src:endless"}
+		return leanGenEndless(r)
 	}
 	// 16 is past the 12 values up to which a sort that is not stable is
 	// still one: it takes this many to tell SortStableFunc from SortFunc.
-	n := leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8, 16)
+	return leanGenList(r, world, leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8, 16))
+}
+
+// leanGenEndless makes an endless source, which the run cuts after its
+// limit of reads.
+func leanGenEndless(r *rand.Rand) (leanSource, []string) {
+	src := leanSource{Kind: "endless", Start: r.IntN(5) - 2, Step: r.IntN(4) - 1, Limit: 1 + r.IntN(8)}
+	return src, []string{"src:endless"}
+}
+
+// leanGenList makes a source of n values, for the world seq2 pairs of them.
+// It may be cut before its end.
+func leanGenList(r *rand.Rand, world string, n int) (leanSource, []string) {
+	keyed := world == "seq2"
 	tags := []string{"src:list"}
 	switch {
 	case n == 0:
@@ -647,31 +663,49 @@ type leanRun struct {
 	reads   int
 	built   int
 	outcome string
+	// cut is set when a source that would go on is cut, with a panic that
+	// stands for a run that never ends. Deferred calls such as stop of an
+	// iter.Pull run as the panic unwinds, and a run that never ends would
+	// not get there, so nothing after the cut is logged.
+	cut bool
 }
 
-func (r *leanRun) read() {
+// read logs a read of the source numbered tag, as the Lean model's
+// `Proc.read t` does.
+func (r *leanRun) read(tag int) {
+	if r.cut {
+		return
+	}
 	r.reads++
-	r.log = append(r.log, "r")
+	r.log = append(r.log, "r"+strconv.Itoa(tag))
 }
 
 // leanSourceSeq is the source of a chain of Collection[int]: it counts each
 // value it reads, as the Lean model's sources do, and returns after its
-// consumer says stop.
-func leanSourceSeq(run *leanRun, src leanSource) iter.Seq[int] {
+// consumer says stop. tag is its number, the one its reads are logged with.
+// A closing source reads once more after the consumer says stop, as one does
+// that closes what it reads before it returns.
+func leanSourceSeq(run *leanRun, src leanSource, tag int, closing bool) iter.Seq[int] {
 	return func(yield func(int) bool) {
+		reads := 0
 		for i := 0; ; i++ {
 			if src.Kind == "list" && i == len(src.ints) {
 				return
 			}
-			if run.reads == src.Limit {
+			if reads == src.Limit {
+				run.cut = true
 				panic(leanDivergedValue{})
 			}
-			run.read()
+			reads++
+			run.read(tag)
 			v := src.Start + src.Step*i
 			if src.Kind == "list" {
 				v = src.ints[i]
 			}
 			if !yield(v) {
+				if closing {
+					run.read(tag)
+				}
 				return
 			}
 		}
@@ -680,21 +714,27 @@ func leanSourceSeq(run *leanRun, src leanSource) iter.Seq[int] {
 
 // leanSourceSeq2 is the source of a chain of KeyedCollection[int, int]. An
 // endless one has the keys 0, 1, 2, 0, 1, 2, ...
-func leanSourceSeq2(run *leanRun, src leanSource) iter.Seq2[int, int] {
+func leanSourceSeq2(run *leanRun, src leanSource, tag int, closing bool) iter.Seq2[int, int] {
 	return func(yield func(int, int) bool) {
+		reads := 0
 		for i := 0; ; i++ {
 			if src.Kind == "list" && i == len(src.pairs) {
 				return
 			}
-			if run.reads == src.Limit {
+			if reads == src.Limit {
+				run.cut = true
 				panic(leanDivergedValue{})
 			}
-			run.read()
+			reads++
+			run.read(tag)
 			k, v := i%3, src.Start+src.Step*i
 			if src.Kind == "list" {
 				k, v = src.pairs[i][0], src.pairs[i][1]
 			}
 			if !yield(k, v) {
+				if closing {
+					run.read(tag)
+				}
 				return
 			}
 		}
@@ -818,7 +858,14 @@ func leanFinish(run *leanRun) {
 	case leanDivergedValue:
 		run.outcome = "diverged"
 	default:
-		run.outcome = "panicked: " + fmt.Sprint(r)
+		// MustCombine's own panic is the one the Lean model calls panicked.
+		// Go's check of a range-over-func loop is another, and Lean never
+		// says it happens.
+		if err, ok := r.(error); ok && errors.Is(err, collect.ErrLengthMismatch) {
+			run.outcome = "panicked"
+		} else {
+			run.outcome = "panicked: " + fmt.Sprint(r)
+		}
 	}
 }
 
@@ -903,8 +950,11 @@ func leanFormatGroup2(c collect.KeyedCollection[int, int]) string {
 // leanGo runs the chain of the request on collect.
 func leanGo(req leanRequest) leanRun {
 	run := &leanRun{}
+	if req.World == "multi" {
+		return leanGoMulti(run, req)
+	}
 	if req.World == "seq" {
-		c := collect.FromSeq(leanSourceSeq(run, req.Source))
+		c := collect.FromSeq(leanSourceSeq(run, req.Source, 0, false))
 		for _, op := range req.Ops {
 			c = leanApplySeq(c, op)
 		}
@@ -929,9 +979,9 @@ func leanGo(req leanRequest) leanRun {
 	}
 	var kc collect.KeyedCollection[int, int]
 	if req.World == "seq2" {
-		kc = collect.FromSeq2(leanSourceSeq2(run, req.Source))
+		kc = collect.FromSeq2(leanSourceSeq2(run, req.Source, 0, false))
 	} else {
-		kc = req.Adapter.apply(collect.FromSeq(leanSourceSeq(run, req.Source)))
+		kc = req.Adapter.apply(collect.FromSeq(leanSourceSeq(run, req.Source, 0, false)))
 	}
 	for _, op := range req.Ops {
 		kc = leanApplySeq2(kc, op)
@@ -992,6 +1042,9 @@ func leanFloors() map[string]int {
 	for _, kind := range leanGroupKinds {
 		floors["group:flatten:"+kind] = 12
 	}
+	for tag, floor := range leanMultiFloors() {
+		floors[tag] = floor
+	}
 	for _, kind := range []string{"chunk", "splitIn", "split"} {
 		for _, edge := range []string{"zero", "negative", "min int", "past the end", "within"} {
 			floors[kind+":"+edge] = 20
@@ -1012,6 +1065,7 @@ func TestGoAgreesWithLean(t *testing.T) {
 	for _, world := range []string{"seq", "seq2", "adapt"} {
 		cases = append(cases, leanGenCases(r, world, 300)...)
 	}
+	cases = append(cases, leanGenMultiCases(r, 800)...)
 	requests := make([]leanRequest, len(cases))
 	seen := map[string]int{}
 	for i, c := range cases {
@@ -1051,16 +1105,33 @@ func TestGoAgreesWithLean(t *testing.T) {
 	if disagree > 0 {
 		t.Errorf("Go and Lean disagree on %d of %d runs", disagree, len(answers))
 	}
+	for name, floor := range leanMultiAnswerFloors() {
+		got := 0
+		for i, want := range answers {
+			if requests[i].World == "multi" && leanMultiAnswerShapes(requests[i], want)[name] {
+				got++
+			}
+		}
+		if got < floor {
+			t.Errorf("the Lean model gave %d runs of %q, want at least %d", got, name, floor)
+		}
+	}
 	// The answers have to include the runs the laws are about: a source cut
 	// where it would go on, an endless source that a method or the consumer
 	// ended, and runs that return. Lean never says a run panics.
-	for outcome, floor := range map[string]int{"returned": 1000, "diverged": 100, "callpanicked": 100} {
+	for outcome, floor := range map[string]int{
+		"returned": 1000, "diverged": 100, "callpanicked": 100, "callerror": 30, "panicked": 50,
+	} {
 		if outcomes[outcome] < floor {
 			t.Errorf("the Lean model gave %d runs that %s, want at least %d", outcomes[outcome], outcome, floor)
 		}
 	}
-	if outcomes["panicked"] != 0 {
-		t.Errorf("the Lean model gave %d runs that panic", outcomes["panicked"])
+	// Only MustCombine, which panics on its own, makes Lean say a run panicked.
+	for i, want := range answers {
+		if want.Outcome == "panicked" && requests[i].Method != "mustCombine" {
+			t.Errorf("the Lean model says a run panics: %v", requests[i])
+			break
+		}
 	}
 	if cutShort < 200 {
 		t.Errorf("%d runs ended an endless source before its limit, want at least 200", cutShort)

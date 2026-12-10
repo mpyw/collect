@@ -31,10 +31,11 @@ def Stops (p : Proc α) : Prop := ∀ a, Good (p.trace a)
 inductive Wf : Proc α → Prop
   | done : Wf .done
   | diverge : Wf .diverge
-  | read {k : Proc α} : Wf k → Wf (.read k)
+  | read {t : Nat} {k : Proc α} : Wf k → Wf (.read t k)
   | emit {v : α} {k : Bool → Proc α} : k false = .done → Wf (k true) → Wf (.emit v k)
 
-theorem Good.read {r : List (Event α) × Outcome} (h : Good r) : Good (Event.read :: r.1, r.2) := by
+theorem Good.read (t : Nat) {r : List (Event α) × Outcome} (h : Good r) :
+    Good (Event.read t :: r.1, r.2) := by
   obtain ⟨h1, h2⟩ := h
   refine ⟨h1, ?_⟩
   intro pre v post o he
@@ -55,12 +56,13 @@ theorem Good.yield_true {r : List (Event α) × Outcome} (v : α) (h : Good r) :
     simp only [List.cons_append, Prod.mk.injEq, List.cons.injEq] at he
     exact h2 pre' v' post o (Prod.ext he.1.2 he.2)
 
-theorem Good.of_read {es : List (Event α)} {o : Outcome} (h : Good (Event.read :: es, o)) :
+theorem Good.of_read {t : Nat} {es : List (Event α)} {o : Outcome}
+    (h : Good (Event.read t :: es, o)) :
     Good (es, o) := by
   obtain ⟨h1, h2⟩ := h
   refine ⟨h1, ?_⟩
   intro pre v post o' he
-  exact h2 (Event.read :: pre) v post o' (by simp_all)
+  exact h2 (Event.read t :: pre) v post o' (by simp_all)
 
 theorem Good.of_yield_true {es : List (Event α)} {o : Outcome} {v : α}
     (h : Good (Event.yield v true :: es, o)) : Good (es, o) := by
@@ -88,7 +90,7 @@ theorem Wf.good {p : Proc α} (h : Wf p) : ∀ a n, Good (p.run a n false) := by
   induction h with
   | done => intro a n; exact ⟨by simp [run], by simp [run]⟩
   | diverge => intro a n; exact ⟨by simp [run], by simp [run]⟩
-  | read _ ih => intro a n; exact (ih a n).read
+  | @read t _ _ ih => intro a n; exact (ih a n).read t
   | @emit v k hf _ ih =>
     intro a n
     cases hb : a n with
@@ -104,14 +106,14 @@ theorem Wf.stops {p : Proc α} (h : Wf p) : Stops p := fun a => h.good a 0
 
 /-! ## The sources stop -/
 
-theorem ofList_wf (l : List α) : Wf (ofList l) := by
+theorem ofList_wf (t : Nat) (l : List α) : Wf (ofList t l) := by
   induction l with
   | nil => exact Wf.done
   | cons v vs ih =>
     refine Wf.read (Wf.emit (by simp) ?_)
     simpa using ih
 
-theorem stream_wf (src : Nat → Option α) : ∀ fuel i, Wf (stream src fuel i)
+theorem stream_wf (t : Nat) (src : Nat → Option α) : ∀ fuel i, Wf (stream t src fuel i)
   | 0, i => by
     simp only [stream]
     split
@@ -122,9 +124,10 @@ theorem stream_wf (src : Nat → Option α) : ∀ fuel i, Wf (stream src fuel i)
     split
     · exact Wf.done
     · refine Wf.read (Wf.emit (by simp) ?_)
-      simpa using stream_wf src fuel (i + 1)
+      simpa using stream_wf t src fuel (i + 1)
 
-theorem endless_wf (f : Nat → α) (fuel : Nat) : Wf (endless f fuel) := stream_wf _ _ _
+theorem endless_wf (t : Nat) (f : Nat → α) (fuel : Nat) : Wf (endless t f fuel) :=
+  stream_wf t _ _ _
 
 /-! ## A loop whose body stops when it is told to stops -/
 

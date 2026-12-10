@@ -20,8 +20,16 @@ A run is `{"fn": "run", ...}`. Its fields:
 | `flatten` | after `group`: `FlatMap` of the identity, which undoes the cut |
 | `stop` | the consumer stops at this value, counting from 0, or never when null |
 
+A run of `{"world": "multi", ...}` is a method over several sources, each
+with its own number (its position in `sources`), its own `limit`, the `ops`
+applied to it, and `closing` for a source that reads once more after `yield`
+returned false. `method` is `concat`, `concatKeyed`, `zip`, `crossJoin`,
+`union`, `replace`, `combine` or `mustCombine`, and the request's own `ops`
+apply to what it returns, where that is a `Collection[int]` or a
+`KeyedCollection[int, int]`.
+
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
-`"r"` for a read of the source and `"y:v:t"` or `"y:v:f"` for a call of
+`"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
 written `k,v`, a group `[a,b]` or `[k,v;k,v]`. `built` is what calling the
 methods read. The outcome is `returned`, `diverged`, `panicked`, or
@@ -151,21 +159,24 @@ def pairOp : Json → Except String (Op (Int × Int)) :=
 def opsOf (op : Json → Except String (Op α)) (j : Json) : Except String (List (Op α)) := do
   (← j.getObjValAs? (Array Json) "ops").toList.mapM op
 
-/-- The source, with its `limit` of reads: after that many a source that
-has more is cut, and the run diverges. -/
-def sourceOf (j : Json) (item : Nat → Int → α) (listItem : Json → Except String α) :
+/-- The source `s`, numbered `tag`, with its `limit` of reads: after that
+many a source that has more is cut, and the run diverges. -/
+def sourceFrom (tag : Nat) (s : Json) (item : Nat → Int → α) (listItem : Json → Except String α) :
     Except String (Proc α) := do
-  let s ← j.getObjVal? "source"
   let limit ← s.getObjValAs? Nat "limit"
   match (← s.getObjValAs? String "kind") with
   | "list" =>
     let items ← (← s.getObjValAs? (Array Json) "items").toList.mapM listItem
-    pure (stream (fun i => items[i]?) limit 0)
+    pure (stream tag (fun i => items[i]?) limit 0)
   | "endless" =>
     let start ← s.getObjValAs? Int "start"
     let step ← s.getObjValAs? Int "step"
-    pure (stream (fun i => some (item i (start + step * i))) limit 0)
+    pure (stream tag (fun i => some (item i (start + step * i))) limit 0)
   | other => throw s!"unknown source {other}"
+
+def sourceOf (j : Json) (item : Nat → Int → α) (listItem : Json → Except String α) :
+    Except String (Proc α) := do
+  sourceFrom 0 (← j.getObjVal? "source") item listItem
 
 def pairOfJson (j : Json) : Except String (Int × Int) := do
   let a ← j.getArr?
@@ -174,7 +185,7 @@ def pairOfJson (j : Json) : Except String (Int × Int) := do
   | _ => throw "a pair has a key and a value"
 
 def showEvent (fmt : α → String) : Event α → String
-  | .read => "r"
+  | .read t => s!"r{t}"
   | .yield v b => s!"y:{fmt v}:{if b then "t" else "f"}"
 
 def showPair (p : Int × Int) : String := s!"{p.1},{p.2}"
@@ -245,6 +256,65 @@ def finishKeyed (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : N
   | .ok g => groupEnd showPair ";" (← selOf g) j c a built
   | .error _ => endOf j c a built
 
+/-- The sources of a multi-source run, numbered by their position, each
+with the methods applied to it, and `closing` for one that reads once more
+after `yield` returned false. -/
+def multiSources (j : Json) (item : Nat → Int → α) (listItem : Json → Except String α)
+    (op : Json → Except String (Op α)) : Except String (List (Proc α)) := do
+  let srcs ← j.getObjValAs? (Array Json) "sources"
+  srcs.toList.zipIdx.mapM fun (s, i) => do
+    let src ← sourceFrom i s item listItem
+    let closing := (s.getObjValAs? Bool "closing").toOption.getD false
+    pure (chain (← opsOf op s) (if closing then Proc.closeWith i src else src))
+
+def showRow (l : List Int) : String := ",".intercalate (l.map toString)
+
+/-- What the model says of a run of `p` that follows a call that read `call`. -/
+def answerAfter (fmt : α → String) (call : List (Event α)) (r : List (Event α) × Outcome)
+    (built : Nat) : Json :=
+  answer fmt (call ++ r.1, r.2) built
+
+def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
+  let ints := multiSources j (fun _ v => v) (·.getInt?) intOp
+  let pairs := multiSources j (fun i v => ((i : Int) % 3, v)) pairOfJson pairOp
+  let two {β : Type} (l : List β) : Except String (β × β) :=
+    match l with
+    | [x, y] => pure (x, y)
+    | _ => throw "this method takes two sources"
+  match (← j.getObjValAs? String "method") with
+  | "concat" =>
+    let c := chain (← opsOf intOp j) (Proc.concat (← ints))
+    pure (answer toString (c.trace a) 0)
+  | "concatKeyed" =>
+    let c := chain (← opsOf pairOp j) (Proc.concat (← pairs))
+    pure (answer showPair (c.trace a) 0)
+  | "zip" => pure (answer showRow ((Proc.zip (← ints)).trace a) 0)
+  | "crossJoin" =>
+    let (c, o) ← two (← ints)
+    pure (answer showPair ((Proc.crossJoin c o).trace a) 0)
+  | "union" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.union c o)).trace a) 0)
+  | "replace" =>
+    let (c, o) ← two (← pairs)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.replace c o)).trace a) 0)
+  | "mustCombine" =>
+    let (k, v) ← two (← ints)
+    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.mustCombine k v)).trace a) 0)
+  | "combine" =>
+    let (k, v) ← two (← ints)
+    let call := combineCall k v
+    match call.final with
+    | .returned c =>
+      pure (answerAfter showPair call.events ((chain (← opsOf pairOp j) c).trace a) call.reads)
+    | .diverged => pure (answerAfter showPair call.events ([], .diverged) call.reads)
+    | .panicked => pure (answerAfter showPair call.events ([], .panicked) call.reads)
+    | .err =>
+      pure (Json.mkObj [("events", Json.arr (call.events.map
+        (fun e => Json.str (showEvent showPair e))).toArray),
+        ("outcome", Json.str "callerror"), ("built", Json.num call.reads)])
+  | other => throw s!"unknown method {other}"
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
@@ -272,6 +342,7 @@ def run (j : Json) : Except String Json := do
       | other => throw s!"unknown adapter {other}"
     let ops ← opsOf pairOp j
     finishKeyed j (chain ops keyed) a (chainCall ops keyed).reads
+  | "multi" => runMulti j a
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=

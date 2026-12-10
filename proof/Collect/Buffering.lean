@@ -31,7 +31,7 @@ theorem out_uniqueBy [DecidableEq κ] (f : α → κ) (c : Proc α) :
   | done => intro seen; simp [dedupGo]
   | diverge => intro seen; simp [dedupGo]
   | panic => intro seen; simp [dedupGo]
-  | read k ih => intro seen; simpa using ih seen
+  | read t k ih => intro seen; simpa using ih seen
   | emit v k ih =>
     intro seen
     by_cases h : f v ∈ seen <;> simp [uniqueByBody, h, dedupGo, ih]
@@ -244,7 +244,7 @@ theorem out_chunkLoop (n : Nat) (hn : 0 < n) (c : Proc α) :
     simp only [forRange_panic, fin_panic, reduceCtorEq, ↓reduceIte, out_panic, List.append_nil]
     rw [chunksOf_of_length_lt n buf hb]
     split <;> simp_all [List.filter_cons]; omega
-  | read k ih => intro buf hb; simp only [forRange_read, out_read, fin_read]; exact ih buf hb
+  | read t k ih => intro buf hb; simp only [forRange_read, out_read, fin_read]; exact ih buf hb
   | emit v k ih =>
     intro buf hb
     simp only [forRange_emit, chunkBody]
@@ -279,7 +279,7 @@ theorem out_flatten (c : Proc (List α)) : (flatten c).out = c.out.flatten := by
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => simp [out_yieldAll_run, ih]
 
 /-! ## chunkWhile and chunkBy -/
@@ -301,7 +301,7 @@ theorem out_chunkWhile_flatten (keep : α → List α → Bool) (c : Proc α) :
     split <;> simp_all
   | diverge => intro buf; simp
   | panic => intro buf; simp
-  | read k ih => intro buf; simpa using ih buf
+  | read t k ih => intro buf; simpa using ih buf
   | emit v k ih =>
     intro buf
     simp only [forRange_emit, chunkWhileBody, fin_emit, out_emit]
@@ -405,7 +405,7 @@ theorem chunkBy_eq_chunkWhile [DecidableEq κ] [Inhabited κ] (f : α → κ) (c
   | done => intro buf last _; rfl
   | diverge => intro buf last _; rfl
   | panic => intro buf last _; rfl
-  | read k ih => intro buf last hi; simp only [forRange_read, ih buf last hi]
+  | read t k ih => intro buf last hi; simp only [forRange_read, ih buf last hi]
   | emit v k ih =>
     intro buf last hi
     simp only [forRange_emit, chunkByBody, chunkWhileBody]
@@ -474,7 +474,7 @@ theorem out_padLoop (size : Nat) (v : α) (c : Proc α) : ∀ i : Nat,
   | done => intro i; simp [out_emitAll]
   | diverge => intro i; simp
   | panic => intro i; simp
-  | read k ih => intro i; simp only [forRange_read, out_read, fin_read]; exact ih i
+  | read t k ih => intro i; simp only [forRange_read, out_read, fin_read]; exact ih i
   | emit v' k ih =>
     intro i
     simp only [forRange_emit, padBody, Ctl.run_yieldThen, out_emit, fin_emit, ih _ (i + 1),
@@ -508,7 +508,7 @@ theorem out_multiplyLoop (n : Nat) (c : Proc α) : ∀ rd : List α,
     · simp [h, out_emitAll]
   | diverge => intro rd; simp
   | panic => intro rd; simp
-  | read k ih => intro rd; simp only [forRange_read, out_read, fin_read]; exact ih rd
+  | read t k ih => intro rd; simp only [forRange_read, out_read, fin_read]; exact ih rd
   | emit v k ih =>
     intro rd
     simp only [forRange_emit, multiplyBody, Ctl.run_yieldThen, out_emit, fin_emit, ih _ (rd ++ [v]),

@@ -25,7 +25,7 @@ def evs : Proc α → List (Event α)
   | .done => []
   | .diverge => []
   | .panic => []
-  | .read k => Event.read :: evs k
+  | .read t k => Event.read t :: evs k
   | .emit v k => Event.yield v true :: evs (k true)
 
 /-- How that run ends. -/
@@ -33,11 +33,20 @@ def fin : Proc α → Outcome
   | .done => .returned
   | .diverge => .diverged
   | .panic => .panicked
-  | .read k => fin k
+  | .read _ k => fin k
   | .emit _ k => fin (k true)
 
 /-- What `p` yields to a consumer that takes everything. -/
 def out (p : Proc α) : List α := yields p.evs
+
+/-- The numbers of the sources it reads, in order, when its consumer takes
+everything. -/
+def tags : Proc α → List Nat
+  | .done => []
+  | .diverge => []
+  | .panic => []
+  | .read t k => t :: tags k
+  | .emit _ k => tags (k true)
 
 /-- How many values `p` reads when its consumer takes everything. -/
 def nreads (p : Proc α) : Nat := reads p.evs
@@ -49,21 +58,21 @@ theorem run_allTrue (p : Proc α) : ∀ n, p.run allTrue n false = (p.evs, p.fin
   | done => intro n; rfl
   | diverge => intro n; rfl
   | panic => intro n; rfl
-  | read k ih => intro n; simp [run, evs, fin, ih]
+  | read t k ih => intro n; simp [run, evs, fin, ih]
   | emit v k ih => intro n; simp [run, evs, fin, allTrue, ih]
 
 /-- The events a consumer `a` sees, from the full run's: they stop after the
 first `yield` that `a` answers false, which is that `yield`. -/
 def cutEvs (a : Nat → Bool) : Nat → List (Event α) → List (Event α)
   | _, [] => []
-  | n, .read :: es => .read :: cutEvs a n es
+  | n, .read t :: es => .read t :: cutEvs a n es
   | n, .yield v _ :: es => if a n then .yield v true :: cutEvs a (n + 1) es else [.yield v false]
 
 /-- How the run against `a` ends: returned if `a` stopped it, as the full
 run does if not. -/
 def cutFin (a : Nat → Bool) : Nat → List (Event α) → Outcome → Outcome
   | _, [], o => o
-  | n, .read :: es, o => cutFin a n es o
+  | n, .read _ :: es, o => cutFin a n es o
   | n, .yield _ _ :: es, o => if a n then cutFin a (n + 1) es o else .returned
 
 /-- Every run of a process that stops is the full run, cut. -/

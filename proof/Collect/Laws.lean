@@ -16,10 +16,10 @@ namespace Collect
 
 open Proc
 
-theorem map_read (f : α → β) (k : Proc α) : map f (.read k) = .read (map f k) := rfl
+theorem map_read (f : α → β) (t : Nat) (k : Proc α) : map f (.read t k) = .read t (map f k) := rfl
 
-theorem filter_read (keep : α → Bool) (k : Proc α) :
-    filter keep (.read k) = .read (filter keep k) := rfl
+theorem filter_read (keep : α → Bool) (t : Nat) (k : Proc α) :
+    filter keep (.read t k) = .read t (filter keep k) := rfl
 
 theorem filter_emit (keep : α → Bool) (v : α) (k : Bool → Proc α) :
     filter keep (.emit v k) =

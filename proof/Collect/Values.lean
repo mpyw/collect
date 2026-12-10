@@ -18,7 +18,7 @@ open Proc
 theorem out_done : (Proc.done : Proc α).out = [] := rfl
 theorem out_diverge : (Proc.diverge : Proc α).out = [] := rfl
 theorem out_panic : (Proc.panic : Proc α).out = [] := rfl
-theorem out_read (k : Proc α) : (Proc.read k).out = k.out := rfl
+theorem out_read (t : Nat) (k : Proc α) : (Proc.read t k).out = k.out := rfl
 theorem out_emit (v : α) (k : Bool → Proc α) : (Proc.emit v k).out = v :: (k true).out := rfl
 attribute [simp] out_done
 attribute [simp] out_diverge
@@ -29,7 +29,7 @@ attribute [simp] out_emit
 theorem nreads_done : (Proc.done : Proc α).nreads = 0 := rfl
 theorem nreads_diverge : (Proc.diverge : Proc α).nreads = 0 := rfl
 theorem nreads_panic : (Proc.panic : Proc α).nreads = 0 := rfl
-theorem nreads_read (k : Proc α) : (Proc.read k).nreads = k.nreads + 1 := rfl
+theorem nreads_read (t : Nat) (k : Proc α) : (Proc.read t k).nreads = k.nreads + 1 := rfl
 theorem nreads_emit (v : α) (k : Bool → Proc α) : (Proc.emit v k).nreads = (k true).nreads := rfl
 attribute [simp] nreads_done
 attribute [simp] nreads_diverge
@@ -40,7 +40,7 @@ attribute [simp] nreads_emit
 theorem fin_done : (Proc.done : Proc α).fin = .returned := rfl
 theorem fin_diverge : (Proc.diverge : Proc α).fin = .diverged := rfl
 theorem fin_panic : (Proc.panic : Proc α).fin = .panicked := rfl
-theorem fin_read (k : Proc α) : (Proc.read k).fin = k.fin := rfl
+theorem fin_read (t : Nat) (k : Proc α) : (Proc.read t k).fin = k.fin := rfl
 theorem fin_emit (v : α) (k : Bool → Proc α) : (Proc.emit v k).fin = (k true).fin := rfl
 attribute [simp] fin_done
 attribute [simp] fin_diverge
@@ -65,8 +65,8 @@ theorem forRange_panic (body : σ → α → Ctl β σ) (after : σ → Proc β)
     forRange body after .panic s = .panic := rfl
 attribute [simp] forRange_panic
 
-theorem forRange_read (body : σ → α → Ctl β σ) (after : σ → Proc β) (k : Proc α) (s : σ) :
-    forRange body after (.read k) s = .read (forRange body after k s) := rfl
+theorem forRange_read (body : σ → α → Ctl β σ) (after : σ → Proc β) (t : Nat) (k : Proc α) (s : σ) :
+    forRange body after (.read t k) s = .read t (forRange body after k s) := rfl
 attribute [simp] forRange_read
 
 theorem forRange_emit (body : σ → α → Ctl β σ) (after : σ → Proc β) (v : α)
@@ -97,7 +97,7 @@ theorem out_map (f : α → β) (c : Proc α) : (map f c).out = c.out.map f := b
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih => simp [ih]
 
 theorem out_filter (keep : α → Bool) (c : Proc α) : (filter keep c).out = c.out.filter keep := by
@@ -106,7 +106,7 @@ theorem out_filter (keep : α → Bool) (c : Proc α) : (filter keep c).out = c.
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih =>
     by_cases h : keep v = true <;> simp [h, ih]
 
@@ -124,7 +124,7 @@ theorem out_takeUntil (m : α → Bool) (c : Proc α) :
   | done => rfl
   | diverge => rfl
   | panic => rfl
-  | read k ih => simpa using ih
+  | read t k ih => simpa using ih
   | emit v k ih =>
     by_cases h : m v = true <;> simp [h, ih]
 
@@ -141,7 +141,7 @@ theorem out_skipWhile (m : α → Bool) (c : Proc α) :
   | done => intro sk; cases sk <;> rfl
   | diverge => intro sk; cases sk <;> rfl
   | panic => intro sk; cases sk <;> rfl
-  | read k ih => intro sk; simpa using ih sk
+  | read t k ih => intro sk; simpa using ih sk
   | emit v k ih =>
     intro sk
     cases sk with
@@ -161,7 +161,7 @@ theorem out_skip (n : Int) (c : Proc α) : (skip n c).out = c.out.drop n.toNat :
   | done => intro i; simp
   | diverge => intro i; simp
   | panic => intro i; simp
-  | read k ih => intro i; simpa using ih i
+  | read t k ih => intro i; simpa using ih i
   | emit v k ih =>
     intro i
     by_cases h : (i : Int) < n
@@ -177,7 +177,7 @@ theorem out_takeLoop (n : Nat) (c : Proc α) :
   | done => intro i _; simp
   | diverge => intro i _; simp
   | panic => intro i _; simp
-  | read k ih => intro i hi; simpa using ih i hi
+  | read t k ih => intro i hi; simpa using ih i hi
   | emit v k ih =>
     intro i hi
     by_cases h : i + 1 = n
@@ -211,7 +211,7 @@ theorem out_readAllThen_of_ne (g : List α → List β) (c : Proc α) :
   | done => intro buf; simp [out_emitAll]
   | diverge => intro buf; simp
   | panic => intro buf; simp
-  | read k ih => intro buf; simp only [forRange_read, out_read, fin_read]; exact ih buf
+  | read t k ih => intro buf; simp only [forRange_read, out_read, fin_read]; exact ih buf
   | emit v k ih =>
     intro buf
     simp only [forRange_emit, Ctl.run_cont, readAllBody, fin_emit, out_emit, ih (true) (buf ++ [v])]
@@ -244,7 +244,7 @@ theorem out_keyed (c : Proc α) : (keyed c).out = c.out.mapIdx (fun i v => (i, v
   | done => intro i; simp
   | diverge => intro i; simp
   | panic => intro i; simp
-  | read k ih => intro i; simpa using ih i
+  | read t k ih => intro i; simpa using ih i
   | emit v k ih =>
     intro i
     simp [keyedBody, ih, List.mapIdx_cons, Nat.add_assoc, Nat.add_comm 1]

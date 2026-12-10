@@ -39,6 +39,14 @@ A law about a buffering method usually needs the source to return. `Chunk` then 
 
 A seeded bug only shows in the generator if the generator can tell the right code from the buggy one. `slices.SortFunc` is insertion sort up to 12 values, which is stable, so `SortFunc` in place of `SortStableFunc` is only caught by a source of 16 values (`src:huge`).
 
+## Give each source a number when a method has several
+
+A read of `Proc.read t` says which source it is: `t` is the source's number. With one source the number is 0. A method over several sources (`Concat`, `Zip`, `CrossJoin`, `Union`, `Replace`, `Combine`, `MustCombine`) is stated as theorems about the order of the numbers: `Concat` reads `a`, then `b`; `CrossJoin` reads `other`, then `c`; `Combine` reads the keys, then the values, when it is called; `MustCombine` reads a key and a value for each pair. Give each source of a theorem or a test its own number, or the reads cannot tell the sources apart.
+
+`iter.Pull` is a state, not a loop: `Pull.fresh` has not started, `Pull.susp k` is at a `yield` that answers `true` or `false` with `k`, and `Pull.fin` returned. `next` runs the sequence to its next `yield` (`pullRun`), and `stop` runs it on with `false` (`drain`), reading what it reads on the way, and does nothing for a sequence that has not started or returned. `defer stopT(); defer stopU()` runs the stops last first, which `stopAll` does. A source that reads once more as it is stopped (`closeWith`) is how the test and the examples see a `stop`; a source that returns at once makes `stop` invisible.
+
+A loop that is stopped by its consumer and may panic needs more than `Wf`: `WfP` has a leaf for the panic, and `WfP.run_eq` is `Wf.run_eq` for it. Prove "the consumer stops before the mismatch, so the run returns" through it (`mustCombine_stop_returns`).
+
 ## Say whether a theorem is per method or per chain
 
 `map_stops` says a source that stops makes `Map` stop. `chain_stops` says it of every chain of the methods. State the per-method theorem first, since the chain theorem is an induction over it. A claim about "every chain" is not shown by testing chains, so the theorem and the test cover different things: the theorem covers every chain of the methods in `Op`, and the test covers whether the Go code is what `Method.lean` says.
