@@ -454,4 +454,10 @@ control --lean "the model's Combine error is a return" proof/Main.lean \
     's/\("outcome", Json\.str "callerror"\)/("outcome", Json.str "returned")/' \
     "${diff_test[@]}"
 
+# The controls of a slice that has its own world are in scripts/controls.d,
+# one file for each slice, which use control and diff_test above.
+for slice_controls in scripts/controls.d/*.sh; do
+    [ -e "$slice_controls" ] && . "$slice_controls"
+done
+
 exit $failed
