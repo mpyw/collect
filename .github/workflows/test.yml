@@ -67,14 +67,34 @@ jobs:
 
       - uses: jdx/mise-action@v4
 
+      # elan and the Lean version that proof/lean-toolchain names, which elan
+      # installs on first use, live under ~/.elan.
+      - name: Cache the Lean toolchain
+        id: elan
+        uses: actions/cache@v6
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain') }}
+
       - name: Install elan
+        if: steps.elan.outputs.cache-hit != 'true'
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # proof/lean-toolchain pins the Lean version, which elan installs on
-      # first use.
+      - name: Put elan on the PATH
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # Lake rebuilds a module only when its source or an import changed, so
+      # an older build under the restore key is still a head start.
+      - name: Cache the Lean build
+        uses: actions/cache@v6
+        with:
+          path: proof/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-${{ hashFiles('proof/*.lean', 'proof/Collect/**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-
+
       - name: Build the proofs and check their axioms
         run: ./proof/verify.sh
 
