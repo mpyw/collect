@@ -37,7 +37,7 @@ control() {
     if cmp -s "$file" "$backup"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
         failed=1
-    elif ! $lean && ! go vet -tags leanmodel . >/dev/null 2>&1; then
+    elif ! $lean && ! go vet -tags leanmodel ./internal/leanmodel/ >/dev/null 2>&1; then
         echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
         failed=1
     elif $lean && ! rebuild_lean; then
@@ -59,7 +59,7 @@ control() {
 
 rebuild_lean() { (cd proof && lake build collectmodel >/dev/null 2>&1); }
 
-diff_test=(go test -tags leanmodel -count=1 -run TestGoAgreesWithLean .)
+diff_test=(go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/)
 
 # After yield returns false, a method must return.
 control "Filter goes on after yield returns false" filter.go \
@@ -121,13 +121,13 @@ control "Keys reads a value when it is called" keys.go \
     "${diff_test[@]}"
 
 # The generator has to make every shape. Its floors fail when one is missing.
-control "the generator never stops the consumer early" lean_test.go \
+control "the generator never stops the consumer early" internal/leanmodel/lean_test.go \
     's/for stop := -1; stop <= src\.length\(\)\+1; stop\+\+/for stop := -1; stop < 0; stop++/' \
     "${diff_test[@]}"
-control "the generator never makes an empty source" lean_test.go \
+control "the generator never makes an empty source" internal/leanmodel/lean_test.go \
     's/n := leanIntArg\(r, 0, 0, 1,/n := leanIntArg(r, 1, 1, 1,/' \
     "${diff_test[@]}"
-control "the generator never makes a negative Take" lean_test.go \
+control "the generator never makes a negative Take" internal/leanmodel/lean_test.go \
     's/length\+1, 5, -1, -2, -3, -length-1, math\.MinInt, math\.MaxInt\)/length+1, 5, math.MaxInt)/' \
     "${diff_test[@]}"
 

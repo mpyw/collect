@@ -103,8 +103,8 @@ jobs:
         env:
           COLLECT_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/collectmodel
         run: |
-          go vet -tags leanmodel ./...
-          go test -tags leanmodel -count=1 ./...
+          go vet -tags leanmodel ./internal/leanmodel/
+          go test -tags leanmodel -count=1 ./internal/leanmodel/
 
       # The default Lint step does not build files behind the leanmodel tag.
       - name: Lint the differential test

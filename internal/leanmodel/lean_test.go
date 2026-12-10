@@ -1,6 +1,6 @@
 //go:build leanmodel
 
-package collect_test
+package leanmodel
 
 import (
 	"bufio"
