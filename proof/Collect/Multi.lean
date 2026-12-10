@@ -150,9 +150,6 @@ than yield the list. -/
 def readAllDo (after : List α → Proc β) (c : Proc α) : Proc β :=
   forRange readAllBody after c []
 
-theorem readAllThen_eq_readAllDo (g : List α → List β) (c : Proc α) :
-    readAllThen g c = readAllDo (fun buf => emitAll (g buf)) c := rfl
-
 /-- `Collection.CrossJoin`, `cross_join.go:7-22`: `others := other.All()`,
 `if len(others) == 0 { return }`, and then `for t := range c.Seq() { for _, u
 := range others { if !yield(Z{t, u}) { return } } }`. `other` is read whole
@@ -251,5 +248,10 @@ def mustCombine (keys : Proc κ) (vals : Proc α) : Proc (κ × α) :=
   mustCombineLoop (.fresh vals) keys
 
 end Proc
+
+open Proc
+
+theorem readAllThen_eq_readAllDo (g : List α → List β) (c : Proc α) :
+    readAllThen g c = readAllDo (fun buf => emitAll (g buf)) c := rfl
 
 end Collect
