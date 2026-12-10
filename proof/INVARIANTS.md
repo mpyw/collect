@@ -6,7 +6,7 @@ It covers the buffering methods too, which read ahead or hold values: `Chunk`, `
 `SortFunc` and the `SortKeys` methods are proved, and the differential test reaches them through `SortBy`, which calls `SortFunc`, but not on their own.
 It covers the methods of several sources too: `Concat`, `Zip2` to `Zip5`, `CrossJoin`, `Union`, `Replace`, `Combine` and `MustCombine`, on `Collection` and `KeyedCollection`. A read there says which source it is (`r<t>` in the model's output), so the order in which the sources are read is a claim.
 `Union` and `Replace` take integer keys, so a float NaN key, which Go's map never finds, is out of the model, as for `UniqueBy`.
-The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family), and the methods that remain, come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says.
+The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family), and the methods that remain, come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
 
 ## Status key
 
@@ -109,3 +109,143 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | L17 | `Concat` and `CrossJoin` are not commutative: the values come in the order of the sources, and the reads too | Lean | `Collect.concat_not_comm`, `Collect.crossJoin_not_comm` |
 | L18 | `Union` with an empty `other` and `Replace` with one are the collection itself, as processes. They are not commutative: for a shared key the collection's value stays, and `Replace` is not `Union` | Lean + diff | `Collect.union_empty_other`, `Collect.replace_empty_other`, `Collect.keyedLoop_empty`, `Collect.union_not_comm`, `Collect.union_ne_replace` |
 | L19 | The length of `Zip` is the MAX of the lengths, as `zip2.go` pads the shorter side with zero values, and not the min. "The length is the min" is false, and is kept as a counterexample | Lean + diff | `Collect.length_out_zip`, `Collect.zip_length_not_min` |
+
+## Coverage
+
+Every exported function and method of the package has a row, and `proof/coverage.sh`, which `proof/verify.sh` runs, fails when one does not, or when a row names a claim that is not in a table above. `Open` means no theorem covers it yet. `C` is `Collection`, `K` is `KeyedCollection`, and `fn` is a package function.
+
+| method | on | slice | claims |
+| --- | --- | --- | --- |
+| `Map` | C K | one-to-one and filtering | P1 P2 R1 R2 V1 L1 L3 |
+| `MapWithKeys` | C K | one-to-one and filtering | P1 R1 V3 |
+| `KeyBy` | C K | one-to-one and filtering | P1 R1 V3 |
+| `Keys` | K | one-to-one and filtering | P1 R1 V3 |
+| `Values` | K | one-to-one and filtering | P1 R1 V3 |
+| `Keyed` | C | one-to-one and filtering | P1 R1 V1 V3 |
+| `Filter` | C K | one-to-one and filtering | P1 P2 R1 R3 V1 L2 L3 L5 |
+| `Reject` | C K | one-to-one and filtering | P1 R1 R3 V1 |
+| `Take` | C K | one-to-one and filtering | P1 R1 R4 R5 R6 R8 R9 V1 L4 L5 L6 L7 |
+| `Skip` | C K | one-to-one and filtering | P1 R1 R3 V1 L4 L6 |
+| `TakeWhile` | C K | one-to-one and filtering | P1 R1 R7 V1 |
+| `TakeUntil` | C K | one-to-one and filtering | P1 R1 R7 V1 |
+| `SkipWhile` | C K | one-to-one and filtering | P1 R1 R3 V1 L7 |
+| `SkipUntil` | C K | one-to-one and filtering | P1 R1 R3 V1 |
+| `Chunk` | C K | buffering | P7 R12 V8 L8 L9 L11 |
+| `ChunkWhile` | C K | buffering | P7 R13 V8 L10 |
+| `ChunkBy` | C K | buffering | P7 R13 V8 L10 |
+| `Split` | C K | buffering | P7 R10 V8 L10 |
+| `SplitIn` | C K | buffering | P7 R10 V8 L10 |
+| `Reverse` | C K | buffering | P7 P8 R1 R10 R11 V4 L12 |
+| `SortBy` | C K | buffering | P7 P8 R1 R10 R11 V5 L14 |
+| `SortByDesc` | C K | buffering | P7 P8 R1 R10 R11 V5 L13 |
+| `SortFunc` | C K | buffering | P7 R10 R11 V5 |
+| `SortKeysBy` | K | buffering | P7 R10 R11 V5 |
+| `SortKeysByDesc` | K | buffering | P7 R10 R11 V5 |
+| `SortKeysFunc` | K | buffering | P7 R10 R11 V5 |
+| `UniqueBy` | C K | buffering | P7 P8 R1 R14 V6 L14 |
+| `Multiply` | C K | buffering | P7 P8 R1 R14 V7 |
+| `Pad` | C | buffering | P7 P8 R1 R10 V7 |
+| `Slice` | C K | buffering | P7 P8 R1 R10 V7 |
+| `Concat` | C K | several sources | P9 R15 V9 L15 L16 L17 |
+| `Zip2` | C | several sources | P9 P11 R20 V14 L19 |
+| `Zip3` | C | several sources | P9 P11 R20 V14 L19 |
+| `Zip4` | C | several sources | P9 P11 R20 V14 L19 |
+| `Zip5` | C | several sources | P9 P11 R20 V14 L19 |
+| `CrossJoin` | C | several sources | P9 R16 R17 V10 L17 |
+| `Union` | K | several sources | P9 R16 V11 L18 |
+| `Replace` | K | several sources | P9 R16 V11 L18 |
+| `Combine` | fn | several sources | P9 R18 V12 |
+| `MustCombine` | fn | several sources | P10 R19 V13 |
+| `DiffAssocBy` | K | sets | Open |
+| `DiffBy` | C K | sets | Open |
+| `DiffFunc` | C K | sets | Open |
+| `DiffKeys` | K | sets | Open |
+| `IntersectAssocBy` | K | sets | Open |
+| `IntersectBy` | C K | sets | Open |
+| `IntersectFunc` | C K | sets | Open |
+| `IntersectKeys` | K | sets | Open |
+| `CountBy` | C K | groups | Open |
+| `DuplicatesBy` | C K | groups | Open |
+| `GroupBy` | C K | groups | Open |
+| `MapToGroups` | C K | groups | Open |
+| `ModeBy` | C K | groups | Open |
+| `Nth` | C K | groups | Open |
+| `Shuffle` | C K | groups | Open |
+| `Sliding` | C K | groups | Open |
+| `Eager` | C K | state | Open |
+| `Ensure` | C K | state | Open |
+| `Partition` | C K | state | Open |
+| `RandomN` | C K | state | Open |
+| `Remember` | C K | state | Open |
+| `Entries` | C K | wrappers | Open |
+| `Except` | K | wrappers | Open |
+| `FlatMap` | C K | wrappers | Open |
+| `FlipBy` | K | wrappers | Open |
+| `ForPage` | C K | wrappers | Open |
+| `MustEnsure` | C K | wrappers | Open |
+| `Only` | K | wrappers | Open |
+| `Pipe` | C K | wrappers | Open |
+| `PipeThrough` | C K | wrappers | Open |
+| `TapEach` | C K | wrappers | Open |
+| `Unless` | C K | wrappers | Open |
+| `When` | C K | wrappers | Open |
+| `WhereBetweenBy` | C K | wrappers | Open |
+| `WhereInBy` | C K | wrappers | Open |
+| `WhereInstanceOf` | C K | wrappers | Open |
+| `WhereNotBetweenBy` | C K | wrappers | Open |
+| `WhereNotInBy` | C K | wrappers | Open |
+| `After` | C K | terminals | Open |
+| `All` | C | terminals | Open |
+| `AvgBy` | C K | terminals | Open |
+| `Before` | C K | terminals | Open |
+| `Contains` | C K | terminals | Open |
+| `Count` | C K | terminals | Open |
+| `DoesntContain` | C K | terminals | Open |
+| `Each` | C K | terminals | Open |
+| `Every` | C K | terminals | Open |
+| `First` | C K | terminals | Open |
+| `FirstWhere` | C K | terminals | Open |
+| `Get` | K | terminals | Open |
+| `Has` | K | terminals | Open |
+| `HasAny` | K | terminals | Open |
+| `HasMany` | C K | terminals | Open |
+| `HasSole` | C K | terminals | Open |
+| `ImplodeBy` | C K | terminals | Open |
+| `IsEmpty` | C K | terminals | Open |
+| `IsNotEmpty` | C K | terminals | Open |
+| `JoinBy` | C K | terminals | Open |
+| `JoinFinalBy` | C K | terminals | Open |
+| `Last` | C K | terminals | Open |
+| `MarshalJSONTo` | C K | terminals | Open |
+| `MaxBy` | C K | terminals | Open |
+| `MedianBy` | C K | terminals | Open |
+| `MinBy` | C K | terminals | Open |
+| `MustFirst` | C K | terminals | Open |
+| `MustGet` | K | terminals | Open |
+| `MustLast` | C K | terminals | Open |
+| `MustSole` | C K | terminals | Open |
+| `Percentage` | C K | terminals | Open |
+| `Random` | C K | terminals | Open |
+| `Reduce` | C K | terminals | Open |
+| `Search` | C K | terminals | Open |
+| `Sole` | C K | terminals | Open |
+| `SumBy` | C K | terminals | Open |
+| `ToMap` | K | terminals | Open |
+| `FromEntries` | fn | sources | Open |
+| `FromMap` | fn | sources | Open |
+| `FromSeq` | fn | sources | Open |
+| `FromSeq2` | fn | sources | Open |
+| `FromSlice` | fn | sources | Open |
+| `Of` | fn | sources | Open |
+| `Range` | fn | sources | Open |
+| `RangeStep` | fn | sources | Open |
+| `Seq` | C K | sources | Open |
+| `Times` | fn | sources | Open |
+| `E` | fn | sources | n/a: a constructor of a pair or a tuple, with no behaviour |
+| `T2` | fn | sources | n/a: a constructor of a pair or a tuple, with no behaviour |
+| `T3` | fn | sources | n/a: a constructor of a pair or a tuple, with no behaviour |
+| `T4` | fn | sources | n/a: a constructor of a pair or a tuple, with no behaviour |
+| `T5` | fn | sources | n/a: a constructor of a pair or a tuple, with no behaviour |
+| `Identity` | fn | sources | n/a: a pure function that a method is given |
+| `Key` | fn | sources | n/a: a pure function that a method is given |
+| `Value` | fn | sources | n/a: a pure function that a method is given |
