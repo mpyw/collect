@@ -67,23 +67,14 @@ jobs:
 
       - uses: jdx/mise-action@v4
 
-      # elan and the Lean version that proof/lean-toolchain names, which elan
-      # installs on first use, live under ~/.elan.
-      - name: Cache the Lean toolchain
-        id: elan
-        uses: actions/cache@v6
-        with:
-          path: ~/.elan
-          key: elan-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain') }}
-
       - name: Install elan
-        if: steps.elan.outputs.cache-hit != 'true'
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Put elan on the PATH
-        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # proof/lean-toolchain pins the Lean version, which elan installs on
+      # first use. It is not cached: it restores in 19 s, and installs in 17 s.
 
       # Lake rebuilds a module only when its source or an import changed, so
       # an older build under the restore key is still a head start.
