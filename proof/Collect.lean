@@ -13,4 +13,8 @@ import Collect.Laws
 import Collect.Chain
 import Collect.Counter
 import Collect.Multi
+import Collect.Concat
+import Collect.ReadAll
+import Collect.CrossJoin
+import Collect.Keyed
 import Collect.Combine
