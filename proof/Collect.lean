@@ -18,5 +18,6 @@ import Collect.ReadAll
 import Collect.CrossJoin
 import Collect.Keyed
 import Collect.Combine
+import Collect.Zip
 import Collect.MustCombine
 import Collect.MultiChain

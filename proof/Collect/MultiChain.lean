@@ -3,6 +3,7 @@ import Collect.Concat
 import Collect.CrossJoin
 import Collect.Keyed
 import Collect.Combine
+import Collect.Zip
 
 /-!
 # Chains over the result of a multi-source method
@@ -34,6 +35,12 @@ theorem replace_chain_stops {κ : Type} [DecidableEq κ] (ops : List (Op (κ × 
     {c other : Proc (κ × α)} (hc : Wf c) (ho : Wf other) :
     Stops (chain ops (replace c other)) :=
   chain_stops ops (replace_wf hc ho).stops
+
+/-- `Zip2` to `Zip5` too: the rows are lists, and a chain of the methods goes
+on over them. -/
+theorem zip_chain_stops [Inhabited α] (ops : List (Op (List α))) {cs : List (Proc α)}
+    (h : ∀ c ∈ cs, Wf c) : Stops (chain ops (zip cs)) :=
+  chain_stops ops (zip_wf h).stops
 
 /-- `Combine` returns a collection that stops, so a chain on it does. -/
 theorem combine_chain_stops (ops : List (Op (κ × α))) (ks : List κ) (vs : List α) :

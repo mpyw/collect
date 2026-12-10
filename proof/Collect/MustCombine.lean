@@ -2,6 +2,7 @@ import Collect.Multi
 import Collect.Cut
 import Collect.Protocol
 import Collect.Concat
+import Collect.Zip
 
 /-!
 # `MustCombine`
@@ -121,9 +122,6 @@ theorem mustCombine_wfP {keys : Proc κ} {vals : Proc α} (hk : Wf keys) (hv : W
   mustCombineLoop_wfP hk (PullTame.fresh hv)
 
 /-! ## What `MustCombine` yields, and how it ends -/
-
-/-- `ts.foldr`: these reads, and then `x`. -/
-def readsThen (ts : List Nat) (x : Proc γ) : Proc γ := ts.foldr (fun t acc => .read t acc) x
 
 theorem out_readsThen (ts : List Nat) (x : Proc γ) : (readsThen ts x).out = x.out := by
   induction ts with
