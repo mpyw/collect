@@ -14,3 +14,4 @@ import Collect.Chain
 import Collect.Counter
 import Collect.Multi
 import Collect.Combine
+import Collect.Zip
