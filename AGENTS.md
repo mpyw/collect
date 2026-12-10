@@ -25,7 +25,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 
 - `proof/` proves the laziness rules above in Lean for `Map`, `Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile`, `SkipUntil`, `Keyed`, `KeyBy`, `MapWithKeys`, `Keys` and `Values`. `proof/INVARIANTS.md` lists each claim, its theorems and what else checks it. The roadmap is in #12.
 - `proof/Collect/Method.lean` ports each of those loops, with the Go file and lines in its comment. Change one of those methods, and its port, in the same PR. `TestGoAgreesWithLean` (build tag `leanmodel`) fails when they differ.
-- A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `lean_test.go`, and a seeded bug in `scripts/controls.sh`.
+- A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `internal/leanmodel/lean_test.go`, and a seeded bug in `scripts/controls.sh`.
 
 ### Both types
 
@@ -99,7 +99,7 @@ Read the matching one in `.agents/skills/` before you start.
 | `<method>.go` | One method, for every type that has it: `map.go` holds the `Map` of `Collection` and of `KeyedCollection` |
 | `<method>_test.go` | The examples and tests of that method, for every type |
 | `fixture_test.go` | Test helpers that several test files use, each `//declscope:shared` |
-| `lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator |
+| `internal/leanmodel/lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator. It has a package of its own, so that each control of `scripts/controls.sh` compiles it alone, not the test files of every method |
 | `proof/` | The Lean model and its proofs (`Collect/`), the model as a program (`Main.lean`), and `INVARIANTS.md` |
 | `scripts/controls.sh` | Seeds a bug at a time and requires the differential test to catch each |
 
@@ -114,11 +114,11 @@ mise exec -- declscope shrink ./...
 mise exec -- declscope ./...
 ```
 
-When you touch `proof/`, a method it ports, or `lean_test.go`, also run these. `lake` needs elan, which reads `proof/lean-toolchain`. The `leanmodel` files are not built without the tag, so run declscope and golangci-lint with it as well (`GOFLAGS=-tags=leanmodel`, `--build-tags leanmodel`).
+When you touch `proof/`, a method it ports, or `internal/leanmodel/lean_test.go`, also run these. `lake` needs elan, which reads `proof/lean-toolchain`. The `leanmodel` files are not built without the tag, so run declscope and golangci-lint with it as well (`GOFLAGS=-tags=leanmodel`, `--build-tags leanmodel`).
 
 ```sh
 ./proof/verify.sh
-COLLECT_LEAN_MODEL=$PWD/proof/.lake/build/bin/collectmodel go test -tags leanmodel -count=1 .
+COLLECT_LEAN_MODEL=$PWD/proof/.lake/build/bin/collectmodel go test -tags leanmodel -count=1 ./internal/leanmodel/
 ./scripts/controls.sh
 ```
 

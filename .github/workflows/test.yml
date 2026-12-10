@@ -74,7 +74,18 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       # proof/lean-toolchain pins the Lean version, which elan installs on
-      # first use.
+      # first use. It is not cached: it restores in 19 s, and installs in 17 s.
+
+      # Lake rebuilds a module only when its source or an import changed, so
+      # an older build under the restore key is still a head start.
+      - name: Cache the Lean build
+        uses: actions/cache@v6
+        with:
+          path: proof/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-${{ hashFiles('proof/*.lean', 'proof/Collect/**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-
+
       - name: Build the proofs and check their axioms
         run: ./proof/verify.sh
 
@@ -83,8 +94,8 @@ jobs:
         env:
           COLLECT_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/collectmodel
         run: |
-          go vet -tags leanmodel ./...
-          go test -tags leanmodel -count=1 ./...
+          go vet -tags leanmodel ./internal/leanmodel/
+          go test -tags leanmodel -count=1 ./internal/leanmodel/
 
       # The default Lint step does not build files behind the leanmodel tag.
       - name: Lint the differential test
