@@ -5,11 +5,16 @@ import Collect.BufferReads
 
 Two kinds. A fusion law is an equation between two processes, so the two
 chains do the same thing in every run: the same values at the same places,
-the same reads at the same places, against every consumer. It is stated for
-a source that stops, which is what `Wf` says and what an induction over the
-process needs. The laws of counting (`Take`, `Skip`) are equations between
-what the two sides yield, since the two sides read differently where the
-count is 0, and `Counter.skip_take_reads` is that difference.
+the same reads at the same places, against every consumer. It holds of every
+source, one that stops or not. The laws of counting (`Take`, `Skip`) are
+equations between what the two sides yield, since the two sides read
+differently where the count is 0, and `Counter.skip_take_reads` is that
+difference.
+
+A law that is false as first stated has its counterexample as a theorem
+next to it, and the strongest true statement: `take_skip_split_iff` says for
+which counts `Take(n)` and `Skip(n)` split a collection, and
+`map_filter_not_comm` that `Map` and `Filter` do not commute.
 -/
 
 namespace Collect
@@ -29,45 +34,75 @@ theorem filter_emit (keep : α → Bool) (v : α) (k : Bool → Proc α) :
   unfold filter
   by_cases h : keep v = true <;> simp [h]
 
-/-- Map fusion: two `Map`s are one. -/
-theorem map_map (g : β → γ) (f : α → β) {c : Proc α} (h : Wf c) :
+/-- Map fusion: two `Map`s are one, in every run, for every source. -/
+theorem map_map (g : β → γ) (f : α → β) (c : Proc α) :
     map g (map f c) = map (g ∘ f) c := by
-  induction h with
+  induction c with
   | done => rfl
   | diverge => rfl
-  | read _ ih => simp only [map_read, ih]
-  | @emit v k hf _ ih =>
-    simp only [map_emit, hf]
+  | panic => rfl
+  | read _ _ ih => simp only [map_read, ih]
+  | emit v k ih =>
+    simp only [map_emit]
     congr 1
     funext b
-    cases b <;> simp [ih]
+    cases b
+    · simp [afterBreak_afterBreak]
+    · simp [ih true]
 
-/-- Filter fusion: two `Filter`s are one that asks both. -/
-theorem filter_filter (p q : α → Bool) {c : Proc α} (h : Wf c) :
+/-- Filter fusion: two `Filter`s are one that asks both. `q` is asked
+first, and `p` only of what `q` keeps. -/
+theorem filter_filter (p q : α → Bool) (c : Proc α) :
     filter p (filter q c) = filter (fun v => q v && p v) c := by
-  induction h with
+  induction c with
   | done => rfl
   | diverge => rfl
-  | read _ ih => simp only [filter_read, ih]
-  | @emit v k hf _ ih =>
+  | panic => rfl
+  | read _ _ ih => simp only [filter_read, ih]
+  | emit v k ih =>
     by_cases hq : q v = true <;> by_cases hp : p v = true <;>
-      simp [filter_emit, hq, hp, hf, ih] <;>
-      (congr 1; funext b; cases b <;> simp [ih])
+      simp [filter_emit, hq, hp, ih] <;>
+      (congr 1; funext b; cases b <;> simp [afterBreak_afterBreak, *])
 
 /-- Map and Filter fuse: filtering what `f` makes is mapping what is
 filtered by `p ∘ f`, so a chain that maps and then filters is one pass. -/
-theorem filter_map (p : β → Bool) (f : α → β) {c : Proc α} (h : Wf c) :
+theorem filter_map (p : β → Bool) (f : α → β) (c : Proc α) :
     filter p (map f c) = map f (filter (fun v => p (f v)) c) := by
-  induction h with
+  induction c with
   | done => rfl
   | diverge => rfl
-  | read _ ih => simp only [map_read, filter_read, ih]
-  | @emit v k hf _ ih =>
-    by_cases hp : p (f v) = true <;> simp [map_emit, filter_emit, hp, hf, ih] <;>
-      (congr 1; funext b; cases b <;> simp [ih])
+  | panic => rfl
+  | read _ _ ih => simp only [map_read, filter_read, ih]
+  | emit v k ih =>
+    by_cases hp : p (f v) = true <;> simp [map_emit, filter_emit, hp, ih] <;>
+      (congr 1; funext b; cases b <;> simp [afterBreak_afterBreak, *])
+
+/-- Two `Filter`s commute: the predicates are pure, so the order in which
+they are asked is not seen. -/
+theorem filter_comm (p q : α → Bool) (c : Proc α) :
+    filter p (filter q c) = filter q (filter p c) := by
+  rw [filter_filter, filter_filter]
+  congr 1
+  funext v
+  exact Bool.and_comm _ _
+
+/-- Map and Filter do not commute. `filter_map` is the law that holds: the
+predicate has to be taken back through `f`. -/
+theorem map_filter_not_comm :
+    (filter (fun v => v % 2 == 0) (map (· + 1) (ofList 0 [1, 2, 3]))).out = [2, 4] ∧
+      (map (· + 1) (filter (fun v => v % 2 == 0) (ofList 0 [1, 2, 3]))).out = [3] := by
+  decide
 
 /-- `Reject` is `Filter` of the negation, by what the Go code does. -/
 theorem reject_eq (drop : α → Bool) (c : Proc α) : reject drop c = filter (fun v => !drop v) c := rfl
+
+/-- Two `Reject`s are one that drops what either drops. -/
+theorem reject_reject (p q : α → Bool) (c : Proc α) :
+    reject p (reject q c) = reject (fun v => q v || p v) c := by
+  rw [reject_eq, reject_eq, reject_eq, filter_filter]
+  congr 1
+  funext v
+  cases q v <;> cases p v <;> rfl
 
 /-! ## Counting -/
 
@@ -91,6 +126,52 @@ theorem skip_skip (n m : Nat) (c : Proc α) :
 theorem skip_take (n m : Nat) (c : Proc α) :
     (skip n (takeNat (n + m) c)).out = (takeNat m (skip n c)).out := by
   simp [out_skip, out_takeNat, List.drop_take]
+
+/-! ## Where the split fails
+
+`Take(n)` and `Skip(n)` split a collection for every `n` that is not
+negative. For a negative `n` they do not, and the reason is in the Go code,
+not in the law: `Take(-n)` takes the last `n` values (`take.go:12`), and
+`Skip(-n)` skips none (`skip.go:3`: "a negative n is 0"). So the two yield
+the last `n` values and then all of them. -/
+
+theorem take_skip_split_nonneg (n : Int) (hn : 0 ≤ n) (c : Proc α) :
+    (take n c).out ++ (skip n c).out = c.out := by
+  rw [out_take_nonneg n hn, out_skip]
+  exact List.take_append_drop _ _
+
+theorem out_skip_neg (n : Int) (hn : n < 0) (c : Proc α) : (skip n c).out = c.out := by
+  have : n.toNat = 0 := by omega
+  simp [out_skip, this]
+
+/-- The exact statement: for a source that returns, `Take(n)` then `Skip(n)`
+yield the collection's values if and only if `n` is not negative or the
+collection has none. -/
+theorem take_skip_split_iff (n : Int) (c : Proc α) (hc : c.fin = .returned) :
+    (take n c).out ++ (skip n c).out = c.out ↔ 0 ≤ n ∨ c.out = [] := by
+  constructor
+  · intro h
+    by_cases hn : 0 ≤ n
+    · exact Or.inl hn
+    · right
+      rw [out_take_neg n (by omega) c hc, out_skip_neg n (by omega) c] at h
+      have hl := congrArg List.length h
+      simp only [keepLast, List.length_append, List.length_drop] at hl
+      have : c.out.length = 0 := by omega
+      exact List.length_eq_zero_iff.mp this
+  · rintro (hn | hnil)
+    · exact take_skip_split_nonneg n hn c
+    · by_cases hn : 0 ≤ n
+      · exact take_skip_split_nonneg n hn c
+      · rw [out_take_neg n (by omega) c hc, out_skip_neg n (by omega) c]
+        simp [keepLast, hnil]
+
+/-- The counterexample: `Take(-1)` is the last value, and `Skip(-1)` is all
+of them. -/
+theorem take_skip_split_neg :
+    (take (-1) (ofList 0 [1, 2, 3])).out ++ (skip (-1) (ofList 0 [1, 2, 3])).out = [3, 1, 2, 3] ∧
+      (ofList 0 [1, 2, 3]).out = [1, 2, 3] := by
+  decide
 
 /-- A method that yields what it is given, with a key put in or taken out,
 and the methods of `KeyedCollection`: keys are kept. -/
