@@ -35,6 +35,15 @@ second `other`; `keyfn` is the function `f` of the ones that take one, and
 what it returns, where that is a `Collection[int]` or a
 `KeyedCollection[int, int]`.
 
+A run of `{"world": "groups", ...}` is one of the group methods, `Shuffle`,
+`Eager`, `Ensure`, `MustEnsure` or `RandomN` (`method`), on a `Collection[int]`
+or, with `keyed`, a `KeyedCollection[int, int]`. `key` and `val` are the
+functions of the generator, `sel` what a keyed function reads of the pair,
+`n` the count of `RandomN`, and `strFrom` the position from which an endless
+source of `Ensure` gives strings (a list gives them as JSON strings). Its
+answer has a `result` as well: the values of the source that `Shuffle` and
+`RandomN` choose from, which the Go side checks what it yields against.
+
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
 `"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
@@ -397,6 +406,150 @@ def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
       ((chain (← opsOf pairOp j) (Proc.intersectAssocBy (← keyFnOf j) c o)).trace a) 0)
   | other => throw s!"unknown method {other}"
 
+/-! ## The group methods, `Shuffle`, `Eager`, `Ensure`, `MustEnsure` and `RandomN`
+
+`Shuffle` and `RandomN` are random in Go. The model takes the identity order
+for `Shuffle` and the first `n` positions for `RandomN`, so the reads, the
+number of values yielded and the outcome are the model's, and what the values
+are is the Go side's to check against `result` (a permutation, a sublist). -/
+
+/-- An item of the source of `Ensure`: an integer, or a string that holds
+one, which is not an `int`. -/
+def flagged (j : Json) : Except String (Int × Bool) :=
+  match j with
+  | .str s =>
+    match s.toInt? with
+    | some v => pure (v, true)
+    | none => throw "a string item holds an integer"
+  | other => do pure (← other.getInt?, false)
+
+def flaggedPair (j : Json) : Except String (Int × (Int × Bool)) := do
+  match (← j.getArr?).toList with
+  | [k, v] => pure (← k.getInt?, ← flagged v)
+  | _ => throw "a pair has a key and a value"
+
+/-- `Ensure[int]` of an `any`: a string is not an `int`. -/
+def asInt (p : Int × Bool) : Option Int := if p.2 then none else some p.1
+
+def closeIf (closing : Bool) (p : Proc α) : Proc α := if closing then Proc.closeWith 0 p else p
+
+def showGroup (fmt : α → String) (sep : String) (g : Int × List α) : String :=
+  s!"{g.1}={showList fmt sep g.2}"
+
+def showCount (g : Int × Nat) : String := s!"{g.1}={g.2}"
+
+def showResult (fmt : α → String) (l : List α) : String := " ".intercalate (l.map fmt)
+
+/-- The answer of a run that ends in a `result`, after a call that read
+`pre`. -/
+def answerResult (fmt : α → String) (pre : List (Event α)) (r : List (Event α) × Outcome)
+    (built : Nat) (result : String) : Json :=
+  Json.mkObj [
+    ("events", Json.arr ((pre ++ r.1).map (fun e => Json.str (showEvent fmt e))).toArray),
+    ("outcome", Json.str (outcomeName r.2)),
+    ("built", Json.num built),
+    ("result", Json.str result)]
+
+/-- A method that reads when it is called: its reads, and then the run of the
+collection it returned. A call that returns an error ends there. -/
+def callAnswer (fmt : α → String) (call : Call α) (a : Nat → Bool) (result : String) : Json :=
+  match call.final with
+  | .returned c => answerResult fmt call.events (c.trace a) call.reads result
+  | .diverged => answerResult fmt call.events ([], .diverged) call.reads result
+  | .panicked => answerResult fmt call.events ([], .panicked) call.reads result
+  | .err =>
+    Json.mkObj [
+      ("events", Json.arr (call.events.map (fun e => Json.str (showEvent fmt e))).toArray),
+      ("outcome", Json.str "callerror"),
+      ("built", Json.num call.reads),
+      ("result", Json.str result)]
+
+def runGroups (j : Json) (a : Nat → Bool) : Except String Json := do
+  let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+  let closing := (j.getObjValAs? Bool "closing").toOption.getD false
+  let strFrom := (j.getObjValAs? Int "strFrom").toOption.getD (-1)
+  let s ← j.getObjVal? "source"
+  let intSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s (fun _ v => v) (·.getInt?)))
+  let pairSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson))
+  let strSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s
+      (fun i v => (v, decide (0 ≤ strFrom ∧ strFrom ≤ (i : Int)))) flagged))
+  let strPairSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s
+      (fun i v => ((i : Int) % 3, (v, decide (0 ≤ strFrom ∧ strFrom ≤ (i : Int))))) flaggedPair))
+  let keyFn := fun (_ : Unit) => do pure (← fnOf (← j.getObjVal? "key")).eval
+  let valFn := fun (_ : Unit) => do pure (← fnOf (← j.getObjVal? "val")).eval
+  match (← j.getObjValAs? String "method") with
+  | "groupBy" =>
+    let f ← keyFn ()
+    if keyed then
+      let sl ← selOf j
+      let c := Proc.groupByKeyed (fun k v => f (sl (k, v))) (← pairSrc ())
+      pure (answerResult (showGroup showPair ";") [] (c.trace a) 0 "")
+    else
+      let c := Proc.groupBy f (← intSrc ())
+      pure (answerResult (showGroup toString ",") [] (c.trace a) 0 "")
+  | "mapToGroups" =>
+    let f ← keyFn ()
+    let g ← valFn ()
+    if keyed then
+      let sl ← selOf j
+      let c := Proc.mapToGroupsKeyed (fun k v => (f (sl (k, v)), g (sl (k, v)))) (← pairSrc ())
+      pure (answerResult (showGroup toString ",") [] (c.trace a) 0 "")
+    else
+      let c := Proc.mapToGroups (fun v => (f v, g v)) (← intSrc ())
+      pure (answerResult (showGroup toString ",") [] (c.trace a) 0 "")
+  | "countBy" =>
+    let f ← keyFn ()
+    if keyed then
+      let sl ← selOf j
+      let c := Proc.countByKeyed (fun k v => f (sl (k, v))) (← pairSrc ())
+      pure (answerResult showCount [] (c.trace a) 0 "")
+    else
+      let c := Proc.countBy f (← intSrc ())
+      pure (answerResult showCount [] (c.trace a) 0 "")
+  | "modeBy" =>
+    let f ← keyFn ()
+    if keyed then
+      let sl ← selOf j
+      let c := Proc.modeByKeyed (fun k v => f (sl (k, v))) (← pairSrc ())
+      pure (answerResult toString [] (c.trace a) 0 "")
+    else
+      let c := Proc.modeBy f (← intSrc ())
+      pure (answerResult toString [] (c.trace a) 0 "")
+  | "shuffle" =>
+    if keyed then
+      let src ← pairSrc ()
+      pure (answerResult showPair [] ((Proc.shuffle id src).trace a) 0 (showResult showPair src.out))
+    else
+      let src ← intSrc ()
+      pure (answerResult toString [] ((Proc.shuffle id src).trace a) 0 (showResult toString src.out))
+  | "eager" =>
+    if keyed then pure (callAnswer showPair (eager (← pairSrc ())) a "")
+    else pure (callAnswer toString (eager (← intSrc ())) a "")
+  | "ensure" =>
+    if keyed then pure (callAnswer showPair (ensure (valueAs asInt) (← strPairSrc ())) a "")
+    else pure (callAnswer toString (ensure asInt (← strSrc ())) a "")
+  | "mustEnsure" =>
+    if keyed then
+      let c := Proc.mustEnsure (valueAs asInt) (← strPairSrc ())
+      pure (answerResult showPair [] (c.trace a) 0 "")
+    else
+      let c := Proc.mustEnsure asInt (← strSrc ())
+      pure (answerResult toString [] (c.trace a) 0 "")
+  | "randomN" =>
+    let n ← j.getObjValAs? Int "n"
+    let pick := fun (_ : Nat) => List.range n.toNat
+    if keyed then
+      let src ← pairSrc ()
+      pure (callAnswer showPair (randomN n pick src) a (showResult showPair src.out))
+    else
+      let src ← intSrc ()
+      pure (callAnswer toString (randomN n pick src) a (showResult toString src.out))
+  | other => throw s!"unknown method {other}"
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
@@ -425,6 +578,7 @@ def run (j : Json) : Except String Json := do
     let ops ← opsOf pairOp j
     finishKeyed j (chain ops keyed) a (chainCall ops keyed).reads
   | "multi" => runMulti j a
+  | "groups" => runGroups j a
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=
