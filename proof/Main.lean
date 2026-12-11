@@ -16,6 +16,7 @@ A run is `{"fn": "run", ...}`. Its fields:
 | `adapter` | for `adapt`: `keyed`, `keyBy` with `f`, or `mapWithKeys` with `k` and `f` |
 | `ops` | the methods, in order |
 | `end` | for `seq2` and `adapt`: `pairs`, `keys` or `values` |
+| `after` | for `end` of `keys` or `values`: methods of `Collection[int]` applied to what `Keys()` or `Values()` returns |
 | `group` | instead of `end`: a method that cuts the chain into groups, `chunk`, `chunkWhile`, `chunkBy`, `splitIn` or `split`, with its `n`, `keep` or `f`, and `sel` for pairs |
 | `flatten` | after `group`: `FlatMap` of the identity, which undoes the cut |
 | `stop` | the consumer stops at this value, counting from 0, or never when null |
@@ -45,12 +46,31 @@ methods read. The outcome is `returned`, `diverged`, `panicked`, or
 open Lean (Json)
 open Collect
 
-/-- What a predicate of the generator says of an integer. -/
+/-- A function of the generator: it is Go's `x + c`, `x * c`, `-x`, `x % m`,
+or `g(f(x))` of two of them, which is what a law that fuses two methods needs
+for the function of the fused one. -/
+inductive Fn where
+  | id | add (c : Int) | mul (c : Int) | neg | rem (m : Nat)
+  | comp (g f : Fn)
+
+def Fn.eval : Fn → Int → Int
+  | .id, x => x
+  | .add c, x => x + c
+  | .mul c, x => x * c
+  | .neg, x => -x
+  | .rem m, x => Int.tmod x m
+  | .comp g f, x => g.eval (f.eval x)
+
+/-- What a predicate of the generator says of an integer: it may combine two
+(`and`, `or`) or ask another of what a function makes (`after p f` is Go's
+`p(f(x))`). -/
 inductive Pred where
   | tt | ff
   | lt (t : Int) | gt (t : Int)
   | rem (m : Nat) (r : Int)
   | not (p : Pred)
+  | and (p q : Pred) | or (p q : Pred)
+  | after (p : Pred) (f : Fn)
 
 def Pred.eval : Pred → Int → Bool
   | .tt, _ => true
@@ -59,17 +79,9 @@ def Pred.eval : Pred → Int → Bool
   | .gt t, x => decide (x > t)
   | .rem m r, x => Int.tmod x m == r
   | .not p, x => !p.eval x
-
-/-- A function of the generator: it is Go's `x + c`, `x * c`, `-x`, `x % m`. -/
-inductive Fn where
-  | id | add (c : Int) | mul (c : Int) | neg | rem (m : Nat)
-
-def Fn.eval : Fn → Int → Int
-  | .id, x => x
-  | .add c, x => x + c
-  | .mul c, x => x * c
-  | .neg, x => -x
-  | .rem m, x => Int.tmod x m
+  | .and p q, x => p.eval x && q.eval x
+  | .or p q, x => p.eval x || q.eval x
+  | .after p f, x => p.eval (f.eval x)
 
 /-- What `ChunkWhile` asks of a value and the run so far, in the generator:
 Go's `keep(v, chunk)`. -/
@@ -84,6 +96,16 @@ def Keep.eval : Keep → Int → List Int → Bool
   | .sumBelow t, v, buf => decide (buf.foldl (· + ·) 0 + v ≤ t)
   | .sameParity, v, buf => decide (Int.tmod v 2 = Int.tmod (buf.headD 0) 2)
 
+partial def fnOf (j : Json) : Except String Fn := do
+  match (← j.getObjValAs? String "f") with
+  | "id" => pure .id
+  | "add" => pure (.add (← j.getObjValAs? Int "c"))
+  | "mul" => pure (.mul (← j.getObjValAs? Int "c"))
+  | "neg" => pure .neg
+  | "rem" => pure (.rem (← j.getObjValAs? Nat "m"))
+  | "comp" => pure (.comp (← fnOf (← j.getObjVal? "outer")) (← fnOf (← j.getObjVal? "inner")))
+  | other => throw s!"unknown function {other}"
+
 partial def predOf (j : Json) : Except String Pred := do
   match (← j.getObjValAs? String "p") with
   | "true" => pure .tt
@@ -92,16 +114,10 @@ partial def predOf (j : Json) : Except String Pred := do
   | "gt" => pure (.gt (← j.getObjValAs? Int "t"))
   | "rem" => pure (.rem (← j.getObjValAs? Nat "m") (← j.getObjValAs? Int "r"))
   | "not" => pure (.not (← predOf (← j.getObjVal? "q")))
+  | "and" => pure (.and (← predOf (← j.getObjVal? "a")) (← predOf (← j.getObjVal? "b")))
+  | "or" => pure (.or (← predOf (← j.getObjVal? "a")) (← predOf (← j.getObjVal? "b")))
+  | "after" => pure (.after (← predOf (← j.getObjVal? "q")) (← fnOf (← j.getObjVal? "fn")))
   | other => throw s!"unknown predicate {other}"
-
-def fnOf (j : Json) : Except String Fn := do
-  match (← j.getObjValAs? String "f") with
-  | "id" => pure .id
-  | "add" => pure (.add (← j.getObjValAs? Int "c"))
-  | "mul" => pure (.mul (← j.getObjValAs? Int "c"))
-  | "neg" => pure .neg
-  | "rem" => pure (.rem (← j.getObjValAs? Nat "m"))
-  | other => throw s!"unknown function {other}"
 
 def keepOf (j : Json) : Except String Keep := do
   match (← j.getObjValAs? String "keep") with
@@ -247,11 +263,18 @@ def groupEnd (fmt : α → String) (sep : String) (sel : α → Int) (j : Json) 
   | "split" => pure (cut (Proc.splitCall (← g.getObjValAs? Int "n") c))
   | other => throw s!"unknown group {other}"
 
+/-- The methods that follow `Keys()` or `Values()`, when the request has
+`after`. -/
+def afterOps (j : Json) : Except String (List (Op Int)) :=
+  match j.getObjVal? "after" with
+  | .ok v => do (← v.getArr?).toList.mapM intOp
+  | .error _ => pure []
+
 def endOf (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) : Except String Json := do
   match (← j.getObjValAs? String "end") with
   | "pairs" => pure (answer showPair (c.trace a) built)
-  | "keys" => pure (answer toString ((Proc.keys c).trace a) built)
-  | "values" => pure (answer toString ((Proc.values c).trace a) built)
+  | "keys" => pure (answer toString ((chain (← afterOps j) (Proc.keys c)).trace a) built)
+  | "values" => pure (answer toString ((chain (← afterOps j) (Proc.values c)).trace a) built)
   | other => throw s!"unknown end {other}"
 
 /-- The end of a chain of pairs: a method that cuts it into groups, or its
