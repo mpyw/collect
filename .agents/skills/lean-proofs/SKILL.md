@@ -80,3 +80,15 @@ Lean proves facts about the model. Whether the model is the code is settled by t
 ## Hold a law to Go as two runs
 
 A law is two chains that say one thing, or a chain and a statement about what it yields, so `TestGoAgreesWithLeanLaws` runs both sides of every instance on Go and on the model, and then checks the law itself on the Go runs. Two sides that are equal as processes are compared in full: the same reads and yields, the same end, the same reads when the methods were called, at every place a consumer stops. A law with a condition is generated on both sides of it, and the check names the side. `Take(n)` and `Skip(n)` for a negative `n` is a shape the test has to see, with a floor, as a counterexample theorem is a statement that has to be proved. A fused function or predicate (`comp`, `and`, `or`, `after`) is made by the generator, and `Main.lean` reads it, so a law does not need a method of its own.
+
+## Take randomness as a parameter
+
+A method that draws at random (`Shuffle`, `RandomN`) is modelled with the draw as an argument: `shuffle π c` takes the order `π`, and `randomN n pick c` takes the positions `pick`. Each theorem holds for every parameter that is a shuffle (`IsShuffle`) or a valid pick (`ValidPick`), so it does not depend on one draw. That Go's `rand` is a shuffle or a valid pick is a `Hypothesis` row, and that every order is possible is an `Open` row: a model with one function cannot say two reads differ.
+
+The test cannot compare values it does not control. It compares the reads, the outcome and the shape of the yields with the model, and checks the values against what the model allows (a permutation of the source, a sublist of it, as many as `n`). Run each case a few times, so that a random method that yields the same on each run is not taken for a shuffle. Do not prove a weaker claim under the stronger one's name.
+
+## A source that closes tells a stop from the end of a loop
+
+`closeWith t c` is a source that reads once more after `yield` returns false, as a loop with a deferred read does. A method that reads every value first answers every `yield` of the source with true, so it never stops the source: `readAllThen g (closeWith t c) = readAllThen g c` (`readAllThen_closeWith`). `Ensure` breaks out of its loop at the first value that is not a `U`, so it reads once more there and not when every value is a `U` (`ensure_closeWith_reads`). `MustEnsure` panics from inside the loop, which Go does not close, so the source is not read once more after a panic and is after a consumer's stop (`mustEnsure_closing`). Prove each of the three, and put a closing source in the generator.
+
+A `Call` that is cut by a consumer's break needs `Call.afterBreak`, as a `Proc` needs `Proc.afterBreak`: the read that follows the break is part of the call's reads.
