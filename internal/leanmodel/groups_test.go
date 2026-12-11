@@ -226,13 +226,22 @@ func leanGroupsPair(k, v int) string { return strconv.Itoa(k) + "," + strconv.It
 
 func leanGroupsCount(k, n int) string { return strconv.Itoa(k) + "=" + strconv.Itoa(n) }
 
-// leanGroupsOf writes a group of a collection: 3=[1,2].
+// leanGroupsOf writes a group of a collection: 3=[1,2]. A group is a
+// collection of its own, which stops when its consumer does, so it is read
+// once to its first value before it is read whole.
 func leanGroupsOf(k int, g collect.Collection[int]) string {
+	for range g.Seq() {
+		break
+	}
 	return strconv.Itoa(k) + "=" + leanFormatGroup(g)
 }
 
-// leanGroupsOfPairs writes a group of a keyed collection: 3=[0,1;2,3].
+// leanGroupsOfPairs writes a group of a keyed collection: 3=[0,1;2,3], after
+// it is read to its first pair, as leanGroupsOf does.
 func leanGroupsOfPairs(k int, g collect.KeyedCollection[int, int]) string {
+	for range g.Seq() {
+		break
+	}
 	return strconv.Itoa(k) + "=" + leanFormatGroup2(g)
 }
 
@@ -462,21 +471,18 @@ func leanGroupsSource(r *rand.Rand, keyed bool, shape int) (leanSource, []string
 		src, tags = leanGenList(r, world, 16)
 	case 5:
 		src, tags = leanGenList(r, world, 3+r.IntN(5))
-		src.Limit = 1 + r.IntN(src.length()-1)
-		tags = append(tags, "groups:cut")
 	case 6:
 		src, tags = leanGenEndless(r)
 	case 7:
-		src, tags = leanGenList(r, world, 5+r.IntN(4))
+		src, tags = leanGenList(r, world, 8+r.IntN(3))
 		for i := range src.ints {
 			src.ints[i] = i - 2
 		}
 		for i := range src.pairs {
 			src.pairs[i][1] = i - 2
 		}
-		tags = append(tags, "groups:distinct values")
 	default:
-		src, tags = leanGenList(r, world, 3+r.IntN(4))
+		src, tags = leanGenList(r, world, 4+r.IntN(3))
 		same := r.IntN(5) - 2
 		for i := range src.ints {
 			src.ints[i] = same
@@ -484,8 +490,8 @@ func leanGroupsSource(r *rand.Rand, keyed bool, shape int) (leanSource, []string
 		for i := range src.pairs {
 			src.pairs[i][1] = same
 		}
-		tags = append(tags, "groups:equal values")
 	}
+	tags = append(tags, leanGroupsSourceTags(src)...)
 	switch {
 	case src.Kind == "endless":
 	case keyed:
@@ -500,6 +506,34 @@ func leanGroupsSource(r *rand.Rand, keyed bool, shape int) (leanSource, []string
 		}
 	}
 	return src, tags
+}
+
+// leanGroupsSourceTags are the shapes of a list source that the floors count,
+// read from its values: cut before its end, or with eight values that are all
+// different, or four that are all the same.
+func leanGroupsSourceTags(src leanSource) []string {
+	if src.Kind != "list" {
+		return nil
+	}
+	var tags []string
+	if src.Limit < src.length() {
+		tags = append(tags, "groups:cut")
+	}
+	values := src.ints
+	for _, p := range src.pairs {
+		values = append(values, p[1])
+	}
+	distinct := map[int]bool{}
+	for _, v := range values {
+		distinct[v] = true
+	}
+	switch {
+	case len(values) >= 8 && len(distinct) == len(values):
+		tags = append(tags, "groups:distinct values")
+	case len(values) >= 4 && len(distinct) == 1:
+		tags = append(tags, "groups:equal values")
+	}
+	return tags
 }
 
 // leanGroupsStrings turns some values of a list source into strings, or
@@ -672,7 +706,7 @@ func leanGroupsFloors() map[string]int {
 		"strs:endless clean": 20, "strs:endless string": 20, "strs:endless string first": 10,
 		"strs:endless string past the limit": 10,
 		"randomN:zero":                       50, "randomN:negative": 30, "randomN:min int": 30, "randomN:max int": 30,
-		"randomN:within": 100, "randomN:all": 50, "randomN:past the end": 50,
+		"randomN:within": 100, "randomN:all": 50, "randomN:past the end": 150,
 	}
 	for _, method := range leanGroupsMethods {
 		for _, form := range []string{"collection", "keyed"} {
