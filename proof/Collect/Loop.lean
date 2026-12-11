@@ -53,6 +53,17 @@ def afterBreak : Proc α → Proc β
 
 end Proc
 
+/-- What a source does after its loop stopped, a second time, is the same:
+the first `afterBreak` left no `yield` to turn into a panic. -/
+theorem afterBreak_afterBreak (p : Proc α) :
+    ((p.afterBreak : Proc β).afterBreak : Proc γ) = p.afterBreak := by
+  induction p with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read t k ih => simp only [Proc.afterBreak, ih]
+  | emit v k ih => rfl
+
 /-- Run a body: `cont` resumes the source with `go`, and `brk` with `stop`. -/
 def Ctl.run : Ctl β σ → (σ → Proc β) → Proc β → Proc β
   | .cont s, go, _ => go s

@@ -30,6 +30,9 @@ When a theorem as first stated is false, find the counterexample, prove the stro
 | `Take(n)` reads at most `n` values | Behind a `Filter` it reads on until it has `n` values | `take_reads_le` needs `Source`, and `take_reads_past_filter` is the run |
 | `Skip(n)` of `Take(n + m)` is `Take(m)` of `Skip(n)` | They yield the same, but at `m = 0` the first reads `n` values and the second reads none | `skip_take`, and `skip_take_reads` |
 | `Take(-n)` yields the last `n` values | Not of a source that never returns: it reads for ever and yields nothing | `out_take_neg` needs `fin = returned` |
+| `Take(n)` then `Skip(n)` yield the collection's values | Not for a negative `n`: `Take(-n)` is the last `n` values and `Skip(-n)` skips none | `take_skip_split_iff` is the exact statement, `take_skip_split_neg` the run |
+| `Chunk(n)` then flatten is the identity | Not at `n = 0`, which panics, and not for a cut source at an `n` that does not divide its count | `chunk_flatten_iff` is the exact statement, `chunk_flatten_zero` and `chunk_flatten_cut_witness` the runs |
+| `Map` and `Filter` commute | `Filter` of a predicate before a `Map` keeps other values than after it | `filter_map` takes the predicate back through `f`, and `map_filter_not_comm` is the run |
 
 ## Say when a method that buffers reads
 
@@ -73,3 +76,7 @@ Seed a bug in `scripts/controls.sh` for each kind of difference the test must se
 ## What Lean can't reach
 
 Lean proves facts about the model. Whether the model is the code is settled by the differential test, for the chains it generates. Whether Go calls `yield` only as the language allows is Go's rule, which the model states as `Wf` and the runtime enforces by panicking. Whether collect does what Laravel does is the oracle's. When someone asks whether the proofs are enough, answer for each link, and say which one covers each claim. `proof/INVARIANTS.md` is that answer.
+
+## Hold a law to Go as two runs
+
+A law is two chains that say one thing, or a chain and a statement about what it yields, so `TestGoAgreesWithLeanLaws` runs both sides of every instance on Go and on the model, and then checks the law itself on the Go runs. Two sides that are equal as processes are compared in full: the same reads and yields, the same end, the same reads when the methods were called, at every place a consumer stops. A law with a condition is generated on both sides of it, and the check names the side. `Take(n)` and `Skip(n)` for a negative `n` is a shape the test has to see, with a floor, as a counterexample theorem is a statement that has to be proved. A fused function or predicate (`comp`, `and`, `or`, `after`) is made by the generator, and `Main.lean` reads it, so a law does not need a method of its own.

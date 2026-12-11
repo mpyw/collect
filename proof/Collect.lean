@@ -23,3 +23,5 @@ import Collect.MustCombine
 import Collect.MultiChain
 import Collect.Sets
 import Collect.SetLaws
+import Collect.LawsKeyed
+import Collect.LawsSplit

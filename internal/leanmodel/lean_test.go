@@ -83,10 +83,13 @@ func leanAsk[R any](t *testing.T, requests []R) []leanAnswer {
 // leanPred is a predicate of the generator. Lean's Pred and this are the
 // same list, so a predicate reads the same on both sides.
 type leanPred struct {
-	kind string // true, false, lt, gt, rem or not
+	kind string // true, false, lt, gt, rem, not, and, or or after
 	t    int    // lt, gt
 	m, r int    // rem
 	not  *leanPred
+	// and, or: both sides. after: left asked of what via makes.
+	left, right *leanPred
+	via         *leanFn
 }
 
 func (p leanPred) spec() map[string]any {
@@ -97,6 +100,10 @@ func (p leanPred) spec() map[string]any {
 		return map[string]any{"p": "rem", "m": p.m, "r": p.r}
 	case "not":
 		return map[string]any{"p": "not", "q": p.not.spec()}
+	case "and", "or":
+		return map[string]any{"p": p.kind, "a": p.left.spec(), "b": p.right.spec()}
+	case "after":
+		return map[string]any{"p": "after", "q": p.left.spec(), "fn": p.via.spec()}
 	}
 	return map[string]any{"p": p.kind}
 }
@@ -113,15 +120,26 @@ func (p leanPred) fn() func(int) bool {
 		return func(x int) bool { return x > p.t }
 	case "rem":
 		return func(x int) bool { return x%p.m == p.r }
+	case "and":
+		left, right := p.left.fn(), p.right.fn()
+		return func(x int) bool { return left(x) && right(x) }
+	case "or":
+		left, right := p.left.fn(), p.right.fn()
+		return func(x int) bool { return left(x) || right(x) }
+	case "after":
+		inner, via := p.left.fn(), p.via.fn()
+		return func(x int) bool { return inner(via(x)) }
 	}
 	inner := p.not.fn()
 	return func(x int) bool { return !inner(x) }
 }
 
-// leanFn is a function of the generator: x, x + c, x * c, -x or x % m.
+// leanFn is a function of the generator: x, x + c, x * c, -x, x % m, or comp,
+// which is outer(inner(x)).
 type leanFn struct {
-	kind string // id, add, mul, neg or rem
-	c    int    // add, mul, and m of rem
+	kind         string // id, add, mul, neg, rem or comp
+	c            int    // add, mul, and m of rem
+	outer, inner *leanFn
 }
 
 func (f leanFn) spec() map[string]any {
@@ -130,6 +148,8 @@ func (f leanFn) spec() map[string]any {
 		return map[string]any{"f": f.kind, "c": f.c}
 	case "rem":
 		return map[string]any{"f": f.kind, "m": f.c}
+	case "comp":
+		return map[string]any{"f": f.kind, "outer": f.outer.spec(), "inner": f.inner.spec()}
 	}
 	return map[string]any{"f": f.kind}
 }
@@ -144,6 +164,9 @@ func (f leanFn) fn() func(int) int {
 		return func(x int) int { return -x }
 	case "rem":
 		return func(x int) int { return x % f.c }
+	case "comp":
+		outer, inner := f.outer.fn(), f.inner.fn()
+		return func(x int) int { return outer(inner(x)) }
 	}
 	return func(x int) int { return x }
 }
@@ -282,7 +305,8 @@ type leanRequest struct {
 	Source  leanSource   `json:"source"`
 	Adapter *leanAdapter `json:"adapter,omitempty"`
 	Ops     []leanOp     `json:"ops"`
-	End     string       `json:"end,omitempty"` // pairs, keys or values
+	End     string       `json:"end,omitempty"`   // pairs, keys or values
+	After   []leanOp     `json:"after,omitempty"` // methods of Collection[int] after End of keys or values
 	Group   *leanGroup   `json:"group,omitempty"`
 	Flatten bool         `json:"flatten,omitempty"` // FlatMap of the identity after Group
 	Stop    *int         `json:"stop"`              // the consumer stops at this value, or never
@@ -786,6 +810,14 @@ func leanApplySeq(c collect.Collection[int], op leanOp) collect.Collection[int] 
 	return c.SkipUntil(op.pred.fn())
 }
 
+// leanApplyAfter applies the methods that follow Keys() or Values().
+func leanApplyAfter(c collect.Collection[int], ops []leanOp) collect.Collection[int] {
+	for _, op := range ops {
+		c = leanApplySeq(c, op)
+	}
+	return c
+}
+
 func leanApplySeq2(c collect.KeyedCollection[int, int], op leanOp) collect.KeyedCollection[int, int] {
 	sel := leanSel(op.sel)
 	match := func(k, v int) bool { return false }
@@ -1008,9 +1040,9 @@ func leanGo(req leanRequest) leanRun {
 	}
 	switch req.End {
 	case "keys":
-		leanConsume(run, kc.Keys().Seq(), strconv.Itoa, req.Stop)
+		leanConsume(run, leanApplyAfter(kc.Keys(), req.After).Seq(), strconv.Itoa, req.Stop)
 	case "values":
-		leanConsume(run, kc.Values().Seq(), strconv.Itoa, req.Stop)
+		leanConsume(run, leanApplyAfter(kc.Values(), req.After).Seq(), strconv.Itoa, req.Stop)
 	default:
 		leanConsume2(run, kc.Seq(), req.Stop)
 	}

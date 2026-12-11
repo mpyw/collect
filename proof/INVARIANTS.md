@@ -6,14 +6,14 @@ It covers the buffering methods too, which read ahead or hold values: `Chunk`, `
 `SortFunc` and the `SortKeys` methods are proved, and the differential test reaches them through `SortBy`, which calls `SortFunc`, but not on their own.
 It covers the methods of several sources too: `Concat`, `Zip2` to `Zip5`, `CrossJoin`, `Union`, `Replace`, `Combine` and `MustCombine`, on `Collection` and `KeyedCollection`. A read there says which source it is (`r<t>` in the model's output), so the order in which the sources are read is a claim.
 `Union` and `Replace` take integer keys, so a float NaN key, which Go's map never finds, is out of the model, as for `UniqueBy`.
-The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family, twelve forms, which read `other` whole before the collection) are covered too. The methods that remain come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
+The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family, twelve forms, which read `other` whole before the collection) are covered too. The laws that tie them together (fusion, the split of `Take` and `Skip`, `Chunk` then flatten, and the keys that keyed methods keep) are covered too, each with the counterexample to its plain form. The methods that remain come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
 
 ## Status key
 
 | Status | Meaning |
 | --- | --- |
 | Lean | A theorem in `proof/Collect` states it, over a model that is a port of the Go loops. |
-| Lean + diff | A theorem states it, and `TestGoAgreesWithLean` (build tag `leanmodel`) compares the model with the Go methods on generated chains, run by `proof/Main.lean`. |
+| Lean + diff | A theorem states it, and `TestGoAgreesWithLean` (build tag `leanmodel`) compares the model with the Go methods on generated chains, run by `proof/Main.lean`. For a law, `TestGoAgreesWithLeanLaws` runs both sides of it, and checks what the law says of the Go runs. |
 | Hypothesis | Stated, not proved. Go's own rules for a range-over-func are the reason. |
 | Open | Nothing checks it yet. The row says what would. |
 
@@ -100,17 +100,24 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 
 | id | claim | status | theorems |
 | --- | --- | --- | --- |
-| L1 | Map fusion: two `Map`s are one, in every run | Lean | `Collect.map_map` |
-| L2 | Filter fusion: two `Filter`s are one | Lean | `Collect.filter_filter` |
-| L3 | A `Filter` after a `Map` is a `Map` after a `Filter` of the composed predicate | Lean | `Collect.filter_map` |
-| L4 | `Take(n)` and `Skip(n)` split a collection | Lean | `Collect.take_skip_split`, `Collect.take_take`, `Collect.skip_skip`, `Collect.skip_take` |
+| L1 | Map fusion: two `Map`s are one, for every source and in every run, with no condition on the source | Lean + diff | `Collect.map_map`, `Collect.afterBreak_afterBreak` |
+| L2 | Filter fusion: two `Filter`s are one that keeps what both keep, for every source. Two `Filter`s commute | Lean + diff | `Collect.filter_filter`, `Collect.filter_comm` |
+| L3 | A `Filter` after a `Map` is a `Map` after a `Filter` of the composed predicate, for every source | Lean + diff | `Collect.filter_map` |
+| L4 | `Take(n)` and `Skip(n)` split a collection for `n >= 0`: joined by `Concat` they yield its values and end as it does, for every source that stops. `Take` of `Take` is the smaller count, `Skip` of `Skip` the sum | Lean + diff | `Collect.take_skip_split`, `Collect.take_skip_split_nonneg`, `Collect.take_skip_concat`, `Collect.Wf.fin_takeNat`, `Collect.take_take`, `Collect.skip_skip`, `Collect.skip_take` |
 | L5 | `Take` and `Filter` do not commute | Lean | `Collect.filter_take_not_comm` |
-| L6 | `Skip(n)` of `Take(n + m)` and `Take(m)` of `Skip(n)` yield the same, and read differently at `m = 0` | Lean | `Collect.skip_take_reads` |
+| L6 | `Skip(n)` of `Take(n + m)` and `Take(m)` of `Skip(n)` yield the same, and read differently at `m = 0`: the first reads `n` values of the source, the second none | Lean + diff | `Collect.skip_take_reads`, `Collect.skip_take_reads_general` |
 | L7 | The guards are needed: `Take`'s `n == 0` return and its check after the yield, and `SkipWhile`'s latch | Lean | `Collect.take_zero_guard_needed`, `Collect.take_check_first_reads_past_n`, `Collect.skip_while_latch_needed` |
 | L8 | `Chunk(n)` then flatten is the identity for `n > 0`, for a source that returns. For one that does not it yields a prefix: the chunk that was cut is lost | Lean + diff | `Collect.chunk_flatten`, `Collect.chunk_flatten_prefix`, `Collect.flatten_chunksOf`, `Collect.full_chunksOf_prefix`, `Collect.chunk_flatten_drops_partial` |
 | L9 | `Chunk` of a size under 1 panics when it is called, before any read, whatever the source. The check is a decision of the contract: without it a size of 0 acts as 1, and the law holds just the same | Lean + diff | `Collect.chunk_nonpositive_panics`, `Collect.chunk_positive_returns`, `Collect.chunk_unguarded_zero` |
 | L10 | `ChunkWhile`, `ChunkBy`, `Split` and `SplitIn` then flatten are the identity as well, for a source that returns | Lean + diff | `Collect.chunkWhile_flatten`, `Collect.chunkWhile_flatten_prefix`, `Collect.chunkBy_flatten`, `Collect.splitIn_flatten`, `Collect.split_flatten`, `Collect.splitFrom_flatten`, `Collect.flatten_chunksOf_any` |
 | L11 | `Chunk(n)` then flatten reads more than the collection does for a consumer that stops: the first value comes after the first `n` | Lean | `Collect.chunk_flatten_reads_ahead` |
+| L67 | `Reject` fuses as `Filter` does: two `Reject`s are one that drops what either drops. `Map` and `Filter` do not commute: a `Filter` of the plain predicate before a `Map` keeps other values than after it | Lean + diff | `Collect.reject_eq`, `Collect.reject_reject`, `Collect.map_filter_not_comm` |
+| L68 | The split fails for a negative `n`: `Take(-n)` yields the last `n` values and `Skip(-n)` skips none, so the two yield the last `n` and then all of them. For every source that stops, `Take(n)` then `Skip(n)` yield the collection's values if and only if `n >= 0` or the collection yields nothing | Lean + diff | `Collect.out_skip_neg`, `Collect.take_skip_split_iff`, `Collect.take_skip_concat_iff`, `Collect.take_skip_split_neg` |
+| L69 | `Chunk(n)` then flatten, exactly: it yields the collection's values if and only if `n > 0` and the source returns or `n` divides the count of values it yielded before it was cut. A cut source gives the first `len / n * n` of them. `Chunk(0)` has no collection to flatten, which is the counterexample to the plain law | Lean + diff | `Collect.chunk_flatten_out`, `Collect.chunk_flatten_iff`, `Collect.chunk_flatten_zero`, `Collect.chunk_flatten_cut_witness`, `Collect.flatten_full_chunksOf` |
+| L70 | A chain of the methods that yield a pair as they read it (`Filter`, `Reject`, `Take`, `Skip`, `TakeWhile`, `TakeUntil`, `SkipWhile`, `SkipUntil`, `Reverse`, `SortBy`, `SortByDesc`, `UniqueBy`, `Multiply` and `Slice`) yields only pairs of its source. A chain with a `Map` that keeps the key yields only keys of its source, whatever the values. `Concat` yields pairs of its sources, `Union` and `Replace` keys of the collection and of `other` | Lean + diff | `Collect.Op.keepsPair_mem`, `Collect.chain_keepsPair`, `Collect.Op.keepsKey_key`, `Collect.chain_keepsKey`, `Collect.concat_keepsPair`, `Collect.union_keys`, `Collect.replace_keys` |
+| L71 | `Keys()` and `Values()` only look at the pairs: they yield each pair's key or value at the place the pair came, and end as the collection does. `Keyed` then `Values` is the collection, `KeyBy` then `Keys` is `Map` of the key function, and `KeyBy` then `Values` is the collection, as processes | Lean + diff | `Collect.keys_events`, `Collect.values_events`, `Collect.keys_fin`, `Collect.values_fin`, `Collect.values_keyed_eq`, `Collect.keys_keyBy`, `Collect.values_keyBy_eq` |
+| L72 | The keyed methods fuse as the plain ones do: `MapKV` of `MapKV` and `FilterKV` of `FilterKV` are one, and a `FilterKV` after a `MapKV` is a `MapKV` after a `FilterKV` of the composed predicate. A method that looks at positions only is natural in `Keys()` and `Values()`: the keys of `Take(n)` are `Take(n)` of the keys, and so for `Skip` and `Reverse` | Lean + diff | `Collect.keys_mapKV`, `Collect.mapKV_mapKV`, `Collect.filterKV_filterKV`, `Collect.filterKV_mapKV`, `Collect.out_map_take`, `Collect.out_map_skip`, `Collect.out_map_reverse`, `Collect.keys_take`, `Collect.values_take`, `Collect.keys_skip`, `Collect.values_skip`, `Collect.keys_reverse` |
+| L73 | Where keys are not kept: `Values()` then `Keyed` numbers the values again, `Union` yields a key that the collection did not have, and `Multiply` repeats a key with its value | Lean | `Collect.keyed_values_not_id`, `Collect.union_new_key`, `Collect.multiply_repeats_key` |
 | L12 | `Reverse` is an involution on a source that returns. It is not on one that does not: the reverse of the reverse yields nothing | Lean + diff | `Collect.reverse_reverse`, `Collect.reverse_involution_needs_finite` |
 | L13 | `SortByDesc` is not `Reverse` of `SortBy`: equal keys keep their order in each, so a tie comes out the other way round | Lean | `Collect.sortByDesc_not_reverse_sortBy` |
 | L14 | `UniqueBy` is idempotent, and is not the dropping of a value equal to the one before | Lean + diff | `Collect.uniqueBy_idem`, `Collect.unique_not_adjacent`, `Collect.dedupGo_of_nodup`, `Collect.stableSort_idem` |
@@ -131,44 +138,44 @@ Every exported function and method of the package has a row, and `proof/coverage
 
 | method | on | slice | claims |
 | --- | --- | --- | --- |
-| `Map` | C K | one-to-one and filtering | P1 P2 R1 R2 V1 L1 L3 |
+| `Map` | C K | one-to-one and filtering | P1 P2 R1 R2 V1 L1 L3 L67 L70 L72 |
 | `MapWithKeys` | C K | one-to-one and filtering | P1 R1 V3 |
-| `KeyBy` | C K | one-to-one and filtering | P1 R1 V3 |
-| `Keys` | K | one-to-one and filtering | P1 R1 V3 |
-| `Values` | K | one-to-one and filtering | P1 R1 V3 |
-| `Keyed` | C | one-to-one and filtering | P1 R1 V1 V3 |
-| `Filter` | C K | one-to-one and filtering | P1 P2 R1 R3 V1 L2 L3 L5 |
-| `Reject` | C K | one-to-one and filtering | P1 R1 R3 V1 |
-| `Take` | C K | one-to-one and filtering | P1 R1 R4 R5 R6 R8 R9 V1 L4 L5 L6 L7 |
-| `Skip` | C K | one-to-one and filtering | P1 R1 R3 V1 L4 L6 |
-| `TakeWhile` | C K | one-to-one and filtering | P1 R1 R7 V1 |
-| `TakeUntil` | C K | one-to-one and filtering | P1 R1 R7 V1 |
-| `SkipWhile` | C K | one-to-one and filtering | P1 R1 R3 V1 L7 |
-| `SkipUntil` | C K | one-to-one and filtering | P1 R1 R3 V1 |
-| `Chunk` | C K | buffering | P7 R12 V8 L8 L9 L11 |
+| `KeyBy` | C K | one-to-one and filtering | P1 R1 V3 L70 L71 |
+| `Keys` | K | one-to-one and filtering | P1 R1 V3 L70 L71 L72 |
+| `Values` | K | one-to-one and filtering | P1 R1 V3 L70 L71 L72 |
+| `Keyed` | C | one-to-one and filtering | P1 R1 V1 V3 L71 L73 |
+| `Filter` | C K | one-to-one and filtering | P1 P2 R1 R3 V1 L2 L3 L5 L67 L70 L72 |
+| `Reject` | C K | one-to-one and filtering | P1 R1 R3 V1 L67 L70 |
+| `Take` | C K | one-to-one and filtering | P1 R1 R4 R5 R6 R8 R9 V1 L4 L5 L6 L7 L68 L70 L72 |
+| `Skip` | C K | one-to-one and filtering | P1 R1 R3 V1 L4 L6 L68 L70 L72 |
+| `TakeWhile` | C K | one-to-one and filtering | P1 R1 R7 V1 L70 |
+| `TakeUntil` | C K | one-to-one and filtering | P1 R1 R7 V1 L70 |
+| `SkipWhile` | C K | one-to-one and filtering | P1 R1 R3 V1 L7 L70 |
+| `SkipUntil` | C K | one-to-one and filtering | P1 R1 R3 V1 L70 |
+| `Chunk` | C K | buffering | P7 R12 V8 L8 L9 L11 L69 |
 | `ChunkWhile` | C K | buffering | P7 R13 V8 L10 |
 | `ChunkBy` | C K | buffering | P7 R13 V8 L10 |
 | `Split` | C K | buffering | P7 R10 V8 L10 |
 | `SplitIn` | C K | buffering | P7 R10 V8 L10 |
-| `Reverse` | C K | buffering | P7 P8 R1 R10 R11 V4 L12 |
-| `SortBy` | C K | buffering | P7 P8 R1 R10 R11 V5 L14 |
-| `SortByDesc` | C K | buffering | P7 P8 R1 R10 R11 V5 L13 |
+| `Reverse` | C K | buffering | P7 P8 R1 R10 R11 V4 L12 L70 L72 |
+| `SortBy` | C K | buffering | P7 P8 R1 R10 R11 V5 L14 L70 |
+| `SortByDesc` | C K | buffering | P7 P8 R1 R10 R11 V5 L13 L70 |
 | `SortFunc` | C K | buffering | P7 R10 R11 V5 |
 | `SortKeysBy` | K | buffering | P7 R10 R11 V5 |
 | `SortKeysByDesc` | K | buffering | P7 R10 R11 V5 |
 | `SortKeysFunc` | K | buffering | P7 R10 R11 V5 |
-| `UniqueBy` | C K | buffering | P7 P8 R1 R14 V6 L14 |
-| `Multiply` | C K | buffering | P7 P8 R1 R14 V7 |
+| `UniqueBy` | C K | buffering | P7 P8 R1 R14 V6 L14 L70 |
+| `Multiply` | C K | buffering | P7 P8 R1 R14 V7 L70 L73 |
 | `Pad` | C | buffering | P7 P8 R1 R10 V7 |
-| `Slice` | C K | buffering | P7 P8 R1 R10 V7 |
-| `Concat` | C K | several sources | P9 R15 V9 L15 L16 L17 |
+| `Slice` | C K | buffering | P7 P8 R1 R10 V7 L70 |
+| `Concat` | C K | several sources | P9 R15 V9 L15 L16 L17 L68 L70 |
 | `Zip2` | C | several sources | P9 P11 R20 V14 L19 |
 | `Zip3` | C | several sources | P9 P11 R20 V14 L19 |
 | `Zip4` | C | several sources | P9 P11 R20 V14 L19 |
 | `Zip5` | C | several sources | P9 P11 R20 V14 L19 |
 | `CrossJoin` | C | several sources | P9 R16 R17 V10 L17 |
-| `Union` | K | several sources | P9 R16 V11 L18 |
-| `Replace` | K | several sources | P9 R16 V11 L18 |
+| `Union` | K | several sources | P9 R16 V11 L18 L70 L73 |
+| `Replace` | K | several sources | P9 R16 V11 L18 L70 |
 | `Combine` | fn | several sources | P9 R18 V12 |
 | `MustCombine` | fn | several sources | P10 R19 V13 |
 | `DiffAssocBy` | K | sets | P12 P13 R21 V17 L20 L23 L24 |

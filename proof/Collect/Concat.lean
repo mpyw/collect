@@ -66,15 +66,6 @@ theorem tags_cat (c d : Proc α) :
   | read t k ih => simp [tags, fin, ih]; rfl
   | emit v k ih => simp [tags, fin, ih true]; rfl
 
-theorem afterBreak_afterBreak (p : Proc α) :
-    ((p.afterBreak : Proc β).afterBreak : Proc γ) = p.afterBreak := by
-  induction p with
-  | done => rfl
-  | diverge => rfl
-  | panic => rfl
-  | read t k ih => simp only [afterBreak, ih]
-  | emit v k ih => rfl
-
 theorem cat_emit (v : α) (k : Bool → Proc α) (d : Proc α) :
     cat (.emit v k) d = .emit v (fun b => if b then cat (k true) d else (k false).afterBreak) := by
   simp [cat]
