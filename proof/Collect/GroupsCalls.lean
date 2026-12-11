@@ -138,6 +138,10 @@ theorem shuffle_chain_stops (ops : List (Op α)) (π : List α → List α) {c :
 theorem tags_shuffle (π : List α → List α) (c : Proc α) : (shuffle π c).tags = c.tags :=
   tags_readAllThen π c
 
+/-- Calling `Shuffle` reads nothing: its loop is in the sequence it returns. -/
+theorem shuffle_call_reads (π : List α → List α) (c : Proc α) :
+    (Call.ret (shuffle π c)).reads = 0 := rfl
+
 /-- Every value is read before the first is yielded, and a consumer that
 stops at the first value saves nothing. -/
 theorem shuffle_reads_all (π : List α → List α) {c : Proc α} (h : Wf c)

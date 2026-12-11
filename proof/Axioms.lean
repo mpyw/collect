@@ -659,6 +659,7 @@ import Collect
 #print axioms Collect.setOp_then_chain_call_reads
 #print axioms Collect.setOp_wf
 #print axioms Collect.setOpCall_reads
+#print axioms Collect.shuffle_call_reads
 #print axioms Collect.shuffle_chain_stops
 #print axioms Collect.shuffle_closeWith
 #print axioms Collect.shuffle_diverges
