@@ -25,3 +25,11 @@ import Collect.Sets
 import Collect.SetLaws
 import Collect.LawsKeyed
 import Collect.LawsSplit
+import Collect.Groups
+import Collect.GroupsValues
+import Collect.GroupsProofs
+import Collect.GroupsLaws
+import Collect.GroupsCalls
+import Collect.GroupsEnsure
+import Collect.GroupsMust
+import Collect.GroupsPick
