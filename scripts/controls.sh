@@ -5,12 +5,15 @@
 #
 # It needs the Lean model built: cd proof && lake build.
 # CONTROLS_ONLY=<slice> runs the controls of one file of scripts/controls.d.
+# CONTROLS_SHARD=<i>/<n> runs every n-th control, starting at the i-th, so
+# that CI can split the controls over n jobs.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 export COLLECT_LEAN_MODEL="$PWD/proof/.lake/build/bin/collectmodel"
 failed=0
+control_index=0
 
 # control [--lean] <name> <file> <perl substitution> <command that must fail>
 #
@@ -21,6 +24,11 @@ failed=0
 control() {
     # CONTROLS_ONLY=<slice> runs only the controls of scripts/controls.d/<slice>.sh.
     if [ -n "${CONTROLS_ONLY:-}" ] && [ "${controls_slice:-}" != "$CONTROLS_ONLY" ]; then
+        return
+    fi
+    control_index=$((control_index + 1))
+    if [ -n "${CONTROLS_SHARD:-}" ] &&
+        [ $(((control_index - 1) % ${CONTROLS_SHARD#*/} + 1)) -ne "${CONTROLS_SHARD%/*}" ]; then
         return
     fi
     local lean=false
