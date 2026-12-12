@@ -106,6 +106,49 @@ jobs:
           mise exec -- declscope shrink ./...
           mise exec -- declscope ./...
 
-      # Each seeded bug must make the comparison fail.
+  # Each seeded bug must make a check fail. The controls are split over
+  # three jobs, since one job ran them in about 23 minutes.
+  controls:
+    name: controls (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: jdx/mise-action@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # proof/lean-toolchain pins the Lean version, which elan installs on
+      # first use. It is not cached: it restores in 19 s, and installs in 17 s.
+
+      # Lake rebuilds a module only when its source or an import changed, so
+      # an older build under the restore key is still a head start.
+      - name: Cache the Lean build
+        uses: actions/cache@v6
+        with:
+          path: proof/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-${{ hashFiles('proof/*.lean', 'proof/Collect/**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain', 'proof/lake-manifest.json', 'proof/lakefile.toml') }}-
+
+      - name: Build the Lean model
+        working-directory: proof
+        run: lake build
+
       - name: Run the controls
+        env:
+          CONTROLS_SHARD: ${{ matrix.shard }}
         run: ./scripts/controls.sh
