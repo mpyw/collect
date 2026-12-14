@@ -99,10 +99,11 @@ jobs:
 
       # Laravel itself, on the requests that collect and the Lean port of
       # Laravel get. gophper runs PHP from Go, with no network unless asked.
-      # A symlink named php runs it as gophper php.
+      # A symlink named php runs it as gophper php. gophper needs a later Go
+      # than go.mod's, and setup-go sets GOTOOLCHAIN=local.
       - name: Install gophper and fetch Laravel
         run: |
-          go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
+          GOTOOLCHAIN=auto go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
           ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
           ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
 
@@ -170,7 +171,7 @@ jobs:
 
       - name: Install gophper and fetch Laravel
         run: |
-          go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
+          GOTOOLCHAIN=auto go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
           ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
           ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
 
