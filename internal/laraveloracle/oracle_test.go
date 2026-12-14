@@ -128,7 +128,7 @@ var knownDifferences = []knownDifference{
 	},
 	{
 		name: "Multiply yields as it reads, where Laravel's reads every value first",
-		ref:  "https://github.com/mpyw/collect/issues/26",
+		ref:  `README.md, "Differences from Laravel", multiply`,
 		applies: func(r request) bool {
 			return hasOp(r, func(o op) bool { return o.Op == "multiply" })
 		},
@@ -140,7 +140,7 @@ var knownDifferences = []knownDifference{
 	},
 	{
 		name: "SplitIn reads the source once, where Laravel's reads it twice",
-		ref:  "https://github.com/mpyw/collect/issues/27",
+		ref:  `README.md, "Differences from Laravel", splitIn`,
 		applies: func(r request) bool {
 			return r.End != nil && r.End.Group == "splitIn"
 		},

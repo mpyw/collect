@@ -1035,6 +1035,58 @@ A float range computes from + i * step, as PHP's own range and Laravel's eager `
 
 </td>
 </tr>
+<tr>
+<td>
+
+[`multiply`](https://laravel.com/framework/docs/collections#method-multiply)
+
+```php
+$c->multiply(2)->first(); // reads every value
+$c->multiply(0)->all();   // reads every value
+```
+
+</td>
+<td>
+
+[`Multiply`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Multiply)
+
+```go
+c.Multiply(2).First() // reads one value
+c.Multiply(0).All()   // reads nothing
+```
+
+</td>
+<td>
+
+Laravel's lazy `multiply` calls the eager `Collection::multiply`, so it reads every value before the first, and never yields on an endless source. `Multiply` yields each value as it reads it
+
+</td>
+</tr>
+<tr>
+<td>
+
+[`splitIn`](https://laravel.com/framework/docs/collections#method-splitin)
+
+```php
+$c->splitIn(2); // reads the source twice
+```
+
+</td>
+<td>
+
+[`SplitIn`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SplitIn)
+
+```go
+c.SplitIn(2) // reads the source once
+```
+
+</td>
+<td>
+
+Laravel counts the values, then reads the source again to cut the groups, so a source that can be read only once gives wrong groups. `SplitIn` reads the source once and keeps every value until the groups are cut
+
+</td>
+</tr>
 </table>
 
 Some Laravel methods have another name or another way here:
