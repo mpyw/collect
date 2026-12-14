@@ -65,6 +65,10 @@ of `TapEach` is an event, `c:<v>`, right before the `yield` of `v`: it is not in
 is placed there by `tapEach_calls`. A run that is `Nth` or `Sliding` of a step or size under 1 is
 `callpanicked`.
 
+A request of `{"fn": "laravel", ...}` asks the port of Laravel's LazyCollection,
+`Collect.Laravel`, what Laravel does, for the oracle test in `internal/laraveloracle`. Its
+fields are `oracle_test.go`'s `request`, and its answer that test's `answer`.
+
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
 `"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
@@ -1081,10 +1085,171 @@ def run (j : Json) : Except String Json := do
   | "wrappers" => runWrappers j a
   | other => throw s!"unknown world {other}"
 
+/-! ## The port of Laravel's LazyCollection, for the oracle -/
+
+namespace LaravelRequest
+
+open Collect.Laravel (KV Res)
+
+/-- What a callback reads of a value and its key, as the oracle's `sel`. -/
+def selOf (j : Json) : Except String (KV → Int) :=
+  match j.getObjValAs? String "sel" with
+  | .ok "key" => pure (·.1)
+  | .ok "sum" => pure (fun p => p.1 + p.2)
+  | .ok "value" | .error _ => pure (·.2)
+  | .ok other => throw s!"unknown sel {other}"
+
+def fnAt (j : Json) : Except String (KV → Int) := do
+  let f ← fnOf (← j.getObjVal? "f")
+  let sel ← selOf j
+  pure (fun p => f.eval (sel p))
+
+def predAt (j : Json) : Except String (KV → Bool) := do
+  let q ← predOf (← j.getObjVal? "pred")
+  let sel ← selOf j
+  pure (fun p => q.eval (sel p))
+
+/-- A method applied to the chain, or none when Laravel throws as it is called. -/
+def opOf (c : Collect.Proc KV) (j : Json) : Except String (Option (Collect.Proc KV)) := do
+  let int (k : String) : Except String Int := j.getObjValAs? Int k
+  match (← j.getObjValAs? String "op") with
+  | "map" => pure (some (Collect.Laravel.map (← fnAt j) c))
+  | "filter" => pure (some (Collect.Laravel.filter (← predAt j) c))
+  | "reject" => pure (some (Collect.Laravel.reject (← predAt j) c))
+  | "take" => pure (some (Collect.Laravel.take (← int "n") c))
+  | "skip" => pure (some (Collect.Laravel.skip (← int "n") c))
+  | "takeWhile" => pure (some (Collect.Laravel.takeWhile (← predAt j) c))
+  | "takeUntil" => pure (some (Collect.Laravel.takeUntil (← predAt j) c))
+  | "skipWhile" => pure (some (Collect.Laravel.skipWhile (← predAt j) c))
+  | "skipUntil" => pure (some (Collect.Laravel.skipUntil (← predAt j) c))
+  | "reverse" => pure (some (Collect.Laravel.reverse c))
+  | "sortBy" => pure (some (Collect.Laravel.sortBy (← fnAt j) c))
+  | "sortByDesc" => pure (some (Collect.Laravel.sortByDesc (← fnAt j) c))
+  | "unique" => pure (some (Collect.Laravel.unique (← fnAt j) c))
+  | "nth" => pure (Collect.Laravel.nth (← int "step") (← int "offset") c)
+  | "multiply" => pure (some (Collect.Laravel.multiply (← int "n") c))
+  | "pad" => pure (some (Collect.Laravel.pad (← int "size") (← int "fill") c))
+  | "slice" => pure (some (Collect.Laravel.slice (← int "offset") (some (← int "length")) c))
+  | "forPage" => pure (some (Collect.Laravel.forPage (← int "page") (← int "perPage") c))
+  | other => throw s!"unknown op {other}"
+
+def sourceAt (j : Json) : Except String (Collect.Proc KV) := do
+  match (← j.getObjValAs? String "kind") with
+  | "list" => pure (Collect.Laravel.listSource (← j.getObjValAs? (List Int) "items"))
+  | "endless" =>
+    pure (Collect.Laravel.endlessSource (← j.getObjValAs? Int "start") (← j.getObjValAs? Int "step")
+      (← j.getObjValAs? Nat "limit"))
+  | other => throw s!"unknown source {other}"
+
+def hex16 (n : Nat) : String :=
+  let d := String.ofList (Nat.toDigits 16 n)
+  String.ofList (List.replicate (16 - d.length) '0') ++ d
+
+def showRes : Res → String
+  | .int v => toString v
+  | .float f => "f:" ++ hex16 f.toBits.toNat
+  | .str s => (Json.str s).compress
+  | .bool b => if b then "true" else "false"
+  | .null => "none"
+  | .notFound => "error:notfound"
+  | .multiple => "error:multiple"
+
+def outcomeOf : Outcome → String
+  | .returned => "returned"
+  | .diverged => "diverged"
+  | .panicked => "error"
+
+def reply (events : List String) (outcome : String) (result : Option String) : Json :=
+  Json.mkObj [
+    ("events", Json.arr (events.map Json.str).toArray),
+    ("outcome", Json.str outcome),
+    ("result", match result with | some r => Json.str r | none => Json.null)]
+
+/-- The run of a sequence against the consumer, with each value written by `fmt`. -/
+def runSeq (fmt : α → String) (p : Collect.Proc α) (a : Nat → Bool) : Json :=
+  let r := p.trace a
+  reply (r.1.map fun
+    | .read _ => "r"
+    | .yield v b => s!"y:{fmt v}:{if b then "t" else "f"}") (outcomeOf r.2) none
+
+/-- The run of a method that returns a value. -/
+def runTerm : Collect.Tm KV Res → List String → Json
+  | .ret r, es => reply es.reverse "returned" (some (showRes r))
+  | .read _ k, es => runTerm k ("r" :: es)
+  | .call _ k, es => runTerm k es
+  | .diverge, es => reply es.reverse "diverged" none
+  | .panic, es => reply es.reverse "error" none
+
+def termOf (c : Collect.Proc KV) (j : Json) : Except String (Collect.Tm KV Res) := do
+  match (← j.getObjValAs? String "term") with
+  | "first" => pure (Collect.Laravel.first c)
+  | "firstWhere" => pure (Collect.Laravel.firstWhere (← predAt j) c)
+  | "last" => pure (Collect.Laravel.last c)
+  | "count" => pure (Collect.Laravel.count c)
+  | "sum" => pure (Collect.Laravel.sum (← fnAt j) c)
+  | "avg" => pure (Collect.Laravel.avg (← fnAt j) c)
+  | "median" => pure (Collect.Laravel.median (Collect.Laravel.map (← fnAt j) c))
+  | "min" => pure (Collect.Laravel.minBy (← fnAt j) c)
+  | "max" => pure (Collect.Laravel.maxBy (← fnAt j) c)
+  | "contains" => pure (Collect.Laravel.contains (← predAt j) c)
+  | "every" => pure (Collect.Laravel.every (← predAt j) c)
+  | "reduce" => pure (Collect.Laravel.reduce (← fnAt j) (← j.getObjValAs? Int "init") c)
+  | "implode" => pure (Collect.Laravel.implode (← j.getObjValAs? String "glue") c)
+  | "join" =>
+    pure (Collect.Laravel.join (← j.getObjValAs? String "glue") (← j.getObjValAs? String "final") c)
+  | "before" => pure (Collect.Laravel.before (← predAt j) c)
+  | "after" => pure (Collect.Laravel.after (← predAt j) c)
+  | "search" => pure (Collect.Laravel.search (← predAt j) c)
+  | "sole" => pure (Collect.Laravel.sole c)
+  | "isEmpty" => pure (Collect.Laravel.isEmpty c)
+  | "isNotEmpty" => pure (Collect.Laravel.isNotEmpty c)
+  | "hasSole" => pure (Collect.Laravel.hasSole c)
+  | "hasMany" => pure (Collect.Laravel.hasMany c)
+  | other => throw s!"unknown term {other}"
+
+def groupOf (c : Collect.Proc KV) (j : Json) : Except String (Option (Collect.Proc (List KV))) := do
+  let int (k : String) : Except String Int := j.getObjValAs? Int k
+  match (← j.getObjValAs? String "group") with
+  | "chunk" => pure (some (Collect.Laravel.chunk (← int "n") c))
+  | "chunkWhile" =>
+    let keep ← keepOf j
+    pure (some (Collect.Laravel.chunkWhile (fun p ch => keep.eval p.2 (ch.map Prod.snd)) c))
+  | "chunkBy" => pure (some (Collect.Laravel.chunkBy (← fnAt j) c))
+  | "sliding" => pure (Collect.Laravel.sliding (← int "size") (← int "step") c)
+  | "split" => pure (Collect.Laravel.split (← int "n") c)
+  | "splitIn" => pure (Collect.Laravel.splitIn (← int "n") c)
+  | other => throw s!"unknown group {other}"
+
+def run (j : Json) : Except String Json := do
+  let a ← consumerOf j
+  let mut c ← sourceAt (← j.getObjVal? "source")
+  for op in ← j.getObjValAs? (Array Json) "ops" do
+    match ← opOf c op with
+    | some c' => c := c'
+    | none => return reply [] "error" none
+  match j.getObjVal? "end" with
+  | .error _ | .ok .null => pure (runSeq (fun (p : KV) => toString p.2) c a)
+  | .ok e =>
+    if let .ok _ := e.getObjVal? "term" then
+      pure (runTerm (← termOf c e) [])
+    else if let .ok _ := e.getObjVal? "group" then
+      let showGroup (g : List KV) : String := "[" ++ ",".intercalate (g.map (toString ·.2)) ++ "]"
+      match ← groupOf c e with
+      | some g => pure (runSeq showGroup g a)
+      | none => pure (reply [] "error" none)
+    else match (← e.getObjValAs? String "end") with
+      | "pairs" => pure (runSeq showPair c a)
+      | "keys" => pure (runSeq (fun (p : KV) => toString p.2) (Collect.Laravel.keys c) a)
+      | "values" => pure (runSeq (fun (p : KV) => toString p.2) (Collect.Laravel.values c) a)
+      | other => throw s!"unknown end {other}"
+
+end LaravelRequest
+
 def handle (line : String) : Json :=
   match Json.parse line >>= fun j => do
     match (← j.getObjValAs? String "fn") with
     | "run" => run j
+    | "laravel" => LaravelRequest.run j
     | other => throw s!"unknown function {other}" with
   | .ok r => r
   | .error e => Json.mkObj [("error", Json.str e)]
