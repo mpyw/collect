@@ -18,7 +18,7 @@ func TestDuplicatesByEachTime(t *testing.T) {
 }
 
 func TestDuplicatesByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().DuplicatesBy(func(v int) int { return v % 2 }).Seq())
+	assertStopsEarly(t, endlessSource().DuplicatesBy(func(v int) int { return v % 2 }).Seq())
 }
 
 // Laravel's example of duplicates: each repeat, with its own key.
@@ -30,5 +30,5 @@ func ExampleKeyedCollection_DuplicatesBy() {
 }
 
 func TestKeyedDuplicatesByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().DuplicatesBy(func(_, v int) int { return v % 2 }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().DuplicatesBy(func(_, v int) int { return v % 2 }).Seq())
 }

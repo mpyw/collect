@@ -25,7 +25,7 @@ func TestHasSole(t *testing.T) {
 	if collect.Of[int]().HasSole() || collect.Of[int]().Keyed().HasSole() || collect.Of(1, 2).Keyed().HasSole() {
 		t.Error("HasSole of none or two is true")
 	}
-	seq, n := counted()
+	seq, n := countedSource()
 	collect.FromSeq(seq).HasSole()
 	if *n != 2 {
 		t.Errorf("HasSole read %d values, want 2", *n)

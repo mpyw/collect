@@ -10,20 +10,20 @@ import (
 // Laravel's example of whereBetween.
 func ExampleCollection_WhereBetweenBy() {
 	products := collect.Of(
-		priced{"Desk", 200},
-		priced{"Chair", 80},
-		priced{"Bookcase", 150},
-		priced{"Pencil", 30},
-		priced{"Door", 100},
+		productRow{"Desk", 200},
+		productRow{"Chair", 80},
+		productRow{"Bookcase", 150},
+		productRow{"Pencil", 30},
+		productRow{"Door", 100},
 	)
-	price := func(p priced) int { return p.Price }
+	price := func(p productRow) int { return p.Price }
 
 	fmt.Println(products.WhereBetweenBy(price, 100, 200).All())
 	// Output: [{Desk 200} {Bookcase 150} {Door 100}]
 }
 
 func TestWhereBetweenByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().WhereBetweenBy(collect.Identity, 1, 100).Seq())
+	assertStopsEarly(t, endlessSource().WhereBetweenBy(collect.Identity, 1, 100).Seq())
 }
 
 func ExampleKeyedCollection_WhereBetweenBy() {
@@ -34,5 +34,5 @@ func ExampleKeyedCollection_WhereBetweenBy() {
 }
 
 func TestKeyedWhereBetweenByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().WhereBetweenBy(func(k, _ int) int { return k }, 0, 100).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().WhereBetweenBy(func(k, _ int) int { return k }, 0, 100).Seq())
 }

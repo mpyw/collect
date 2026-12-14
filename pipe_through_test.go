@@ -30,6 +30,6 @@ func TestPipeThroughNothing(t *testing.T) {
 
 func TestPipeThroughStopsEarly(t *testing.T) {
 	id := func(c collect.Collection[int]) collect.Collection[int] { return c }
-	assertStopsEarly(t, endless().PipeThrough(id).Seq())
-	assertStopsEarly2(t, endless().Keyed().PipeThrough(func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
+	assertStopsEarly(t, endlessSource().PipeThrough(id).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().PipeThrough(func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
 }

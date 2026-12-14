@@ -10,6 +10,10 @@ import (
 
 // Laravel's example of groupBy.
 func ExampleCollection_GroupBy() {
+	type account struct {
+		ID      string
+		Product string
+	}
 	groups := collect.Of(
 		account{"account-x10", "Chair"},
 		account{"account-x10", "Bookcase"},
@@ -35,11 +39,6 @@ func ExampleKeyedCollection_GroupBy() {
 	// Output:
 	// even [0 2] [10 12]
 	// odd [1 3] [11 13]
-}
-
-type account struct {
-	ID      string
-	Product string
 }
 
 func TestGroupByStopsEarly(t *testing.T) {

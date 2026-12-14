@@ -25,6 +25,6 @@ func ExampleKeyedCollection_Reject() {
 }
 
 func TestRejectStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Reject(func(int) bool { return false }).Seq())
-	assertStopsEarly2(t, endless().Keyed().Reject(func(int, int) bool { return false }).Seq())
+	assertStopsEarly(t, endlessSource().Reject(func(int) bool { return false }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Reject(func(int, int) bool { return false }).Seq())
 }

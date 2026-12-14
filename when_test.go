@@ -30,6 +30,6 @@ func ExampleKeyedCollection_When() {
 
 func TestWhenStopsEarly(t *testing.T) {
 	id := func(c collect.Collection[int]) collect.Collection[int] { return c }
-	assertStopsEarly(t, endless().When(true, id).Seq())
-	assertStopsEarly2(t, endless().Keyed().When(true, func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
+	assertStopsEarly(t, endlessSource().When(true, id).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().When(true, func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
 }

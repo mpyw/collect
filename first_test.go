@@ -26,7 +26,7 @@ func ExampleKeyedCollection_First() {
 }
 
 func TestFirst(t *testing.T) {
-	if v, ok := endless().First(); v != 1 || !ok {
+	if v, ok := endlessSource().First(); v != 1 || !ok {
 		t.Errorf("First() of an endless source = %v, %v", v, ok)
 	}
 	if k, v, ok := collect.FromMap(map[string]int{}).First(); k != "" || v != 0 || ok {

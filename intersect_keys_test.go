@@ -17,5 +17,5 @@ func ExampleKeyedCollection_IntersectKeys() {
 }
 
 func TestIntersectKeysStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().IntersectKeys(collect.Range(1, 9).Keyed()).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().IntersectKeys(collect.Range(1, 9).Keyed()).Seq())
 }

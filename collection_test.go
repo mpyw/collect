@@ -149,8 +149,8 @@ func TestReusableSources(t *testing.T) {
 		"Range":     collect.Range(1, 4),
 		"Times":     collect.Times(4, collect.Identity[int]),
 		"Combine":   combined.Values(),
-		"Eager":     once(1, 2, 3, 4).Eager(),
-		"Remember":  once(1, 2, 3, 4).Remember(),
+		"Eager":     readOnceSource(1, 2, 3, 4).Eager(),
+		"Remember":  readOnceSource(1, 2, 3, 4).Remember(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			for range 3 {
@@ -189,13 +189,13 @@ func TestEachReadReadsTheSource(t *testing.T) {
 // A source that can be read once is empty on its second read, unless
 // Remember or Eager keeps it.
 func TestSingleUseSource(t *testing.T) {
-	c := once(1, 2)
+	c := readOnceSource(1, 2)
 	assertEqual(t, c.All(), []int{1, 2})
 	assertEqual(t, c.All(), nil)
-	kept := once(1, 2).Remember()
+	kept := readOnceSource(1, 2).Remember()
 	assertEqual(t, kept.All(), []int{1, 2})
 	assertEqual(t, kept.All(), []int{1, 2})
-	eager := once(1, 2).Eager()
+	eager := readOnceSource(1, 2).Eager()
 	assertEqual(t, eager.All(), []int{1, 2})
 	assertEqual(t, eager.All(), []int{1, 2})
 }
@@ -210,7 +210,7 @@ func ExampleFromEntries() {
 func TestFromEntriesUndoesEntries(t *testing.T) {
 	k := keyedOf([]string{"b", "a", "b"}, []int{1, 2, 3})
 	assertPairs(t, collect.FromEntries(k.Entries()), []string{"b", "a", "b"}, []int{1, 2, 3})
-	assertStopsEarly2(t, collect.FromEntries(endless().Keyed().Entries()).Seq())
+	assertStopsEarly2(t, collect.FromEntries(endlessSource().Keyed().Entries()).Seq())
 }
 
 func ExampleE() {

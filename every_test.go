@@ -23,7 +23,7 @@ func ExampleKeyedCollection_Every() {
 }
 
 func TestEveryStopsReading(t *testing.T) {
-	if endless().Every(func(v int) bool { return v < 5 }) {
+	if endlessSource().Every(func(v int) bool { return v < 5 }) {
 		t.Error("Every(< 5) of an endless source is true")
 	}
 }

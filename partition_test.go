@@ -25,11 +25,11 @@ func ExampleKeyedCollection_Partition() {
 // Partition reads the collection once, so a source that can be read once
 // fills both halves.
 func TestPartitionReadsOnce(t *testing.T) {
-	small, big := once(1, 2, 3, 4).Partition(func(v int) bool { return v < 3 })
+	small, big := readOnceSource(1, 2, 3, 4).Partition(func(v int) bool { return v < 3 })
 	assertEqual(t, big.All(), []int{3, 4})
 	assertEqual(t, small.All(), []int{1, 2})
 	assertEqual(t, small.All(), []int{1, 2})
-	even, odd := once("a", "b", "c").Keyed().Partition(func(k int, _ string) bool { return k%2 == 0 })
+	even, odd := readOnceSource("a", "b", "c").Keyed().Partition(func(k int, _ string) bool { return k%2 == 0 })
 	assertPairs(t, odd, []int{1}, []string{"b"})
 	assertPairs(t, even, []int{0, 2}, []string{"a", "c"})
 }

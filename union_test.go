@@ -33,6 +33,6 @@ func TestUnionNaNKey(t *testing.T) {
 }
 
 func TestUnionStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().Union(collect.Of(1).Keyed()).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Union(collect.Of(1).Keyed()).Seq())
 	assertStopsEarly2(t, collect.Of(1).Keyed().Union(collect.Range(1, 9).Keyed()).Seq())
 }

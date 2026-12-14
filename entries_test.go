@@ -36,6 +36,6 @@ func TestEntriesNest(t *testing.T) {
 }
 
 func TestEntriesStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Entries().Seq())
-	assertStopsEarly(t, endless().Keyed().Entries().Seq())
+	assertStopsEarly(t, endlessSource().Entries().Seq())
+	assertStopsEarly(t, endlessSource().Keyed().Entries().Seq())
 }

@@ -16,7 +16,7 @@ func ExampleCollection_DiffFunc() {
 
 func TestDiffByFuncStopsEarly(t *testing.T) {
 	never := func(a, b int) bool { return false }
-	assertStopsEarly(t, endless().DiffFunc(collect.Of(2), never).Seq())
+	assertStopsEarly(t, endlessSource().DiffFunc(collect.Of(2), never).Seq())
 }
 
 func ExampleKeyedCollection_DiffFunc() {
@@ -28,5 +28,5 @@ func ExampleKeyedCollection_DiffFunc() {
 
 func TestKeyedDiffByFuncStopsEarly(t *testing.T) {
 	never := func(a, b int) bool { return false }
-	assertStopsEarly2(t, endless().Keyed().DiffFunc(collect.Of(2).Keyed(), never).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().DiffFunc(collect.Of(2).Keyed(), never).Seq())
 }

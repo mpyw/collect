@@ -35,7 +35,7 @@ func TestSlidingKeepsEachWindow(t *testing.T) {
 }
 
 func TestSlidingStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Sliding(2, 1).Seq())
+	assertStopsEarly(t, endlessSource().Sliding(2, 1).Seq())
 }
 
 func ExampleKeyedCollection_Sliding() {
@@ -54,5 +54,5 @@ func TestKeyedSliding(t *testing.T) {
 		t.Errorf("Sliding(2, 3) = %v, want %v", got, want)
 	}
 	assertPanicsWith(t, collect.ErrInvalidArgument, func() { collect.Of(1).Keyed().Sliding(0, 1) })
-	assertStopsEarly(t, endless().Keyed().Sliding(2, 1).Seq())
+	assertStopsEarly(t, endlessSource().Keyed().Sliding(2, 1).Seq())
 }

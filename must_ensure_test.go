@@ -32,7 +32,7 @@ func TestMustEnsure(t *testing.T) {
 }
 
 func TestMustEnsureStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().MustEnsure[int]().Seq())
+	assertStopsEarly(t, endlessSource().MustEnsure[int]().Seq())
 }
 
 func ExampleKeyedCollection_MustEnsure() {
@@ -44,5 +44,5 @@ func TestKeyedMustEnsure(t *testing.T) {
 	assertPanicsWith(t, collect.ErrUnexpectedValue, func() {
 		collect.Of[any]("x").Keyed().MustEnsure[int]().ToMap()
 	})
-	assertStopsEarly2(t, endless().Keyed().MustEnsure[int]().Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().MustEnsure[int]().Seq())
 }

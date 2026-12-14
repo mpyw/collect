@@ -27,6 +27,6 @@ func ExampleKeyedCollection_Unless() {
 
 func TestUnlessStopsEarly(t *testing.T) {
 	id := func(c collect.Collection[int]) collect.Collection[int] { return c }
-	assertStopsEarly(t, endless().Unless(false, id).Seq())
-	assertStopsEarly2(t, endless().Keyed().Unless(false, func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
+	assertStopsEarly(t, endlessSource().Unless(false, id).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Unless(false, func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] { return c }).Seq())
 }

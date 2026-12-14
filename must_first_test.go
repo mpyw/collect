@@ -23,7 +23,7 @@ func ExampleKeyedCollection_MustFirst() {
 }
 
 func TestMustFirst(t *testing.T) {
-	if v := endless().MustFirst(); v != 1 {
+	if v := endlessSource().MustFirst(); v != 1 {
 		t.Errorf("MustFirst() of an endless source = %v", v)
 	}
 	assertPanicsWith(t, collect.ErrItemNotFound, func() { collect.FromMap(map[int]int{}).MustFirst() })

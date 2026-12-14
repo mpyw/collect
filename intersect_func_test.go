@@ -16,7 +16,7 @@ func ExampleCollection_IntersectFunc() {
 
 func TestIntersectByFuncStopsEarly(t *testing.T) {
 	always := func(a, b int) bool { return true }
-	assertStopsEarly(t, endless().IntersectFunc(collect.Of(2), always).Seq())
+	assertStopsEarly(t, endlessSource().IntersectFunc(collect.Of(2), always).Seq())
 }
 
 func ExampleKeyedCollection_IntersectFunc() {
@@ -28,5 +28,5 @@ func ExampleKeyedCollection_IntersectFunc() {
 
 func TestKeyedIntersectByFuncStopsEarly(t *testing.T) {
 	always := func(a, b int) bool { return true }
-	assertStopsEarly2(t, endless().Keyed().IntersectFunc(collect.Of(2).Keyed(), always).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().IntersectFunc(collect.Of(2).Keyed(), always).Seq())
 }

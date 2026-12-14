@@ -29,6 +29,6 @@ func ExampleKeyedCollection_MapWithKeys() {
 
 func TestMapWithKeysStopsEarly(t *testing.T) {
 	pair := func(v int) (int, int) { return v, v }
-	assertStopsEarly2(t, endless().MapWithKeys(pair).Seq())
-	assertStopsEarly2(t, endless().Keyed().MapWithKeys(func(k, v int) (int, int) { return v, k }).Seq())
+	assertStopsEarly2(t, endlessSource().MapWithKeys(pair).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().MapWithKeys(func(k, v int) (int, int) { return v, k }).Seq())
 }

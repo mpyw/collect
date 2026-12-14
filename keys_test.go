@@ -19,5 +19,5 @@ func ExampleKeyedCollection_Keys() {
 }
 
 func TestKeysStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Keyed().Keys().Seq())
+	assertStopsEarly(t, endlessSource().Keyed().Keys().Seq())
 }

@@ -27,6 +27,6 @@ func ExampleKeyedCollection_Filter() {
 }
 
 func TestFilterStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Filter(func(int) bool { return true }).Seq())
-	assertStopsEarly2(t, endless().Keyed().Filter(func(int, int) bool { return true }).Seq())
+	assertStopsEarly(t, endlessSource().Filter(func(int) bool { return true }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Filter(func(int, int) bool { return true }).Seq())
 }

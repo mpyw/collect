@@ -21,6 +21,6 @@ func ExampleKeyedCollection_SkipUntil() {
 }
 
 func TestSkipUntilStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().SkipUntil(func(v int) bool { return v > 2 }).Seq())
-	assertStopsEarly2(t, endless().Keyed().SkipUntil(func(k, _ int) bool { return k > 2 }).Seq())
+	assertStopsEarly(t, endlessSource().SkipUntil(func(v int) bool { return v > 2 }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().SkipUntil(func(k, _ int) bool { return k > 2 }).Seq())
 }

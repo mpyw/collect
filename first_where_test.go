@@ -26,7 +26,7 @@ func TestFirstWhere(t *testing.T) {
 	if _, ok := collect.Of(1, 2).FirstWhere(func(v int) bool { return v > 2 }); ok {
 		t.Error("FirstWhere() found a value that does not match")
 	}
-	if k, _, ok := endless().Keyed().FirstWhere(func(k, _ int) bool { return k == 4 }); k != 4 || !ok {
+	if k, _, ok := endlessSource().Keyed().FirstWhere(func(k, _ int) bool { return k == 4 }); k != 4 || !ok {
 		t.Errorf("FirstWhere() of an endless source = %v, %v", k, ok)
 	}
 }

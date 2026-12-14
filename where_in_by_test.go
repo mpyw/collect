@@ -10,12 +10,12 @@ import (
 // Laravel's example of whereIn.
 func ExampleCollection_WhereInBy() {
 	products := collect.Of(
-		priced{"Desk", 200},
-		priced{"Chair", 100},
-		priced{"Bookcase", 150},
-		priced{"Door", 100},
+		productRow{"Desk", 200},
+		productRow{"Chair", 100},
+		productRow{"Bookcase", 150},
+		productRow{"Door", 100},
 	)
-	price := func(p priced) int { return p.Price }
+	price := func(p productRow) int { return p.Price }
 
 	fmt.Println(products.WhereInBy(price, 150, 200).All())
 	// Output: [{Desk 200} {Bookcase 150}]
@@ -26,7 +26,7 @@ func TestWhereInByNoKeys(t *testing.T) {
 }
 
 func TestWhereInByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().WhereInBy(func(v int) int { return v % 2 }, 1).Seq())
+	assertStopsEarly(t, endlessSource().WhereInBy(func(v int) int { return v % 2 }, 1).Seq())
 }
 
 func ExampleKeyedCollection_WhereInBy() {
@@ -37,5 +37,5 @@ func ExampleKeyedCollection_WhereInBy() {
 }
 
 func TestKeyedWhereInByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().WhereInBy(func(k, _ int) int { return k % 2 }, 1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().WhereInBy(func(k, _ int) int { return k % 2 }, 1).Seq())
 }

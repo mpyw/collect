@@ -24,7 +24,7 @@ func TestGetFirstOfAKey(t *testing.T) {
 	if v, _ := k.Get("a"); v != 1 {
 		t.Errorf(`Get("a") = %v, want the first value`, v)
 	}
-	if v, ok := endless().Keyed().Get(5); v != 6 || !ok {
+	if v, ok := endlessSource().Keyed().Get(5); v != 6 || !ok {
 		t.Errorf("Get(5) of an endless source = %v, %v", v, ok)
 	}
 }

@@ -14,5 +14,5 @@ func ExampleKeyedCollection_Except() {
 }
 
 func TestExceptStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().Except(1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Except(1).Seq())
 }

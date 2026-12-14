@@ -26,7 +26,7 @@ func ExampleCollection_KeyBy() {
 }
 
 func TestKeyByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().KeyBy(collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().KeyBy(collect.Identity).Seq())
 }
 
 func ExampleKeyedCollection_KeyBy() {
@@ -38,5 +38,5 @@ func ExampleKeyedCollection_KeyBy() {
 }
 
 func TestKeyedKeyByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().KeyBy(func(_, v int) int { return v }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().KeyBy(func(_, v int) int { return v }).Seq())
 }

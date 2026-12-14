@@ -16,7 +16,7 @@ func ExampleCollection_IntersectBy() {
 }
 
 func TestIntersectByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().IntersectBy(collect.Range(1, 9), collect.Identity).Seq())
+	assertStopsEarly(t, endlessSource().IntersectBy(collect.Range(1, 9), collect.Identity).Seq())
 }
 
 func ExampleKeyedCollection_IntersectBy() {
@@ -27,5 +27,5 @@ func ExampleKeyedCollection_IntersectBy() {
 }
 
 func TestKeyedIntersectByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().IntersectBy(collect.Range(1, 9).Keyed(), collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().IntersectBy(collect.Range(1, 9).Keyed(), collect.Identity).Seq())
 }

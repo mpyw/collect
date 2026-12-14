@@ -27,21 +27,21 @@ func ExampleCollection_Remember() {
 }
 
 func ExampleKeyedCollection_Remember() {
-	c := once("a", "b").Keyed().Remember()
+	c := readOnceSource("a", "b").Keyed().Remember()
 
 	fmt.Println(c.Keys().All(), c.Keys().All())
 	// Output: [0 1] [0 1]
 }
 
 func TestRememberAfterPart(t *testing.T) {
-	k := once("a", "b").Keyed().Remember()
+	k := readOnceSource("a", "b").Keyed().Remember()
 	assertPairs(t, k.Take(1), []int{0}, []string{"a"})
 	assertPairs(t, k, []int{0, 1}, []string{"a", "b"})
 }
 
 // Remember reads each value of the source once, however many reads ask.
 func TestRememberReadsOnce(t *testing.T) {
-	seq, n := counted()
+	seq, n := countedSource()
 	c := collect.FromSeq(seq).Remember()
 	assertEqual(t, c.Take(2).All(), []int{1, 2})
 	assertEqual(t, c.Take(3).All(), []int{1, 2, 3})
@@ -51,8 +51,8 @@ func TestRememberReadsOnce(t *testing.T) {
 }
 
 func TestRememberStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Remember().Seq())
-	assertStopsEarly2(t, endless().Keyed().Remember().Seq())
+	assertStopsEarly(t, endlessSource().Remember().Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Remember().Seq())
 }
 
 // A source that is not read to its end is stopped once the collection is

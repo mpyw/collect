@@ -17,5 +17,5 @@ func ExampleKeyedCollection_DiffKeys() {
 }
 
 func TestDiffByKeysStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().DiffKeys(collect.Of(1).Keyed()).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().DiffKeys(collect.Of(1).Keyed()).Seq())
 }

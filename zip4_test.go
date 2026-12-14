@@ -21,5 +21,5 @@ func TestZip4Uneven(t *testing.T) {
 }
 
 func TestZip4StopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Zip4(endless(), endless(), endless()).Seq())
+	assertStopsEarly(t, endlessSource().Zip4(endlessSource(), endlessSource(), endlessSource()).Seq())
 }

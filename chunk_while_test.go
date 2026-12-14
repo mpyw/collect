@@ -20,12 +20,12 @@ func ExampleCollection_ChunkWhile() {
 }
 
 func TestChunkWhileOfNothing(t *testing.T) {
-	assertChunks(t, letters("").ChunkWhile(func(string, collect.Collection[string]) bool { return true }), nil)
+	assertChunks(t, letterSource("").ChunkWhile(func(string, collect.Collection[string]) bool { return true }), nil)
 }
 
 func TestChunkWhileStopsEarly(t *testing.T) {
 	never := func(int, collect.Collection[int]) bool { return false }
-	assertStopsEarly(t, endless().ChunkWhile(never).Seq())
+	assertStopsEarly(t, endlessSource().ChunkWhile(never).Seq())
 }
 
 func ExampleKeyedCollection_ChunkWhile() {
@@ -48,5 +48,5 @@ func TestKeyedChunkWhile(t *testing.T) {
 	if n := collect.Of[int]().Keyed().ChunkWhile(never).Count(); n != 0 {
 		t.Errorf("ChunkWhile() of nothing has %d chunks", n)
 	}
-	assertStopsEarly(t, endless().Keyed().ChunkWhile(never).Seq())
+	assertStopsEarly(t, endlessSource().Keyed().ChunkWhile(never).Seq())
 }

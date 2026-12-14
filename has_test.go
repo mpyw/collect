@@ -24,7 +24,7 @@ func TestHas(t *testing.T) {
 	if !collect.Of(1).Keyed().Has() {
 		t.Error("Has() of no keys is false")
 	}
-	if !endless().Keyed().Has(3, 5) {
+	if !endlessSource().Keyed().Has(3, 5) {
 		t.Error("Has of an endless source is false")
 	}
 }

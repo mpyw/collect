@@ -30,9 +30,9 @@ func ExampleKeyedCollection_SortBy() {
 }
 
 func TestSortByIsStable(t *testing.T) {
-	age := func(u user) int { return u.Age }
-	users := collect.Of(user{"Alice", 31}, user{"Bob", 19}, user{"Carol", 31}).SortBy(age)
-	assertEqual(t, users.Map(func(u user) string { return u.Name }).All(), []string{"Bob", "Alice", "Carol"})
+	age := func(u userRow) int { return u.Age }
+	users := collect.Of(userRow{"Alice", 31}, userRow{"Bob", 19}, userRow{"Carol", 31}).SortBy(age)
+	assertEqual(t, users.Map(func(u userRow) string { return u.Name }).All(), []string{"Bob", "Alice", "Carol"})
 }
 
 func TestSortByStopsEarly(t *testing.T) {

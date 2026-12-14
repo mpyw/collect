@@ -19,6 +19,6 @@ func ExampleKeyedCollection_TakeWhile() {
 }
 
 func TestTakeWhileStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().TakeWhile(func(int) bool { return true }).Seq())
-	assertStopsEarly2(t, endless().Keyed().TakeWhile(func(int, int) bool { return true }).Seq())
+	assertStopsEarly(t, endlessSource().TakeWhile(func(int) bool { return true }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().TakeWhile(func(int, int) bool { return true }).Seq())
 }

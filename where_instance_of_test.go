@@ -8,7 +8,7 @@ import (
 )
 
 func ExampleCollection_WhereInstanceOf() {
-	values := collect.Of[any](1, "a", 2, square(3))
+	values := collect.Of[any](1, "a", 2, squareShape(3))
 
 	fmt.Println(values.WhereInstanceOf[int]().All())
 	fmt.Println(values.WhereInstanceOf[shape]().Map(shape.area).All())
@@ -17,14 +17,8 @@ func ExampleCollection_WhereInstanceOf() {
 	// [9]
 }
 
-type shape interface{ area() int }
-
-type square int
-
-func (s square) area() int { return int(s * s) }
-
 func TestWhereInstanceOf(t *testing.T) {
-	values := collect.Of[any](1, "a", 2, square(3))
+	values := collect.Of[any](1, "a", 2, squareShape(3))
 	assertEqual(t, values.WhereInstanceOf[int]().All(), []int{1, 2})
 	shapes := values.WhereInstanceOf[shape]().Map(shape.area).All()
 	assertEqual(t, shapes, []int{9})
@@ -32,7 +26,7 @@ func TestWhereInstanceOf(t *testing.T) {
 }
 
 func TestWhereInstanceOfStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().WhereInstanceOf[int]().Seq())
+	assertStopsEarly(t, endlessSource().WhereInstanceOf[int]().Seq())
 }
 
 func ExampleKeyedCollection_WhereInstanceOf() {
@@ -43,5 +37,5 @@ func ExampleKeyedCollection_WhereInstanceOf() {
 }
 
 func TestKeyedWhereInstanceOfStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().WhereInstanceOf[int]().Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().WhereInstanceOf[int]().Seq())
 }
