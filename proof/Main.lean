@@ -53,6 +53,18 @@ take them. An event is `r<t>` for a read and `c:<v>` for a call of the caller's
 function with `v`, and the answer has a `result`: what the method returned as a
 string, a float as its bits, and for `random` the values it may choose from.
 
+A run of `{"world": "wrappers", ...}` is one of `WhereInBy`, `WhereNotInBy`,
+`WhereBetweenBy`, `WhereNotBetweenBy`, `Except`, `Only`, `TapEach`, `FlipBy`, `Entries`,
+`WhereInstanceOf`, `FlatMap`, `ForPage`, `Nth`, `Sliding`, `DuplicatesBy`, `When`, `Unless`,
+`Pipe` and `PipeThrough` (`method`), on a `Collection[int]` or, with `keyed`, a
+`KeyedCollection[int, int]`. `key` is the function of the generator and `sel` what a keyed one
+reads of the pair, `keys`, `low`, `high`, `fan`, `step`, `offset`, `size` and `cond` the other
+arguments, `page` and `perPage` an integer written as a string, `ops` the methods that `When`,
+`Unless` and `PipeThrough` apply, and `pipe` the function of `Pipe`. The call of the function
+of `TapEach` is an event, `c:<v>`, right before the `yield` of `v`: it is not in the model, and
+is placed there by `tapEach_calls`. A run that is `Nth` or `Sliding` of a step or size under 1 is
+`callpanicked`.
+
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
 `"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
@@ -874,6 +886,166 @@ def runTerminals (j : Json) : Except String Json := do
       pure (tmAnswer showPair jsonS (marshalObject (keyName shapes) (badEnc badMod) c))
     | _ => runCommon j showPair kp kf c
 
+/-! ## The world `wrappers` -/
+
+def showEntry (p : Nat × Int) : String := s!"{p.1},{p.2}"
+
+/-- The events of a run of `TapEach`: a call of the function with each value,
+right before the `yield` of it. -/
+def tapEvents (fmt : α → String) : List (Event α) → List String
+  | [] => []
+  | .read t :: es => s!"r{t}" :: tapEvents fmt es
+  | .yield v b :: es => s!"c:{fmt v}" :: showEvent fmt (.yield v b) :: tapEvents fmt es
+
+def answerTap (fmt : α → String) (r : List (Event α) × Outcome) : Json :=
+  Json.mkObj [
+    ("events", Json.arr ((tapEvents fmt r.1).map Json.str).toArray),
+    ("outcome", Json.str (outcomeName r.2)),
+    ("built", Json.num 0)]
+
+def intsOf (j : Json) (k : String) : List Int :=
+  match j.getObjVal? k with
+  | .ok (.arr a) => a.toList.filterMap (·.getInt?.toOption)
+  | _ => []
+
+/-- What `FlatMap`'s function makes of a value `v` with the number `g v`: `fan`
+values, `g v`, `g v + 1`, and so on. -/
+def fanOf (fan : Nat) (x : Int) : List Int := (List.range fan).map (fun (i : Nat) => x + (i : Int))
+
+/-- The result of `Pipe`, by the function it is given. -/
+def pipeAnswer (j : Json) (fmt : α → String) (a : Nat → Bool) (c : Proc α)
+    (ops : List (Op α)) : Except String Json := do
+  match (← j.getObjValAs? String "pipe") with
+  | "count" => pure (tmAnswer fmt toString (count c))
+  | "first" => pure (tmAnswer fmt (optS fmt) (first c))
+  | "isEmpty" => pure (tmAnswer fmt boolS (isEmpty c))
+  | "chain" => pure (answer fmt ((chain ops c).trace a) 0)
+  | other => throw s!"unknown pipe {other}"
+
+def runWrappers (j : Json) (a : Nat → Bool) : Except String Json := do
+  let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+  let closing := (j.getObjValAs? Bool "closing").toOption.getD false
+  let strFrom := (j.getObjValAs? Int "strFrom").toOption.getD (-1)
+  let s ← j.getObjVal? "source"
+  let intSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s (fun _ v => v) (·.getInt?)))
+  let pairSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson))
+  let strSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s
+      (fun i v => (v, decide (0 ≤ strFrom ∧ strFrom ≤ (i : Int)))) flagged))
+  let strPairSrc := fun (_ : Unit) => do
+    pure (closeIf closing (← sourceFrom 0 s
+      (fun i v => ((i : Int) % 3, (v, decide (0 ≤ strFrom ∧ strFrom ≤ (i : Int))))) flaggedPair))
+  let key := fun (_ : Unit) => do pure (← fnOf (← j.getObjVal? "key")).eval
+  let keys := intsOf j "keys"
+  let low := (j.getObjValAs? Int "low").toOption.getD 0
+  let high := (j.getObjValAs? Int "high").toOption.getD 0
+  let fan := (j.getObjValAs? Nat "fan").toOption.getD 0
+  let cond := (j.getObjValAs? Bool "cond").toOption.getD false
+  let step := (j.getObjValAs? Int "step").toOption.getD 1
+  let offset := (j.getObjValAs? Int "offset").toOption.getD 0
+  let size := (j.getObjValAs? Int "size").toOption.getD 1
+  match (← j.getObjValAs? String "method") with
+  | "whereInBy" =>
+    if keyed then
+      let sl ← selOf j
+      let f ← key ()
+      pure (answer showPair ((Proc.whereInByKV (fun k v => f (sl (k, v))) keys (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.whereInBy (← key ()) keys (← intSrc ())).trace a) 0)
+  | "whereNotInBy" =>
+    if keyed then
+      let sl ← selOf j
+      let f ← key ()
+      pure (answer showPair ((Proc.whereNotInByKV (fun k v => f (sl (k, v))) keys (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.whereNotInBy (← key ()) keys (← intSrc ())).trace a) 0)
+  | "whereBetweenBy" =>
+    if keyed then
+      let sl ← selOf j
+      let f ← key ()
+      pure (answer showPair
+        ((Proc.whereBetweenByKV (fun k v => f (sl (k, v))) low high (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.whereBetweenBy (← key ()) low high (← intSrc ())).trace a) 0)
+  | "whereNotBetweenBy" =>
+    if keyed then
+      let sl ← selOf j
+      let f ← key ()
+      pure (answer showPair
+        ((Proc.whereNotBetweenByKV (fun k v => f (sl (k, v))) low high (← pairSrc ())).trace a) 0)
+    else
+      pure (answer toString ((Proc.whereNotBetweenBy (← key ()) low high (← intSrc ())).trace a) 0)
+  | "except" => pure (answer showPair ((Proc.except keys (← pairSrc ())).trace a) 0)
+  | "only" => pure (answer showPair ((Proc.only keys (← pairSrc ())).trace a) 0)
+  | "tapEach" =>
+    if keyed then pure (answerTap showPair ((Proc.tapEachKV (← pairSrc ())).trace a))
+    else pure (answerTap toString ((Proc.tapEach (← intSrc ())).trace a))
+  | "flipBy" => pure (answer showPair ((Proc.flipBy (← key ()) (← pairSrc ())).trace a) 0)
+  | "entries" =>
+    if keyed then pure (answer showPair ((Proc.entriesKV (← pairSrc ())).trace a) 0)
+    else pure (answer showEntry ((Proc.entries (← intSrc ())).trace a) 0)
+  | "whereInstanceOf" =>
+    if keyed then
+      pure (answer showPair ((Proc.whereInstanceOfKV asInt (← strPairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.whereInstanceOf asInt (← strSrc ())).trace a) 0)
+  | "flatMap" =>
+    let g ← key ()
+    if keyed then
+      let sl ← selOf j
+      let f := fun (k : Int) (v : Int) => (fanOf fan (g (sl (k, v)))).map fun u => (k + u, u)
+      pure (answer showPair ((Proc.flatMapKV f (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.flatMap (fun v => fanOf fan (g v)) (← intSrc ())).trace a) 0)
+  | "forPage" =>
+    let page ← bigOf j "page"
+    let perPage ← bigOf j "perPage"
+    if keyed then pure (answer showPair ((Proc.forPage page perPage (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.forPage page perPage (← intSrc ())).trace a) 0)
+  | "nth" =>
+    if keyed then
+      match Proc.nthCallKV step offset (← pairSrc ()) with
+      | none => pure (callPanicked 0)
+      | some p => pure (answer showPair (p.trace a) 0)
+    else
+      match Proc.nthCall step offset (← intSrc ()) with
+      | none => pure (callPanicked 0)
+      | some p => pure (answer toString (p.trace a) 0)
+  | "sliding" =>
+    if keyed then
+      match Proc.slidingCall size step (← pairSrc ()) with
+      | none => pure (callPanicked 0)
+      | some p => pure (answer (showList showPair ";") (p.trace a) 0)
+    else
+      match Proc.slidingCall size step (← intSrc ()) with
+      | none => pure (callPanicked 0)
+      | some p => pure (answer (showList toString ",") (p.trace a) 0)
+  | "duplicatesBy" =>
+    let g ← key ()
+    if keyed then
+      let sl ← selOf j
+      pure (answer showPair
+        ((Proc.duplicatesByKV (fun k v => g (sl (k, v))) (← pairSrc ())).trace a) 0)
+    else pure (answer toString ((Proc.duplicatesBy g (← intSrc ())).trace a) 0)
+  | "when" | "unless" | "pipeThrough" | "pipe" =>
+    let method ← j.getObjValAs? String "method"
+    if keyed then
+      let ops ← opsOf pairOp j
+      let c ← pairSrc ()
+      match method with
+      | "when" => pure (answer showPair ((Proc.whenIf cond (chain ops) c).trace a) 0)
+      | "unless" => pure (answer showPair ((Proc.unlessIf cond (chain ops) c).trace a) 0)
+      | "pipeThrough" =>
+        pure (answer showPair ((Proc.pipeThrough (ops.map fun op => op.apply) c).trace a) 0)
+      | _ => pipeAnswer j showPair a c ops
+    else
+      let ops ← opsOf intOp j
+      let c ← intSrc ()
+      match method with
+      | "when" => pure (answer toString ((Proc.whenIf cond (chain ops) c).trace a) 0)
+      | "unless" => pure (answer toString ((Proc.unlessIf cond (chain ops) c).trace a) 0)
+      | "pipeThrough" =>
+        pure (answer toString ((Proc.pipeThrough (ops.map fun op => op.apply) c).trace a) 0)
+      | _ => pipeAnswer j toString a c ops
+  | other => throw s!"unknown method {other}"
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
@@ -906,6 +1078,7 @@ def run (j : Json) : Except String Json := do
   | "sources" => runSources j a
   | "state" => runState j
   | "terminals" => runTerminals j
+  | "wrappers" => runWrappers j a
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=
