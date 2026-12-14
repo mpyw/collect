@@ -550,6 +550,158 @@ def runGroups (j : Json) (a : Nat → Bool) : Except String Json := do
       pure (callAnswer toString (randomN n pick src) a (showResult toString src.out))
   | other => throw s!"unknown method {other}"
 
+/-! ## The world `sources` -/
+
+/-- An integer written as a JSON string: a 64-bit value does not fit a JSON
+number that Go and Lean both read exactly. -/
+def bigOf (j : Json) (k : String) : Except String Int := do
+  let s ← j.getObjValAs? String k
+  match s.toInt? with
+  | some v => pure v
+  | none => throw s!"{k} is not an integer: {s}"
+
+/-- The consumer of each run, from `stops`: null takes everything. -/
+def stopsOf (j : Json) : Except String (List (Nat → Bool)) := do
+  (← j.getObjValAs? (Array Json) "stops").toList.mapM fun v =>
+    match v with
+    | .null => pure Proc.allTrue
+    | v => do pure (Proc.stopAt (← v.getNat?))
+
+/-- The answer for a collection that is run more than once: the events of
+each run, with `|` between runs, and the outcomes joined by commas. -/
+def runsAnswer (fmt : α → String) (rs : List (List (Event α) × Outcome)) : Json :=
+  let evs := ((rs.map fun r => r.1.map (showEvent fmt)).intersperse ["|"]).flatten
+  Json.mkObj [
+    ("events", Json.arr (evs.map Json.str).toArray),
+    ("outcome", Json.str (",".intercalate (rs.map fun r => outcomeName r.2))),
+    ("built", Json.num 0)]
+
+/-- The elements of the array of a slice before run `k`: the slice's own,
+with the writes that the caller made before each run so far. -/
+def storeOf (items : List Int) (muts : List (List (Nat × Int))) : Proc.Store Int :=
+  fun k => (muts.take k).foldl (fun l m => m.foldl (fun l p => l.set p.1 p.2) l) items
+
+def mutsOf (j : Json) : Except String (List (List (Nat × Int))) := do
+  (← j.getObjValAs? (Array Json) "muts").toList.mapM fun run => do
+    (← run.getArr?).toList.mapM fun p => do
+      match (← p.getArr?).toList with
+      | [i, v] => pure (← i.getNat?, ← v.getInt?)
+      | _ => throw "a write has an index and a value"
+
+def intTyOf : String → Except String IntTy
+  | "int" | "int64" => pure (IntTy.signed 64)
+  | "int32" => pure (IntTy.signed 32)
+  | "int16" => pure (IntTy.signed 16)
+  | "int8" => pure (IntTy.signed 8)
+  | "uint" | "uint64" | "uintptr" => pure (IntTy.unsigned 64)
+  | "uint32" => pure (IntTy.unsigned 32)
+  | "uint16" => pure (IntTy.unsigned 16)
+  | "uint8" => pure (IntTy.unsigned 8)
+  | other => throw s!"unknown integer type {other}"
+
+/-- `Range` and `RangeStep` of a float: the numbers are written as the bits of
+the float, since a decimal does not carry a NaN or the sign of a zero. -/
+def floatRange {F : Type} (O : Proc.FOps F) (ofBits : Nat → F) (bits : F → Nat) (j : Json)
+    (a : Nat → Bool) : Except String Json := do
+  let fuel ← j.getObjValAs? Nat "limit"
+  let x ← pure (ofBits (← bigOf j "from").toNat)
+  let y ← pure (ofBits (← bigOf j "to").toNat)
+  let step ← match (← j.getObjValAs? String "method") with
+    | "range" => pure (O.ofNat 1)
+    | _ => pure (ofBits (← bigOf j "step").toNat)
+  match Proc.floatStep O fuel x y step with
+  | none => pure (callPanicked 0)
+  | some p => pure (answer (fun v => toString (bits v)) (p.trace a) 0)
+
+def runSources (j : Json) (a : Nat → Bool) : Except String Json := do
+  let method ← j.getObjValAs? String "method"
+  match method with
+  | "of" | "fromSlice" =>
+    let items ← (← j.getObjValAs? (Array Json) "items").toList.mapM (·.getInt?)
+    let store := storeOf items (← mutsOf j)
+    let stops ← stopsOf j
+    let runs := stops.zipIdx.map fun (c, k) =>
+      ((if method = "of" then Proc.ofAt store (k + 1) else Proc.fromSliceAt store (k + 1)).trace c)
+    pure (runsAnswer toString runs)
+  | "fromSeq" | "fromSeqNil" | "zero" =>
+    let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+    let nilSeq := method != "fromSeq"
+    if keyed then
+      let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
+      let c : Proc.Coll (Int × Int) := if nilSeq then none else some src
+      pure (answer showPair ((Proc.fromSeq c).seq.trace a) 0)
+    else
+      let src ← sourceOf j (fun _ v => v) (·.getInt?)
+      let c : Proc.Coll Int := if nilSeq then none else some src
+      pure (answer toString ((Proc.fromSeq c).seq.trace a) 0)
+  | "fromEntries" =>
+    let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
+    pure (answer showPair ((Proc.fromEntries src).trace a) 0)
+  | "fromMap" =>
+    let pairs ← (← j.getObjValAs? (Array Json) "pairs").toList.mapM pairOfJson
+    let stops ← stopsOf j
+    pure (runsAnswer showPair (stops.map fun c => (Proc.fromMap pairs).trace c))
+  | "range" | "rangeStep" =>
+    let ty ← j.getObjValAs? String "ty"
+    match ty with
+    | "float64" =>
+      floatRange Proc.FOps.f64 (fun n => Float.ofBits (UInt64.ofNat n)) (fun x => x.toBits.toNat) j a
+    | "float32" =>
+      floatRange Proc.FOps.f32 (fun n => Float32.ofBits (UInt32.ofNat n)) (fun x => x.toBits.toNat) j a
+    | _ =>
+      let T ← intTyOf ty
+      let fuel ← j.getObjValAs? Nat "limit"
+      let x ← bigOf j "from"
+      let y ← bigOf j "to"
+      let step ← if method = "range" then pure 1 else bigOf j "step"
+      match Proc.rangeStep T fuel x y step with
+      | none => pure (callPanicked 0)
+      | some p => pure (answer toString (p.trace a) 0)
+  | "times" =>
+    let n ← bigOf j "n"
+    let f ← fnOf (← j.getObjVal? "fun")
+    let fuel ← j.getObjValAs? Nat "limit"
+    pure (answer toString ((Proc.times fuel n f.eval).trace a) 0)
+  | other => throw s!"unknown method {other}"
+
+/-! ## The world `state` -/
+
+/-- A run of a collection that keeps state: which of the two results it reads,
+for `Partition`, and where its consumer stops. -/
+def stateRunsOf (j : Json) : Except String (List (Bool × (Nat → Bool))) := do
+  (← j.getObjValAs? (Array Json) "runs").toList.mapM fun r => do
+    let stop ← match r.getObjVal? "stop" with
+      | .ok .null => pure Proc.allTrue
+      | .ok v => do pure (Proc.stopAt (← v.getNat?))
+      | .error _ => pure Proc.allTrue
+    pure ((r.getObjValAs? Bool "which").toOption.getD true, stop)
+
+def runState (j : Json) : Except String Json := do
+  let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+  let closing := (j.getObjValAs? Bool "closing").toOption.getD false
+  let runs ← stateRunsOf j
+  let s ← j.getObjVal? "source"
+  match (← j.getObjValAs? String "method") with
+  | "remember" =>
+    let as := runs.map (·.2)
+    if keyed then
+      let src ← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson
+      pure (runsAnswer showPair (Proc.rememberRuns (closeIf closing src) 0 as))
+    else
+      let src ← sourceFrom 0 s (fun _ v => v) (·.getInt?)
+      pure (runsAnswer toString (Proc.rememberRuns (closeIf closing src) 0 as))
+  | "partition" =>
+    let p ← predOf (← j.getObjVal? "pred")
+    if keyed then
+      let sl ← selOf j
+      let src ← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson
+      pure (runsAnswer showPair
+        (Proc.partitionRuns (fun x => p.eval (sl x)) (closeIf closing src) false runs))
+    else
+      let src ← sourceFrom 0 s (fun _ v => v) (·.getInt?)
+      pure (runsAnswer toString (Proc.partitionRuns p.eval (closeIf closing src) false runs))
+  | other => throw s!"unknown method {other}"
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
@@ -579,6 +731,8 @@ def run (j : Json) : Except String Json := do
     finishKeyed j (chain ops keyed) a (chainCall ops keyed).reads
   | "multi" => runMulti j a
   | "groups" => runGroups j a
+  | "sources" => runSources j a
+  | "state" => runState j
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=

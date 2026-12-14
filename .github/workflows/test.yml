@@ -107,7 +107,8 @@ jobs:
           mise exec -- declscope ./...
 
   # Each seeded bug must make a check fail. The controls are split over
-  # three jobs, since one job ran them in about 23 minutes.
+  # four jobs: one job ran them in about 23 minutes, and with the sources and
+  # the state controls three jobs ran each past 20 minutes.
   controls:
     name: controls (${{ matrix.shard }})
     runs-on: ubuntu-24.04
@@ -115,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1/3, 2/3, 3/3]
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@v7
 

@@ -33,3 +33,8 @@ import Collect.GroupsCalls
 import Collect.GroupsEnsure
 import Collect.GroupsMust
 import Collect.GroupsPick
+import Collect.Sources
+import Collect.SourcesRange
+import Collect.SourcesFloat
+import Collect.SourcesTimes
+import Collect.State
