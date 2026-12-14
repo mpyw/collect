@@ -17,5 +17,5 @@ func ExampleKeyedCollection_IntersectAssocBy() {
 }
 
 func TestIntersectByAssocStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().IntersectAssocBy(endless().Keyed().Take(9), collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().IntersectAssocBy(endlessSource().Keyed().Take(9), collect.Identity).Seq())
 }

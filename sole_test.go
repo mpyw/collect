@@ -23,7 +23,7 @@ func TestSole(t *testing.T) {
 	if _, err := collect.Of[int]().Sole(); !errors.Is(err, collect.ErrItemNotFound) {
 		t.Errorf("Sole() of nothing: %v", err)
 	}
-	if _, err := endless().Sole(); !errors.Is(err, collect.ErrMultipleItemsFound) {
+	if _, err := endlessSource().Sole(); !errors.Is(err, collect.ErrMultipleItemsFound) {
 		t.Errorf("Sole() of an endless source: %v", err)
 	}
 }
@@ -39,7 +39,7 @@ func TestKeyedSole(t *testing.T) {
 	if _, _, err := collect.Of[int]().Keyed().Sole(); !errors.Is(err, collect.ErrItemNotFound) {
 		t.Errorf("Sole() of nothing: %v", err)
 	}
-	if _, _, err := endless().Keyed().Sole(); !errors.Is(err, collect.ErrMultipleItemsFound) {
+	if _, _, err := endlessSource().Keyed().Sole(); !errors.Is(err, collect.ErrMultipleItemsFound) {
 		t.Errorf("Sole() of many: %v", err)
 	}
 }

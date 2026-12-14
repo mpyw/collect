@@ -18,7 +18,7 @@ func ExampleKeyedCollection_IsEmpty() {
 }
 
 func TestIsEmptyReadsOne(t *testing.T) {
-	seq, n := counted()
+	seq, n := countedSource()
 	collect.FromSeq(seq).IsEmpty()
 	if *n != 1 {
 		t.Errorf("IsEmpty read %d values, want 1", *n)

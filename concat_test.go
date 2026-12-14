@@ -18,7 +18,7 @@ func ExampleCollection_Concat() {
 }
 
 func TestConcatStopsEarly(t *testing.T) {
-	assertStopsEarly(t, collect.Of(1, 2).Concat(endless()).Seq())
+	assertStopsEarly(t, collect.Of(1, 2).Concat(endlessSource()).Seq())
 }
 
 // The pairs keep their keys, so a key may come twice.
@@ -30,7 +30,7 @@ func ExampleKeyedCollection_Concat() {
 }
 
 func TestKeyedConcatStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, collect.Of(1).Keyed().Concat(endless().Keyed()).Seq())
+	assertStopsEarly2(t, collect.Of(1).Keyed().Concat(endlessSource().Keyed()).Seq())
 }
 
 // The others are copied when Concat is called.

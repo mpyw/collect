@@ -38,6 +38,6 @@ func TestReplaceNaNKey(t *testing.T) {
 }
 
 func TestReplaceStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().Replace(collect.Of(1).Keyed()).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Replace(collect.Of(1).Keyed()).Seq())
 	assertStopsEarly2(t, collect.Of(1).Keyed().Replace(collect.Range(1, 9).Keyed()).Seq())
 }

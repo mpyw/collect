@@ -30,5 +30,5 @@ func TestMustCombine(t *testing.T) {
 
 // MustCombine is lazy: an endless source is fine until a read stops.
 func TestMustCombineStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, collect.MustCombine(endless(), endless()).Seq())
+	assertStopsEarly2(t, collect.MustCombine(endlessSource(), endlessSource()).Seq())
 }

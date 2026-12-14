@@ -40,7 +40,7 @@ func ExampleKeyedCollection_Map() {
 }
 
 func TestMapRunsNothingBeforeRead(t *testing.T) {
-	seq, n := counted()
+	seq, n := countedSource()
 	calls := 0
 	c := collect.FromSeq(seq).Map(func(v int) int { calls++; return v })
 	if *n != 0 || calls != 0 {
@@ -53,6 +53,6 @@ func TestMapRunsNothingBeforeRead(t *testing.T) {
 }
 
 func TestMapStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Map(collect.Identity).Seq())
-	assertStopsEarly2(t, endless().Keyed().Map(func(_, v int) int { return v }).Seq())
+	assertStopsEarly(t, endlessSource().Map(collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Map(func(_, v int) int { return v }).Seq())
 }

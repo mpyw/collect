@@ -27,6 +27,6 @@ func TestSkip(t *testing.T) {
 }
 
 func TestSkipStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Skip(1).Seq())
-	assertStopsEarly2(t, endless().Keyed().Skip(1).Seq())
+	assertStopsEarly(t, endlessSource().Skip(1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Skip(1).Seq())
 }

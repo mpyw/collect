@@ -18,7 +18,7 @@ func ExampleKeyedCollection_HasMany() {
 }
 
 func TestHasMany(t *testing.T) {
-	if !endless().HasMany() || !endless().Keyed().HasMany() || collect.Of(1).Keyed().HasMany() {
+	if !endlessSource().HasMany() || !endlessSource().Keyed().HasMany() || collect.Of(1).Keyed().HasMany() {
 		t.Error("HasMany is wrong")
 	}
 }

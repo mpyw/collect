@@ -39,6 +39,6 @@ func TestTapEach(t *testing.T) {
 }
 
 func TestTapEachStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().TapEach(func(int) {}).Seq())
-	assertStopsEarly2(t, endless().Keyed().TapEach(func(int, int) {}).Seq())
+	assertStopsEarly(t, endlessSource().TapEach(func(int) {}).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().TapEach(func(int, int) {}).Seq())
 }

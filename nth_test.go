@@ -19,13 +19,13 @@ func ExampleCollection_Nth() {
 }
 
 func TestNth(t *testing.T) {
-	c := letters("abcdef")
+	c := letterSource("abcdef")
 	assertEqual(t, c.Nth(2, -3).All(), []string{"d", "f"})
 	assertPanicsWith(t, collect.ErrInvalidArgument, func() { c.Nth(0, 0) })
 }
 
 func TestNthStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Nth(2, 1).Seq())
+	assertStopsEarly(t, endlessSource().Nth(2, 1).Seq())
 }
 
 func ExampleKeyedCollection_Nth() {
@@ -34,7 +34,7 @@ func ExampleKeyedCollection_Nth() {
 }
 
 func TestKeyedNth(t *testing.T) {
-	assertEqual(t, letters("abcdef").Keyed().Nth(2, -3).Keys().All(), []int{3, 5})
+	assertEqual(t, letterSource("abcdef").Keyed().Nth(2, -3).Keys().All(), []int{3, 5})
 	assertPanicsWith(t, collect.ErrInvalidArgument, func() { collect.Of(1).Keyed().Nth(0, 0) })
-	assertStopsEarly2(t, endless().Keyed().Nth(2, 1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Nth(2, 1).Seq())
 }

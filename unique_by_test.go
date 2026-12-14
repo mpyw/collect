@@ -20,7 +20,7 @@ func ExampleCollection_UniqueBy() {
 }
 
 func TestUniqueByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().UniqueBy(collect.Identity).Seq())
+	assertStopsEarly(t, endlessSource().UniqueBy(collect.Identity).Seq())
 }
 
 func ExampleKeyedCollection_UniqueBy() {
@@ -31,5 +31,5 @@ func ExampleKeyedCollection_UniqueBy() {
 }
 
 func TestKeyedUniqueByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().UniqueBy(func(k, _ int) int { return k }).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().UniqueBy(func(k, _ int) int { return k }).Seq())
 }

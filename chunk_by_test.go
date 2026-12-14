@@ -17,12 +17,12 @@ func ExampleCollection_ChunkBy() {
 }
 
 func TestChunkBy(t *testing.T) {
-	assertChunks(t, letters("AABBCCCD").ChunkBy(collect.Identity), [][]string{{"A", "A"}, {"B", "B"}, {"C", "C", "C"}, {"D"}})
+	assertChunks(t, letterSource("AABBCCCD").ChunkBy(collect.Identity), [][]string{{"A", "A"}, {"B", "B"}, {"C", "C", "C"}, {"D"}})
 	assertChunks(t, collect.Of[int]().ChunkBy(collect.Identity), nil)
 }
 
 func TestChunkByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().ChunkBy(collect.Identity).Seq())
+	assertStopsEarly(t, endlessSource().ChunkBy(collect.Identity).Seq())
 }
 
 // Each pair of a chunk keeps its key.
@@ -41,5 +41,5 @@ func TestKeyedChunkBy(t *testing.T) {
 	if n := collect.Of[int]().Keyed().ChunkBy(func(_, v int) int { return v }).Count(); n != 0 {
 		t.Errorf("ChunkBy() of nothing has %d chunks", n)
 	}
-	assertStopsEarly(t, endless().Keyed().ChunkBy(func(k, _ int) int { return k }).Seq())
+	assertStopsEarly(t, endlessSource().Keyed().ChunkBy(func(k, _ int) int { return k }).Seq())
 }

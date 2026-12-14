@@ -11,6 +11,7 @@ import (
 
 // Laravel's example of mapToGroups.
 func ExampleCollection_MapToGroups() {
+	type employee struct{ Name, Department string }
 	groups := collect.Of(
 		employee{"John Doe", "Sales"},
 		employee{"Jane Doe", "Sales"},
@@ -24,8 +25,6 @@ func ExampleCollection_MapToGroups() {
 	// Sales [John Doe Jane Doe]
 	// Marketing [Johnny Doe]
 }
-
-type employee struct{ Name, Department string }
 
 func TestMapToGroupsStopsEarly(t *testing.T) {
 	assertStopsEarly2(t, collect.Range(1, 9).MapToGroups(func(v int) (int, int) { return v, v }).Seq())

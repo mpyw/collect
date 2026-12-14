@@ -20,7 +20,7 @@ func TestAfter(t *testing.T) {
 	if _, ok := collect.Of(1, 2, 3).After(is(3)); ok {
 		t.Error("After(3) of the last value is ok")
 	}
-	if v, ok := endless().After(is(5)); v != 6 || !ok {
+	if v, ok := endlessSource().After(is(5)); v != 6 || !ok {
 		t.Errorf("After(5) of an endless source = %v, %v", v, ok)
 	}
 }

@@ -44,12 +44,12 @@ func TestTake(t *testing.T) {
 // Take reads no value past the nth, so it ends an endless source.
 func TestTakeReadsNoMore(t *testing.T) {
 	for _, n := range []int{0, 3} {
-		seq, read := counted()
+		seq, read := countedSource()
 		collect.FromSeq(seq).Take(n).All()
 		if *read != n {
 			t.Errorf("Take(%d) read %d values", n, *read)
 		}
-		seq, read = counted()
+		seq, read = countedSource()
 		collect.FromSeq(seq).Keyed().Take(n).ToMap()
 		if *read != n {
 			t.Errorf("Keyed().Take(%d) read %d values", n, *read)
@@ -58,8 +58,8 @@ func TestTakeReadsNoMore(t *testing.T) {
 }
 
 func TestTakeStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Take(100).Seq())
-	assertStopsEarly2(t, endless().Keyed().Take(100).Seq())
+	assertStopsEarly(t, endlessSource().Take(100).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Take(100).Seq())
 	assertStopsEarly(t, collect.Range(1, 9).Take(-5).Seq())
 	assertStopsEarly2(t, collect.Range(1, 9).Keyed().Take(-5).Seq())
 }

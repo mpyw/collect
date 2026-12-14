@@ -35,7 +35,7 @@ func TestFlatMapOfNothing(t *testing.T) {
 }
 
 func TestFlatMapStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().FlatMap(func(v int) collect.Collection[int] { return collect.Of(v, v) }).Seq())
+	assertStopsEarly(t, endlessSource().FlatMap(func(v int) collect.Collection[int] { return collect.Of(v, v) }).Seq())
 }
 
 func ExampleKeyedCollection_FlatMap() {
@@ -50,5 +50,5 @@ func ExampleKeyedCollection_FlatMap() {
 
 func TestKeyedFlatMapStopsEarly(t *testing.T) {
 	twice := func(k, v int) collect.KeyedCollection[int, int] { return collect.Of(v, v).Keyed() }
-	assertStopsEarly2(t, endless().Keyed().FlatMap(twice).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().FlatMap(twice).Seq())
 }

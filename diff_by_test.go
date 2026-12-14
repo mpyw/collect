@@ -19,7 +19,7 @@ func TestDiffByKeyFunction(t *testing.T) {
 }
 
 func TestDiffByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().DiffBy(collect.Of(2), collect.Identity).Seq())
+	assertStopsEarly(t, endlessSource().DiffBy(collect.Of(2), collect.Identity).Seq())
 }
 
 // DiffBy compares the values, and keeps the keys, as in Laravel.
@@ -31,5 +31,5 @@ func ExampleKeyedCollection_DiffBy() {
 }
 
 func TestKeyedDiffByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().DiffBy(collect.Of(2).Keyed(), collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().DiffBy(collect.Of(2).Keyed(), collect.Identity).Seq())
 }

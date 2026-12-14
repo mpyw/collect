@@ -19,12 +19,12 @@ func ExampleKeyedCollection_Only() {
 // a key that comes again.
 func TestOnly(t *testing.T) {
 	assertPairs(t, collect.Of(1).Keyed().Only(), nil, nil)
-	assertEqual(t, endless().Keyed().Only(4, 2).Keys().All(), []int{2, 4})
+	assertEqual(t, endlessSource().Keyed().Only(4, 2).Keys().All(), []int{2, 4})
 	assertEqual(t, keyedOf([]int{1, 1}, []int{5, 6}).Only(1).Values().All(), []int{5})
 }
 
 func TestOnlyStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().Only(1, 2, 3, 4).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().Only(1, 2, 3, 4).Seq())
 }
 
 // The keys are copied when Only is called, as Except copies them.

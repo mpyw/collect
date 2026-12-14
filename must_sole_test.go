@@ -19,7 +19,7 @@ func ExampleCollection_MustSole() {
 
 func TestMustSole(t *testing.T) {
 	assertPanicsWith(t, collect.ErrItemNotFound, func() { collect.Of[int]().MustSole() })
-	assertPanicsWith(t, collect.ErrMultipleItemsFound, func() { endless().MustSole() })
+	assertPanicsWith(t, collect.ErrMultipleItemsFound, func() { endlessSource().MustSole() })
 }
 
 func ExampleKeyedCollection_MustSole() {
@@ -28,5 +28,5 @@ func ExampleKeyedCollection_MustSole() {
 }
 
 func TestKeyedMustSole(t *testing.T) {
-	assertPanicsWith(t, collect.ErrMultipleItemsFound, func() { endless().Keyed().MustSole() })
+	assertPanicsWith(t, collect.ErrMultipleItemsFound, func() { endlessSource().Keyed().MustSole() })
 }

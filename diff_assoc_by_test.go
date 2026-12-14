@@ -17,5 +17,5 @@ func ExampleKeyedCollection_DiffAssocBy() {
 }
 
 func TestDiffByAssocStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().DiffAssocBy(collect.Of(1).Keyed(), collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().DiffAssocBy(collect.Of(1).Keyed(), collect.Identity).Seq())
 }

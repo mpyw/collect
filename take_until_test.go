@@ -20,6 +20,6 @@ func ExampleKeyedCollection_TakeUntil() {
 
 func TestTakeUntilStopsEarly(t *testing.T) {
 	never := func(int) bool { return false }
-	assertStopsEarly(t, endless().TakeUntil(never).Seq())
-	assertStopsEarly2(t, endless().Keyed().TakeUntil(func(int, int) bool { return false }).Seq())
+	assertStopsEarly(t, endlessSource().TakeUntil(never).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().TakeUntil(func(int, int) bool { return false }).Seq())
 }

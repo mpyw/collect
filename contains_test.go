@@ -25,10 +25,10 @@ func ExampleKeyedCollection_Contains() {
 }
 
 func TestContainsStopsReading(t *testing.T) {
-	if !endless().Contains(func(v int) bool { return v == 5 }) {
+	if !endlessSource().Contains(func(v int) bool { return v == 5 }) {
 		t.Error("Contains(5) of an endless source is false")
 	}
-	if !endless().Keyed().Contains(func(k, _ int) bool { return k == 5 }) {
+	if !endlessSource().Keyed().Contains(func(k, _ int) bool { return k == 5 }) {
 		t.Error("Contains(key 5) of an endless source is false")
 	}
 }

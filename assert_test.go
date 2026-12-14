@@ -9,37 +9,6 @@ import (
 	"github.com/mpyw/collect"
 )
 
-//declscope:shared // the examples and the method tests
-type user struct {
-	Name string
-	Age  int
-}
-
-// counted returns 1, 2, 3, ... without end, and a pointer to how many
-// values it has yielded, so that a test can see what a chain read.
-//
-//declscope:shared // every method test reads an endless source
-func counted() (iter.Seq[int], *int) {
-	n := 0
-	return func(yield func(int) bool) {
-		for {
-			n++
-			if !yield(n) {
-				return
-			}
-		}
-	}, &n
-}
-
-// endless returns a collection of counted values, for a test that does not
-// look at the count.
-//
-//declscope:shared // every method test reads an endless source
-func endless() collect.Collection[int] {
-	seq, _ := counted()
-	return collect.FromSeq(seq)
-}
-
 //declscope:shared // every method test compares slices
 func assertEqual[T comparable](t *testing.T, got, want []T) {
 	t.Helper()
@@ -101,51 +70,6 @@ func assertChunks[T comparable](t *testing.T, c collect.Collection[collect.Colle
 	if !slices.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("got %v, want %v", got, want)
 	}
-}
-
-// letters returns a collection of each letter of s, as a string.
-//
-//declscope:shared // the tests that use Laravel's examples of letters
-func letters(s string) collect.Collection[string] {
-	return collect.FromSeq(func(yield func(string) bool) {
-		for _, r := range s {
-			if !yield(string(r)) {
-				return
-			}
-		}
-	})
-}
-
-// keyedOf returns a keyed collection of the keys and values, in order.
-//
-//declscope:shared // the tests of the methods of KeyedCollection
-func keyedOf[K comparable, V any](keys []K, values []V) collect.KeyedCollection[K, V] {
-	return collect.MustCombine(collect.FromSlice(keys), collect.FromSlice(values))
-}
-
-// once returns a sequence that yields values on its first read only, as a
-// network stream or a database cursor would.
-//
-//declscope:shared // the tests of Eager and Remember
-func once[T any](values ...T) collect.Collection[T] {
-	read := false
-	return collect.FromSeq(func(yield func(T) bool) {
-		if read {
-			return
-		}
-		read = true
-		for _, v := range values {
-			if !yield(v) {
-				return
-			}
-		}
-	})
-}
-
-//declscope:shared // the examples of the Where methods
-type priced struct {
-	Product string
-	Price   int
 }
 
 // assertPanicsWith checks that f panics with an error that is target.

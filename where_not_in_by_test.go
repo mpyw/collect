@@ -10,19 +10,19 @@ import (
 // Laravel's example of whereNotIn.
 func ExampleCollection_WhereNotInBy() {
 	products := collect.Of(
-		priced{"Desk", 200},
-		priced{"Chair", 100},
-		priced{"Bookcase", 150},
-		priced{"Door", 100},
+		productRow{"Desk", 200},
+		productRow{"Chair", 100},
+		productRow{"Bookcase", 150},
+		productRow{"Door", 100},
 	)
-	price := func(p priced) int { return p.Price }
+	price := func(p productRow) int { return p.Price }
 
 	fmt.Println(products.WhereNotInBy(price, 150, 200).All())
 	// Output: [{Chair 100} {Door 100}]
 }
 
 func TestWhereNotInByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().WhereNotInBy(collect.Identity, 2).Seq())
+	assertStopsEarly(t, endlessSource().WhereNotInBy(collect.Identity, 2).Seq())
 }
 
 func ExampleKeyedCollection_WhereNotInBy() {
@@ -33,5 +33,5 @@ func ExampleKeyedCollection_WhereNotInBy() {
 }
 
 func TestKeyedWhereNotInByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().WhereNotInBy(func(k, _ int) int { return k }, -1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().WhereNotInBy(func(k, _ int) int { return k }, -1).Seq())
 }

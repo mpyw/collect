@@ -49,7 +49,7 @@ func TestSlice(t *testing.T) {
 }
 
 func TestSliceStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Slice(1, 100).Seq())
+	assertStopsEarly(t, endlessSource().Slice(1, 100).Seq())
 	assertStopsEarly(t, collect.Range(1, 9).Slice(-8, 5).Seq())
 	assertStopsEarly2(t, collect.Range(1, 9).Keyed().Slice(-8, 5).Seq())
 }

@@ -83,8 +83,8 @@ func TestChunkPanicsBelowOne(t *testing.T) {
 }
 
 func TestChunkStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().Chunk(2).Seq())
-	assertStopsEarly(t, endless().Keyed().Chunk(2).Seq())
+	assertStopsEarly(t, endlessSource().Chunk(2).Seq())
+	assertStopsEarly(t, endlessSource().Keyed().Chunk(2).Seq())
 	for chunk := range collect.Of(1, 2, 3, 4).Keyed().Chunk(4).Seq() {
 		for range chunk.Seq() {
 			break

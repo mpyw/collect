@@ -16,5 +16,5 @@ func ExampleKeyedCollection_FlipBy() {
 }
 
 func TestFlipByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().FlipBy(collect.Identity).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().FlipBy(collect.Identity).Seq())
 }

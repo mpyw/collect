@@ -13,7 +13,7 @@ import (
 )
 
 func ExampleCollection_MarshalJSONTo() {
-	b, err := jsonv2.Marshal(collect.Of(user{"Alice", 31}, user{"Bob", 19}))
+	b, err := jsonv2.Marshal(collect.Of(userRow{"Alice", 31}, userRow{"Bob", 19}))
 
 	fmt.Println(string(b), err)
 	// Output: [{"Name":"Alice","Age":31},{"Name":"Bob","Age":19}] <nil>
@@ -33,7 +33,7 @@ func TestMarshalJSONTo(t *testing.T) {
 	}{
 		{collect.Of(1, 2), `[1,2]`},
 		{collect.Of[int](), `[]`},
-		{collect.Of(user{"Alice", 31}), `[{"Name":"Alice","Age":31}]`},
+		{collect.Of(userRow{"Alice", 31}), `[{"Name":"Alice","Age":31}]`},
 		{keyedOf([]string{"b", "a"}, []int{2, 1}), `{"b":2,"a":1}`},
 		{collect.Of("x", "y").Keyed(), `{"0":"x","1":"y"}`},
 		{keyedOf([]bool{true}, []int{1}), `{"true":1}`},

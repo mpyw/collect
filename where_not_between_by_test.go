@@ -10,20 +10,20 @@ import (
 // Laravel's example of whereNotBetween.
 func ExampleCollection_WhereNotBetweenBy() {
 	products := collect.Of(
-		priced{"Desk", 200},
-		priced{"Chair", 80},
-		priced{"Bookcase", 150},
-		priced{"Pencil", 30},
-		priced{"Door", 100},
+		productRow{"Desk", 200},
+		productRow{"Chair", 80},
+		productRow{"Bookcase", 150},
+		productRow{"Pencil", 30},
+		productRow{"Door", 100},
 	)
-	price := func(p priced) int { return p.Price }
+	price := func(p productRow) int { return p.Price }
 
 	fmt.Println(products.WhereNotBetweenBy(price, 100, 200).All())
 	// Output: [{Chair 80} {Pencil 30}]
 }
 
 func TestWhereNotBetweenByStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().WhereNotBetweenBy(collect.Identity, -2, -1).Seq())
+	assertStopsEarly(t, endlessSource().WhereNotBetweenBy(collect.Identity, -2, -1).Seq())
 }
 
 func ExampleKeyedCollection_WhereNotBetweenBy() {
@@ -34,5 +34,5 @@ func ExampleKeyedCollection_WhereNotBetweenBy() {
 }
 
 func TestKeyedWhereNotBetweenByStopsEarly(t *testing.T) {
-	assertStopsEarly2(t, endless().Keyed().WhereNotBetweenBy(func(k, _ int) int { return k }, -2, -1).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().WhereNotBetweenBy(func(k, _ int) int { return k }, -2, -1).Seq())
 }

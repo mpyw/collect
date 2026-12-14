@@ -35,8 +35,8 @@ func TestForPageEdges(t *testing.T) {
 }
 
 func TestForPageStopsEarly(t *testing.T) {
-	assertStopsEarly(t, endless().ForPage(2, 10).Seq())
-	assertStopsEarly2(t, endless().Keyed().ForPage(2, 10).Seq())
+	assertStopsEarly(t, endlessSource().ForPage(2, 10).Seq())
+	assertStopsEarly2(t, endlessSource().Keyed().ForPage(2, 10).Seq())
 }
 
 // Laravel's offset max(0, (page-1)*perPage) is positive when both are
