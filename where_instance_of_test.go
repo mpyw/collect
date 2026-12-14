@@ -8,25 +8,19 @@ import (
 )
 
 func ExampleCollection_WhereInstanceOf() {
-	values := collect.Of[any](1, "a", 2, whereInstanceOfSquare(3))
+	values := collect.Of[any](1, "a", 2, squareShape(3))
 
 	fmt.Println(values.WhereInstanceOf[int]().All())
-	fmt.Println(values.WhereInstanceOf[whereInstanceOfShape]().Map(whereInstanceOfShape.area).All())
+	fmt.Println(values.WhereInstanceOf[shape]().Map(shape.area).All())
 	// Output:
 	// [1 2]
 	// [9]
 }
 
-type whereInstanceOfShape interface{ area() int }
-
-type whereInstanceOfSquare int
-
-func (s whereInstanceOfSquare) area() int { return int(s * s) }
-
 func TestWhereInstanceOf(t *testing.T) {
-	values := collect.Of[any](1, "a", 2, whereInstanceOfSquare(3))
+	values := collect.Of[any](1, "a", 2, squareShape(3))
 	assertEqual(t, values.WhereInstanceOf[int]().All(), []int{1, 2})
-	shapes := values.WhereInstanceOf[whereInstanceOfShape]().Map(whereInstanceOfShape.area).All()
+	shapes := values.WhereInstanceOf[shape]().Map(shape.area).All()
 	assertEqual(t, shapes, []int{9})
 	assertEqual(t, collect.Of(fmt.Errorf("x")).WhereInstanceOf[fmt.Stringer]().All(), nil)
 }
