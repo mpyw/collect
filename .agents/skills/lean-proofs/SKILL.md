@@ -65,7 +65,7 @@ A theorem is about the model. The model matches the Go code only through the dif
 | Link | Checked by |
 | --- | --- |
 | The model's methods and the Go methods | `TestGoAgreesWithLean` (build tag `leanmodel`), through `proof/Main.lean` |
-| The Go methods and Laravel's `LazyCollection` | Not yet: step 6 of the roadmap, the oracle |
+| The Go methods and Laravel's `LazyCollection` | `TestCollectAgreesWithLaravel` (build tag `laraveloracle`), which runs Laravel, its port in `Laravel.lean`, and collect on the same requests |
 
 The test records the whole run, not only the final slice: every read of the source and every `yield` with its answer, in order, and whether the run returned, diverged, or panicked. A consumer that stops at each position finds a method that calls `yield` again, because Go panics then.
 

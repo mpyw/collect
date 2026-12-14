@@ -97,12 +97,31 @@ jobs:
           go vet -tags leanmodel ./internal/leanmodel/
           go test -tags leanmodel -count=1 ./internal/leanmodel/
 
-      # The default Lint step does not build files behind the leanmodel tag.
-      - name: Lint the differential test
-        env:
-          GOFLAGS: -tags=leanmodel
+      # Laravel itself, on the requests that collect and the Lean port of
+      # Laravel get. gophper runs PHP from Go, with no network unless asked.
+      # A symlink named php runs it as gophper php.
+      - name: Install gophper and fetch Laravel
         run: |
-          mise exec -- golangci-lint run --build-tags leanmodel ./...
+          go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
+          ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
+          ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
+
+      - name: Compare collect and the Lean port of Laravel with Laravel
+        env:
+          COLLECT_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/collectmodel
+          COLLECT_PHP: ${{ runner.temp }}/php
+          COLLECT_LARAVEL: ${{ runner.temp }}/laravel
+        run: |
+          go vet -tags laraveloracle ./internal/laraveloracle/
+          go test -tags laraveloracle -count=1 -v ./internal/laraveloracle/
+
+      # The default Lint step does not build files behind the leanmodel and
+      # laraveloracle tags.
+      - name: Lint the differential test and the oracle
+        env:
+          GOFLAGS: -tags=leanmodel,laraveloracle
+        run: |
+          mise exec -- golangci-lint run --build-tags leanmodel,laraveloracle ./...
           mise exec -- declscope shrink ./...
           mise exec -- declscope ./...
 
@@ -149,7 +168,15 @@ jobs:
         working-directory: proof
         run: lake build
 
+      - name: Install gophper and fetch Laravel
+        run: |
+          go install github.com/mpyw/gophper/cmd/gophper@v0.1.4
+          ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
+          ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
+
       - name: Run the controls
         env:
           CONTROLS_SHARD: ${{ matrix.shard }}
+          COLLECT_PHP: ${{ runner.temp }}/php
+          COLLECT_LARAVEL: ${{ runner.temp }}/laravel
         run: ./scripts/controls.sh

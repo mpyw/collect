@@ -29,6 +29,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 - The methods that return a value are ported in `proof/Collect/Terminals.lean` (the loop, `consume`, and what it reads and calls), `TerminalsLoops.lean` (one `Loop` for each method, with the Go file and lines), `TerminalsGo.lean` (what each loop does to a list) and `TerminalsClaims.lean` (the claims), and held to Go by `TestGoAgreesWithLeanTerminals`. A change to one of those methods changes its `Loop` in the same PR.
 - The wrapper methods (`WhereInBy`, `WhereNotInBy`, `WhereBetweenBy`, `WhereNotBetweenBy`, `Except`, `Only`, `TapEach`, `FlipBy`, `Entries`, `WhereInstanceOf`, `FlatMap`, `ForPage`, `When`, `Unless`, `Pipe`, `PipeThrough`) and `DuplicatesBy`, `Nth` and `Sliding` are ported in `proof/Collect/Wrappers.lean` (one definition for each, with its Go file and lines), `WrappersValues.lean`, `WrappersLoops.lean` and `WrappersWindows.lean`, and held to Go by `TestGoAgreesWithLeanWrappers`. A change to one of those methods changes its port and its row in `INVARIANTS.md` in the same PR.
 - The sources (`Of`, `FromSlice`, `FromSeq`, `FromSeq2`, `FromEntries`, `FromMap`, `Seq`, `Range`, `RangeStep`, `Times`) and the methods with state (`Partition`, `Remember`) are ported in `proof/Collect/Sources.lean`, `SourcesRange.lean`, `SourcesFloat.lean`, `SourcesTimes.lean` and `State.lean`, and held to Go by `TestGoAgreesWithLeanSources` and `TestGoAgreesWithLeanState`. A change to `range_step.go`, `partition.go`, `remember.go` or those constructors changes the port in the same PR. `RangeStep`'s overflow guard is only as good as `IntTy`, which has the least and greatest value of each integer type.
+- `proof/Collect/Laravel.lean` ports Laravel's `LazyCollection`, with Laravel's file and lines in each comment, at the tag that `scripts/laravel.sh` pins. Port it from Laravel's source, never from collect. `TestCollectAgreesWithLaravel` (build tag `laraveloracle`) runs Laravel, the port and collect on the same requests. The port must agree with Laravel on every request, and collect must too, unless an entry of `knownDifferences` in `internal/laraveloracle/oracle_test.go` says why. That entry names the README row, or the issue filed for a difference the oracle found.
 - An exported function or method that is not in the Coverage table of `proof/INVARIANTS.md` fails `proof/coverage.sh`, which `proof/verify.sh` runs. Add its row when you add it, with `Open` until a theorem covers it.
 - A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `internal/leanmodel/lean_test.go`, and a seeded bug in `scripts/controls.sh`. A method that reads every value before its first yield is `readAllThen` of the list it computes, and says so in its doc comment; one that holds values and yields as it reads says when it yields, and has its reads proved.
 
@@ -105,8 +106,10 @@ Read the matching one in `.agents/skills/` before you start.
 | `<method>_test.go` | The examples and tests of that method, for every type |
 | `fixture_test.go` | Test helpers that several test files use, each `//declscope:shared` |
 | `internal/leanmodel/lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator. It has a package of its own, so that each control of `scripts/controls.sh` compiles it alone, not the test files of every method |
+| `internal/laraveloracle/` | Build tag `laraveloracle`: the oracle. `oracle.php` runs Laravel's `LazyCollection` on the requests of `oracle_test.go`, which compares it with `Collect.Laravel` and with collect. It runs third-party code, so run it with the network blocked |
 | `proof/` | The Lean model and its proofs (`Collect/`), the model as a program (`Main.lean`), and `INVARIANTS.md` |
-| `scripts/controls.sh` | Seeds a bug at a time and requires the differential test to catch each |
+| `scripts/controls.sh` | Seeds a bug at a time and requires the differential test or the oracle to catch each |
+| `scripts/laravel.sh` | Clones laravel/framework at the pinned tag for the oracle, and checks its commit |
 
 A file is named for its method in snake case (`key_by.go` for `KeyBy`). So the method's name carries the file's declscope namespace, and a private helper of the file starts with it (`chunkCheckSize` in `chunk.go`). Two methods that mirror each other, such as `Filter` and `Reject`, still get a file each. A `Must` method gets its own file too (`must_first.go`).
 
@@ -125,6 +128,15 @@ When you touch `proof/`, a method it ports, or `internal/leanmodel/lean_test.go`
 ./proof/verify.sh
 COLLECT_LEAN_MODEL=$PWD/proof/.lake/build/bin/collectmodel go test -tags leanmodel -count=1 ./internal/leanmodel/
 ./scripts/controls.sh
+```
+
+The oracle and its controls run Laravel's PHP, and gophper. Clone Laravel with network, then run them with the network blocked. `COLLECT_PHP` is a PHP binary: a symlink named `php` to gophper (`go install github.com/mpyw/gophper/cmd/gophper@v0.1.4`), as in CI, or a 64-bit PHP 8.3 or later. gophper's PHP is 32-bit, so the generator keeps every integer far inside 32 bits. Lint with both tags (`GOFLAGS=-tags=leanmodel,laraveloracle`, `--build-tags leanmodel,laraveloracle`).
+
+```sh
+./scripts/laravel.sh /tmp/laravel
+export COLLECT_PHP=/path/to/php COLLECT_LARAVEL=/tmp/laravel
+COLLECT_LEAN_MODEL=$PWD/proof/.lake/build/bin/collectmodel go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+CONTROLS_ONLY=laravel ./scripts/controls.sh
 ```
 
 declscope runs with `.declscope.yaml` (`qualify: ondemand`, `exported: true`).

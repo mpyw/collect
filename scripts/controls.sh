@@ -3,7 +3,9 @@
 # A check that still passes with its bug seeded proves nothing, so this
 # fails when one does, or when a bug no longer applies to the code.
 #
-# It needs the Lean model built: cd proof && lake build.
+# It needs the Lean model built: cd proof && lake build. The controls of the
+# Laravel oracle (scripts/controls.d/laravel.sh) also need COLLECT_PHP and
+# COLLECT_LARAVEL, as internal/laraveloracle does.
 # CONTROLS_ONLY=<slice> runs the controls of one file of scripts/controls.d.
 # CONTROLS_SHARD=<i>/<n> runs every n-th control, starting at the i-th, so
 # that CI can split the controls over n jobs.
@@ -50,7 +52,10 @@ control() {
     if cmp -s "$file" "$backup"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
         failed=1
-    elif ! $lean && ! go vet -tags leanmodel ./internal/leanmodel/ >/dev/null 2>&1; then
+    elif [[ $file == *.php ]] && ! "${COLLECT_PHP:-php}" -l "$file" >/dev/null 2>&1; then
+        echo "BROKEN $name: the PHP code doesn't parse with the bug, so PHP catches it, not the check"
+        failed=1
+    elif ! $lean && ! go vet -tags leanmodel,laraveloracle ./internal/... >/dev/null 2>&1; then
         echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
         failed=1
     elif $lean && ! rebuild_lean; then
