@@ -9,6 +9,7 @@ It covers the methods of several sources too: `Concat`, `Zip2` to `Zip5`, `Cross
 The set operations (`DiffBy`, `DiffFunc`, `DiffKeys`, `DiffAssocBy` and the `Intersect` family, twelve forms, which read `other` whole before the collection) are covered too. The laws that tie them together (fusion, the split of `Take` and `Skip`, `Chunk` then flatten, and the keys that keyed methods keep) are covered too, each with the counterexample to its plain form. The methods that remain come later, as the roadmap in [#12](https://github.com/mpyw/collect/issues/12) says. The [Coverage](#coverage) table at the end lists every exported function and method, with the claims that cover it or `Open`, and `proof/coverage.sh` fails when one is missing.
 The group methods are covered too: `GroupBy`, `MapToGroups`, `CountBy` and `ModeBy`, which read the source whole before the first group, and `Shuffle`, `Eager`, `Ensure`, `MustEnsure` and `RandomN`, which read it whole before the first value or when they are called, on `Collection` and `KeyedCollection`. `Shuffle` and `RandomN` are random in Go. The model takes the order of the one and the positions of the other as parameters, every theorem holds for every parameter that is a shuffle or a valid pick, and `TestGoAgreesWithLeanGroups` checks what Go yields of them against what the model allows (V24). A float NaN key, which `GroupBy` and the others make a group of its own each time, is out of the model, as for `UniqueBy`.
 The sources are covered too: `Of`, `FromSlice`, `FromSeq`, `FromSeq2`, `FromEntries`, `FromMap`, `Seq`, `Range`, `RangeStep` and `Times`. So are the two methods that keep state across reads, `Partition` and `Remember`, whose claims are about a session of runs, not about one run. `RangeStep` is modelled over a machine integer (`IntTy`), so its overflow guard is proved against the true sum, and over `Float` and `Float32`, where only the shape of the loop is proved and the values are compared with Go. Their tests are `TestGoAgreesWithLeanSources` and `TestGoAgreesWithLeanState`, which run `proof/Main.lean`'s worlds `sources` and `state`. The order of a Go map, a write to a slice's element during a run, the mutex of `Partition`, `runtime.AddCleanup`, a panicking `match` or source, and float arithmetic are outside the model, and are the Hypothesis rows P19, P33 and V28.
+The methods that return a value are covered too: `First`, `Last`, `Count`, `All`, `Each`, `IsEmpty`, `Contains`, `Every`, `Get`, `Has`, `HasMany`, `Sole`, `After`, `Before`, `Search`, `SumBy`, `Reduce`, `MaxBy`, `AvgBy`, `Percentage`, `Random`, `ToMap`, `MarshalJSONTo` and the rest of the 37, on `Collection` and `KeyedCollection`. Each is one loop over its source, `Loop` in `Terminals.lean`, and the theorems say what it reads, what it calls and what it returns, for the first value that decides it. A read is `r<t>` and a call of the function a method was given is `c:<v>`. Their test is `TestGoAgreesWithLeanTerminals`, which runs the world `terminals` of `proof/Main.lean`; `Random` is the one it does not compare, as it is random. Integer overflow of `SumBy`, float arithmetic, the draw of `rand` and the encoding of `encoding/json/v2` are outside the model, and are the Hypothesis row P35.
 
 ## Status key
 
@@ -54,6 +55,8 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | P31 | After `yield` returns false `Of`, `FromSlice`, `FromEntries`, `FromMap`, `Range`, `RangeStep` (integers and floats) and `Times` call it no more and return, for every consumer, every type and every step | Lean + diff | `Collect.fromSlice_wf`, `Collect.fromSlice_stops`, `Collect.of_wf`, `Collect.of_stops`, `Collect.fromEntries_wf`, `Collect.fromEntries_stops`, `Collect.fromMap_wf`, `Collect.fromMap_stops`, `Collect.rangeLoop_wf`, `Collect.rangeSeq_wf`, `Collect.rangeSeq_stops`, `Collect.floatSeq_wf`, `Collect.floatSeq_stops`, `Collect.times_wf`, `Collect.times_stops` |
 | P32 | `FromSeq`, `FromSeq2` and `Seq` add nothing to the sequence: `Seq` returns the sequence it was given, one that stops stays stopping (P6 is the hypothesis), and a nil one, as the zero value has, is empty: it yields nothing, reads nothing and returns | Lean + diff | `Collect.seq_fromSeq`, `Collect.seq_fromSeq_nil`, `Collect.seq_zero`, `Collect.seq_zero_out`, `Collect.fromSeq_wf`, `Collect.seq_wf`, `Collect.seq_evs` |
 | P33 | Three rules of Go that the sources use: a range over a map yields each pair once, in an order that differs from one read to the next. A range over a slice reads each element as it is when the loop reaches it, so a write during a run is seen from there on (the model changes the elements only between runs). Float arithmetic is IEEE 754, so the values of a float range are checked against Go by the differential test, bit for bit, and no theorem says what a float is | Hypothesis | Go's spec for `range` over a map and a slice, and for floats. `TestGoAgreesWithLeanSources` compares every float value |
+| P34 | A terminal method is the consumer of its source and never makes it call `yield` after it returned false: whatever a source that stops does, the call returns the loop's value, or does not return when the source does not, and never panics of its own. A `return` out of the loop is a `yield` that returns false, so a source that closes what it reads reads once more after it, and nothing else | Lean + diff | `Collect.consume_wf`, `Collect.consume_not_panicked`, `Collect.consume_value`, `Collect.consume_returns_early`, `Collect.consume_diverges`, `Collect.consume_closeWith`, `Collect.consume_closeWith_reads` |
+| P35 | What the terminal methods leave to Go: integer arithmetic of `SumBy` and `Reduce` does not overflow in the model (the test sums small integers), float arithmetic is IEEE 754 and `Percentage` rounds with `math.Round`, which the differential test compares bit for bit, `rand.IntN` of `Random` is any number below its argument (`ValidDraw`), and what `encoding/json/v2` writes for a value or a key is taken as a function of it (`name` and `enc` of the model), with the rule that a name written twice is an error | Hypothesis | Go's spec for integers and floats, the docs of `math/rand/v2` and of `encoding/json/v2`. `TestGoAgreesWithLeanTerminals` compares every float by its bits and every document as a string |
 
 ## Reads
 
@@ -99,6 +102,14 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | R58 | `FromEntries` reads what its collection reads, one for one and at the same places, and ends as it ends. It reads nothing when called | Lean + diff | `Collect.fromEntries_evs`, `Collect.fromEntries_nreads`, `Collect.fromEntries_tags`, `Collect.fromEntries_fin`, `Collect.fromEntries_eq_map` |
 | R59 | `FromSlice` counted, as the tests count a source, is one read for each value: the sources that every other theorem uses are `FromSlice` | Lean | `Collect.ofList_eq_counted`, `Collect.counted_fromSlice_nreads` |
 | R60 | `Times(n, f)` calls `f` once for each value it yields, never twice, and for none when `n < 1`: `Take(0)` returns before the range yields anything | Lean + diff | `Collect.times_nonpos`, `Collect.times_concrete`, `Collect.times_tags` |
+| R61 | `First`, `IsEmpty` and `IsNotEmpty` read at most one value: none from a collection that has none, and one from one that has any, whatever follows it, so they return from a source that never returns | Lean + diff | `Collect.first_reads`, `Collect.first_calls`, `Collect.isEmpty_reads`, `Collect.isNotEmpty_reads`, `Collect.first_endless`, `Collect.first_closing`, `Collect.firstLoop_go`, `Collect.isEmptyLoop_go`, `Collect.mustFirst_reads` |
+| R62 | `Count`, `Last`, `All`, `Each`, `SumBy`, `Reduce`, `AvgBy`, `Percentage`, `MaxBy`, `MinBy`, `MedianBy`, `Random`, `ImplodeBy`, `JoinBy`, `JoinFinalBy` and `ToMap` read every value, and so do not return from a source that does not, and a source that closes is closed once, as it is when it ends. `MustLast` reads every value too | Lean + diff | `Collect.foldl_reads_all`, `Collect.foldl_diverges`, `Collect.foldl_returns`, `Collect.foldl_closing`, `Collect.count_reads`, `Collect.last_reads`, `Collect.all_reads`, `Collect.each_reads`, `Collect.sumBy_reads`, `Collect.reduce_reads`, `Collect.avgBy_reads`, `Collect.percentage_reads`, `Collect.maxBy_reads`, `Collect.minBy_reads`, `Collect.medianBy_reads`, `Collect.random_reads`, `Collect.implodeBy_reads`, `Collect.joinFinalBy_reads`, `Collect.toMap_reads`, `Collect.count_endless_diverges`, `Collect.last_endless_diverges`, `Collect.all_endless_diverges`, `Collect.toMap_endless_diverges` |
+| R63 | `FirstWhere`, `Contains`, `DoesntContain`, `Every`, `Get`, `MustGet`, `HasAny` and `Search` read up to the first value that decides them, and no more: the first that matches, or for `Every` the first that does not. They call `match` on each value up to it and on no other, `Get` and `HasAny` call nothing, and a source that closes is read once more after a value was found | Lean + diff | `Collect.firstWhereLoop_go`, `Collect.firstWhere_reads`, `Collect.firstWhere_calls`, `Collect.firstWhere_reads_le`, `Collect.contains_reads`, `Collect.contains_calls`, `Collect.contains_closing`, `Collect.doesntContain_reads`, `Collect.every_reads`, `Collect.every_calls`, `Collect.get_reads`, `Collect.get_calls`, `Collect.mustGet_reads`, `Collect.hasAny_reads`, `Collect.search_reads`, `Collect.searchKey_reads`, `Collect.searchLoop_go` |
+| R64 | `After` goes one value past the first that matches and calls `match` on no value after it, and `Before` reads up to the first match, calls `match` on it, and returns the value read before | Lean + diff | `Collect.afterLoop_go`, `Collect.after_reads`, `Collect.after_calls`, `Collect.beforeLoop_go`, `Collect.before_reads`, `Collect.before_calls` |
+| R65 | `Has` reads up to the pair that completes its keys and no more: the loop returns at the first pair after which no key is missing, and for no keys it is true before it reads anything, from a source that never returns too | Lean + diff | `Collect.hasLoop_go`, `Collect.has_reads`, `Collect.has_reads_le`, `Collect.has_nil`, `Collect.has_nil_endless` |
+| R66 | `HasMany`, `HasSole`, `Sole` and `MustSole` read at most two values, from a source that never returns too, and read two from one that has them: `Take(2)` is ranged over and no third value is asked for | Lean + diff | `Collect.hasMany_reads`, `Collect.hasMany_reads_le`, `Collect.hasSole_reads`, `Collect.sole_reads`, `Collect.mustSole_reads`, `Collect.hasMany_endless`, `Collect.takeNat_source` |
+| R67 | `MarshalJSONTo` reads up to the first value that does not marshal, and for an object up to the first pair whose key is not a name or is a name already written, and calls nothing. The values after it are not read | Lean + diff | `Collect.marshalArray_reads`, `Collect.marshalObject_reads_le`, `Collect.jsonArrayLoop_go`, `Collect.jsonObjectLoop_calls` |
+| R68 | The functions of the methods are called once for each value, in order, on the values the loop goes past: `Each`, `SumBy`, `Reduce`, `AvgBy`, `Percentage`, `MaxBy`, `MinBy` and `MedianBy` on every value, and `Count`, `Last` and `All` on none | Lean + diff | `Collect.foldl_calls`, `Collect.each_value`, `Collect.reduce_value`, `Collect.run_calls` |
 
 ## Values
 
@@ -138,6 +149,13 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | V56 | `RangeStep` of an integer type, for every valid type (`int`, `int8` to `int64`, `uint`, `uint8` to `uint64`, `uintptr`), every `from`, `to` and step of the type, the least value of a signed type included: it yields `from`, `from + \|step\|`, ... up to `to`, `(to - from) / \|step\| + 1` values, counting down if `to < from`, and never wraps. A negative step is its absolute value. `Range` is a step of 1. A step of 0 panics when called, before the sequence is built | Lean + diff | `Collect.rangeSeq_run`, `Collect.rangeLoop_eq`, `Collect.rangeStop_count`, `Collect.rangeStops_up`, `Collect.rangeStops_down`, `Collect.rangeVal_zero`, `Collect.rangeVal_succ`, `Collect.rangeStop_zero`, `Collect.unfoldUntil_wf`, `Collect.unfoldUntil_tags`, `Collect.unfoldUntil_run`, `Collect.unfoldUntil_endless`, `Collect.rangeSeq_yields_stopAt`, `Collect.rangeSeq_neg`, `Collect.rangeStep_zero_panics`, `Collect.rangeStep_returns`, `Collect.range_eq_rangeStep`, `Collect.range_returns`, `Collect.IntTy.wrap_in`, `Collect.IntTy.wrap_above`, `Collect.IntTy.wrap_below`, `Collect.IntTy.wrap_cases`, `Collect.IntTy.step_in`, `Collect.IntTy.mag_step`, `Collect.int8_valid`, `Collect.int16_valid`, `Collect.int32_valid`, `Collect.int64_valid`, `Collect.int_valid`, `Collect.uint8_valid`, `Collect.uint16_valid`, `Collect.uint32_valid`, `Collect.uint64_valid` |
 | V57 | `RangeStep` of a float, for `float32` and `float64`: a NaN in any argument gives no numbers, the first number is `from` whatever the step, and if the check first holds at the `k`th number the range yields the numbers before it and returns. A step of 0 panics when called. What the numbers are is P33's | Lean + diff | `Collect.floatSeq_nan`, `Collect.floatSeq_first`, `Collect.floatSeq_run`, `Collect.floatStep_zero`, `Collect.floatStep_returns` |
 | V58 | `Times(n, f)` yields `f(1)`, ..., `f(n)` for an `n` of `int`, and nothing for `n < 1` | Lean + diff | `Collect.times_run`, `Collect.times_nonpos` |
+| V59 | `Count` is the length, `Last` the last value, `All` the values, `SumBy` the sum, `Reduce` the left fold from the initial value, `MaxBy` and `MinBy` the largest and least key (not the value that has it), `MedianBy`, `ImplodeBy`, `JoinBy` and `JoinFinalBy` what their list function says, for a source that returns | Lean + diff | `Collect.count_value`, `Collect.last_value`, `Collect.all_value`, `Collect.each_value`, `Collect.sumBy_value`, `Collect.reduce_value`, `Collect.maxBy_value`, `Collect.minBy_value`, `Collect.medianBy_value`, `Collect.implodeBy_value`, `Collect.joinBy_eq`, `Collect.joinFinalBy_value`, `Collect.foldl_snoc_map`, `Collect.foldl_sum`, `Collect.foldl_max`, `Collect.foldl_min`, `Collect.foldl_last`, `Collect.foldl_count` |
+| V60 | `AvgBy` and `Percentage` are none exactly for no values, and otherwise the sum over the count and the matched over all, rounded; `MedianBy` is none exactly for no values. Which float it is is checked against Go bit for bit | Lean + diff | `Collect.avgBy_value`, `Collect.avgBy_none_iff`, `Collect.percentage_value`, `Collect.percentage_none_iff`, `Collect.medianOf_none_iff`, `Collect.medianBy_none_iff`, `Collect.foldl_pct`, `Collect.foldl_avg_count` |
+| V61 | `First` is the first value, `FirstWhere` the first that matches, `Contains`, `DoesntContain`, `Every`, `HasAny` and `IsEmpty` what `find?` and `any` say, `Get` the value of the first pair with the key, and `Search` the index of the first match or its key, and each is decided at the value that decides it, from a source that never returns too | Lean + diff | `Collect.first_value`, `Collect.first_none`, `Collect.isEmpty_value`, `Collect.isEmpty_true`, `Collect.firstWhere_some`, `Collect.firstWhere_none`, `Collect.firstWhere_diverges`, `Collect.contains_true`, `Collect.contains_false`, `Collect.doesntContain_value`, `Collect.doesntContain_false`, `Collect.every_false`, `Collect.every_true`, `Collect.get_first`, `Collect.get_none`, `Collect.hasAny_true`, `Collect.hasAny_false`, `Collect.search_value`, `Collect.search_none`, `Collect.searchKey_value` |
+| V62 | `After` is the value after the first that matches, and `Before` the value before it, and none for the first value | Lean + diff | `Collect.after_value`, `Collect.before_value`, `Collect.afterLoop_go`, `Collect.beforeLoop_go` |
+| V63 | `Has` is true exactly when every key is the key of a pair, `HasMany` when there are at least two values, `HasSole` when there is one, and `Sole` is the value of a collection of one, and not found or more than one for the others | Lean + diff | `Collect.hasLoop_value`, `Collect.has_value`, `Collect.hasMany_value`, `Collect.hasSole_value`, `Collect.sole_value` |
+| V64 | `MustFirst`, `MustLast`, `MustGet` and `MustSole` are the value of `First`, `Last`, `Get` and `Sole` when there is one, and panic exactly when there is none, and for `MustSole` when there are two | Lean + diff | `Collect.mustFirst_value`, `Collect.mustFirst_panics`, `Collect.mustLast_value`, `Collect.mustLast_panics`, `Collect.mustGet_value`, `Collect.mustGet_panics`, `Collect.mustSole_value`, `Collect.mustSole_none`, `Collect.mustSole_many` |
+| V65 | `Random` returns a value of the source, and none exactly for an empty one, for every valid draw. `ToMap` keeps the last value of a key. `MarshalJSONTo` writes the array or object of what each value marshals to, and is an error for the first that does not, and for a name written twice | Lean + diff | `Collect.random_value`, `Collect.foldl_random`, `Collect.toMap_value`, `Collect.toMap_last_wins`, `Collect.marshalArray_value`, `Collect.marshalObject_value`, `Collect.marshalObject_duplicate`, `Collect.jsonObjectLoop_value` |
 
 ## Laws and their counterexamples
 
@@ -161,6 +179,7 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | L71 | `Keys()` and `Values()` only look at the pairs: they yield each pair's key or value at the place the pair came, and end as the collection does. `Keyed` then `Values` is the collection, `KeyBy` then `Keys` is `Map` of the key function, and `KeyBy` then `Values` is the collection, as processes | Lean + diff | `Collect.keys_events`, `Collect.values_events`, `Collect.keys_fin`, `Collect.values_fin`, `Collect.values_keyed_eq`, `Collect.keys_keyBy`, `Collect.values_keyBy_eq` |
 | L72 | The keyed methods fuse as the plain ones do: `MapKV` of `MapKV` and `FilterKV` of `FilterKV` are one, and a `FilterKV` after a `MapKV` is a `MapKV` after a `FilterKV` of the composed predicate. A method that looks at positions only is natural in `Keys()` and `Values()`: the keys of `Take(n)` are `Take(n)` of the keys, and so for `Skip` and `Reverse` | Lean + diff | `Collect.keys_mapKV`, `Collect.mapKV_mapKV`, `Collect.filterKV_filterKV`, `Collect.filterKV_mapKV`, `Collect.out_map_take`, `Collect.out_map_skip`, `Collect.out_map_reverse`, `Collect.keys_take`, `Collect.values_take`, `Collect.keys_skip`, `Collect.values_skip`, `Collect.keys_reverse` |
 | L73 | Where keys are not kept: `Values()` then `Keyed` numbers the values again, `Union` yields a key that the collection did not have, and `Multiply` repeats a key with its value | Lean | `Collect.keyed_values_not_id`, `Collect.union_new_key`, `Collect.multiply_repeats_key` |
+| L74 | What the terminal methods are not: `Get` is the first pair of a key and `ToMap` keeps the last, `MaxBy` is the key and not the value, `HasMany` reads two values where `Count` reads every one, `Last` reads every value where `First` reads one, and `After` does not call `match` on the value it returns where `Before` calls it on the value that matched | Lean | `Collect.get_toMap_differ`, `Collect.maxBy_key`, `Collect.hasMany_vs_count`, `Collect.last_vs_first`, `Collect.after_before_calls` |
 | L12 | `Reverse` is an involution on a source that returns. It is not on one that does not: the reverse of the reverse yields nothing | Lean + diff | `Collect.reverse_reverse`, `Collect.reverse_involution_needs_finite` |
 | L13 | `SortByDesc` is not `Reverse` of `SortBy`: equal keys keep their order in each, so a tie comes out the other way round | Lean | `Collect.sortByDesc_not_reverse_sortBy` |
 | L14 | `UniqueBy` is idempotent, and is not the dropping of a value equal to the one before | Lean + diff | `Collect.uniqueBy_idem`, `Collect.unique_not_adjacent`, `Collect.dedupGo_of_nodup`, `Collect.stableSort_idem` |
@@ -277,43 +296,43 @@ Every exported function and method of the package has a row, and `proof/coverage
 | `WhereInstanceOf` | C K | wrappers | Open |
 | `WhereNotBetweenBy` | C K | wrappers | Open |
 | `WhereNotInBy` | C K | wrappers | Open |
-| `After` | C K | terminals | Open |
-| `All` | C | terminals | Open |
-| `AvgBy` | C K | terminals | Open |
-| `Before` | C K | terminals | Open |
-| `Contains` | C K | terminals | Open |
-| `Count` | C K | terminals | Open |
-| `DoesntContain` | C K | terminals | Open |
-| `Each` | C K | terminals | Open |
-| `Every` | C K | terminals | Open |
-| `First` | C K | terminals | Open |
-| `FirstWhere` | C K | terminals | Open |
-| `Get` | K | terminals | Open |
-| `Has` | K | terminals | Open |
-| `HasAny` | K | terminals | Open |
-| `HasMany` | C K | terminals | Open |
-| `HasSole` | C K | terminals | Open |
-| `ImplodeBy` | C K | terminals | Open |
-| `IsEmpty` | C K | terminals | Open |
-| `IsNotEmpty` | C K | terminals | Open |
-| `JoinBy` | C K | terminals | Open |
-| `JoinFinalBy` | C K | terminals | Open |
-| `Last` | C K | terminals | Open |
-| `MarshalJSONTo` | C K | terminals | Open |
-| `MaxBy` | C K | terminals | Open |
-| `MedianBy` | C K | terminals | Open |
-| `MinBy` | C K | terminals | Open |
-| `MustFirst` | C K | terminals | Open |
-| `MustGet` | K | terminals | Open |
-| `MustLast` | C K | terminals | Open |
-| `MustSole` | C K | terminals | Open |
-| `Percentage` | C K | terminals | Open |
-| `Random` | C K | terminals | Open |
-| `Reduce` | C K | terminals | Open |
-| `Search` | C K | terminals | Open |
-| `Sole` | C K | terminals | Open |
-| `SumBy` | C K | terminals | Open |
-| `ToMap` | K | terminals | Open |
+| `After` | C K | terminals | P34 R64 V62 L74 |
+| `All` | C | terminals | P34 R62 V59 |
+| `AvgBy` | C K | terminals | P34 P35 R62 R68 V60 |
+| `Before` | C K | terminals | P34 R64 V62 L74 |
+| `Contains` | C K | terminals | P34 R63 V61 |
+| `Count` | C K | terminals | P34 R62 V59 |
+| `DoesntContain` | C K | terminals | P34 R63 V61 |
+| `Each` | C K | terminals | P34 R62 R68 V59 |
+| `Every` | C K | terminals | P34 R63 V61 |
+| `First` | C K | terminals | P34 R61 V61 L74 |
+| `FirstWhere` | C K | terminals | P34 R63 V61 |
+| `Get` | K | terminals | P34 R63 V61 L74 |
+| `Has` | K | terminals | P34 R65 V63 |
+| `HasAny` | K | terminals | P34 R63 V61 |
+| `HasMany` | C K | terminals | P34 R66 V63 L74 |
+| `HasSole` | C K | terminals | P34 R66 V63 |
+| `ImplodeBy` | C K | terminals | P34 R62 V59 |
+| `IsEmpty` | C K | terminals | P34 R61 V61 |
+| `IsNotEmpty` | C K | terminals | P34 R61 V61 |
+| `JoinBy` | C K | terminals | P34 R62 V59 |
+| `JoinFinalBy` | C K | terminals | P34 R62 V59 |
+| `Last` | C K | terminals | P34 R62 V59 L74 |
+| `MarshalJSONTo` | C K | terminals | P34 P35 R67 V65 |
+| `MaxBy` | C K | terminals | P34 R62 R68 V59 L74 |
+| `MedianBy` | C K | terminals | P34 R62 V59 V60 |
+| `MinBy` | C K | terminals | P34 R62 R68 V59 |
+| `MustFirst` | C K | terminals | P34 R61 V64 |
+| `MustGet` | K | terminals | P34 R63 V64 |
+| `MustLast` | C K | terminals | P34 R62 V64 |
+| `MustSole` | C K | terminals | P34 R66 V64 |
+| `Percentage` | C K | terminals | P34 P35 R62 R68 V60 |
+| `Random` | C K | terminals | P34 P35 R62 V65 |
+| `Reduce` | C K | terminals | P34 R62 R68 V59 |
+| `Search` | C K | terminals | P34 R63 V61 |
+| `Sole` | C K | terminals | P34 R66 V63 |
+| `SumBy` | C K | terminals | P34 P35 R62 R68 V59 |
+| `ToMap` | K | terminals | P34 R62 V65 L74 |
 | `FromEntries` | fn | sources | P31 R57 R58 V55 L62 |
 | `FromMap` | fn | sources | P31 P33 R57 V54 L66 |
 | `FromSeq` | fn | sources | P6 P32 R57 |

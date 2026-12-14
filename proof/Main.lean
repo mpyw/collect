@@ -44,6 +44,15 @@ source of `Ensure` gives strings (a list gives them as JSON strings). Its
 answer has a `result` as well: the values of the source that `Shuffle` and
 `RandomN` choose from, which the Go side checks what it yields against.
 
+A run of `{"world": "terminals", ...}` is a method that returns a value
+(`method`), on a `Collection[int]` or, with `keyed`, a `KeyedCollection[int, int]`.
+There is no consumer. `arg` is the predicate or function, `sel` what a keyed one
+reads of the pair, and `initial`, `precision`, `sep`, `glue`, `finalGlue`, `key`,
+`keys`, `badMod` and `keyShapes` are the other arguments of the methods that
+take them. An event is `r<t>` for a read and `c:<v>` for a call of the caller's
+function with `v`, and the answer has a `result`: what the method returned as a
+string, a float as its bits, and for `random` the values it may choose from.
+
 The answer is `{"events": [...], "outcome": ..., "built": n}`. An event is
 `"r<t>"` for a read of the source numbered `t` and `"y:v:t"` or `"y:v:f"` for a call of
 `yield` with `v`, which the consumer answered true or false. A pair is
@@ -702,6 +711,169 @@ def runState (j : Json) : Except String Json := do
       pure (runsAnswer toString (Proc.partitionRuns p.eval (closeIf closing src) false runs))
   | other => throw s!"unknown method {other}"
 
+
+/-! ## The world `terminals` -/
+
+/-- The events of a call of a terminal method, in order: `r<t>` for a read
+of the source numbered `t`, and `c:<v>` for a call of the caller's function
+with `v`. -/
+def tmEvents (fmt : α → String) : Tm α ρ → List String
+  | .ret _ => []
+  | .read t k => s!"r{t}" :: tmEvents fmt k
+  | .call v k => s!"c:{fmt v}" :: tmEvents fmt k
+  | .diverge => []
+  | .panic => []
+
+def tmAnswer (fmt : α → String) (res : ρ → String) (m : Tm α ρ) : Json :=
+  let (outcome, result) := match m.final with
+    | .ret r => ("returned", res r)
+    | .diverged => ("diverged", "")
+    | .panicked => ("panicked", "")
+  Json.mkObj [
+    ("events", Json.arr ((tmEvents fmt m).map Json.str).toArray),
+    ("outcome", Json.str outcome), ("built", Json.num 0), ("result", Json.str result)]
+
+def optS (fmt : α → String) : Option α → String
+  | some v => fmt v
+  | none => "none"
+
+def boolS (b : Bool) : String := if b then "true" else "false"
+
+def floatS (f : Float) : String := toString f.toBits
+
+def jsonS : JsonR → String
+  | .doc s => s
+  | .err => "error"
+
+def soleS (fmt : α → String) : SoleR α → String
+  | .found v => fmt v
+  | .notFound => "notfound"
+  | .multiple => "multiple"
+
+/-- The methods that a `Collection` and a `KeyedCollection` both have, over
+the values `c`, which are integers or pairs. `pr` and `fn` are what the
+generator's predicate and function make of a value. -/
+def runCommon (j : Json) (fmt : α → String) (pr : Json → Except String (α → Bool))
+    (fn : Json → Except String (α → Int)) (c : Proc α) : Except String Json := do
+  let arg := fun (_ : Unit) => j.getObjVal? "arg"
+  let p := fun (_ : Unit) => do pr (← arg ())
+  let f := fun (_ : Unit) => do fn (← arg ())
+  let sep := (j.getObjValAs? String "sep").toOption.getD ""
+  match (← j.getObjValAs? String "method") with
+  | "first" => pure (tmAnswer fmt (optS fmt) (first c))
+  | "mustFirst" => pure (tmAnswer fmt fmt (mustFirst c))
+  | "last" => pure (tmAnswer fmt (optS fmt) (last c))
+  | "mustLast" => pure (tmAnswer fmt fmt (mustLast c))
+  | "count" => pure (tmAnswer fmt toString (count c))
+  | "isEmpty" => pure (tmAnswer fmt boolS (isEmpty c))
+  | "isNotEmpty" => pure (tmAnswer fmt boolS (isNotEmpty c))
+  | "each" => pure (tmAnswer fmt (fun _ => "") (each c))
+  | "firstWhere" => pure (tmAnswer fmt (optS fmt) (firstWhere (← p ()) c))
+  | "contains" => pure (tmAnswer fmt boolS (contains (← p ()) c))
+  | "doesntContain" => pure (tmAnswer fmt boolS (doesntContain (← p ()) c))
+  | "every" => pure (tmAnswer fmt boolS (every (← p ()) c))
+  | "hasMany" => pure (tmAnswer fmt boolS (hasMany c))
+  | "hasSole" => pure (tmAnswer fmt boolS (hasSole c))
+  | "sole" => pure (tmAnswer fmt (soleS fmt) (sole c))
+  | "mustSole" => pure (tmAnswer fmt fmt (mustSole c))
+  | "after" => pure (tmAnswer fmt (optS fmt) (after (← p ()) c))
+  | "before" => pure (tmAnswer fmt (optS fmt) (before (← p ()) c))
+  | "sumBy" => pure (tmAnswer fmt toString (sumBy (← f ()) c))
+  | "reduce" =>
+    let g ← f ()
+    let initial ← j.getObjValAs? Int "initial"
+    pure (tmAnswer fmt toString (reduce (fun (acc : Int) v => acc * 2 + g v) initial c))
+  | "avgBy" =>
+    let g ← f ()
+    pure (tmAnswer fmt (optS floatS) (avgBy (fun v => Float.ofInt (g v)) c))
+  | "percentage" =>
+    let precision ← j.getObjValAs? Int "precision"
+    pure (tmAnswer fmt (optS floatS) (percentage (← p ()) precision c))
+  | "maxBy" => pure (tmAnswer fmt (optS toString) (maxBy (← f ()) c))
+  | "minBy" => pure (tmAnswer fmt (optS toString) (minBy (← f ()) c))
+  | "medianBy" => pure (tmAnswer fmt (optS floatS) (medianBy (← f ()) c))
+  | "implodeBy" =>
+    let g ← f ()
+    pure (tmAnswer fmt id (implodeBy (fun v => toString (g v)) sep c))
+  | "joinBy" =>
+    let g ← f ()
+    pure (tmAnswer fmt id (joinBy (fun v => toString (g v)) sep c))
+  | "joinFinalBy" =>
+    let g ← f ()
+    let glue ← j.getObjValAs? String "glue"
+    let finalGlue ← j.getObjValAs? String "finalGlue"
+    pure (tmAnswer fmt id (joinFinalBy (fun v => toString (g v)) glue finalGlue c))
+  | "random" =>
+    -- Random is not compared: the answer lists the values it may choose
+    -- from, and the events of its run are exact.
+    let m := random (fun _ => 0) c
+    pure (tmAnswer fmt (fun r => match r with
+      | none => "none"
+      | some _ => "some:" ++ " ".intercalate (c.out.map fmt)) m)
+  | other => throw s!"unknown method {other}"
+
+/-- What a key of the JSON test is named, by its shape: a string, a number,
+a boolean, and the two that are not a name (an array, `null`). -/
+def keyName (shapes : List Int) (k : Int) : Option String :=
+  match shapes.getD (k.toNat % 4) 0 with
+  | 0 => some s!"\"k{k}\""
+  | 1 => some s!"\"{k}\""
+  | 2 => some (if k % 2 = 0 then "\"true\"" else "\"false\"")
+  | _ => none
+
+def badEnc (m : Int) (v : Int) : Option String :=
+  if m ≠ 0 ∧ Int.tmod v m = 0 then none else some (toString v)
+
+def showMap (m : List (Int × Int)) : String :=
+  " ".intercalate (((m.mergeSort (fun a b => decide (a.1 ≤ b.1)))).map fun p => s!"{p.1}={p.2}")
+
+def runTerminals (j : Json) : Except String Json := do
+  let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+  let closing := (j.getObjValAs? Bool "closing").toOption.getD false
+  let s ← j.getObjVal? "source"
+  let method ← j.getObjValAs? String "method"
+  let badMod := (j.getObjValAs? Int "badMod").toOption.getD 0
+  let shapes := match j.getObjVal? "keyShapes" with
+    | .ok (.arr a) => a.toList.map fun x => (x.getInt?.toOption.getD 0)
+    | _ => []
+  if !keyed then
+    let c := closeIf closing (← sourceFrom 0 s (fun _ v => v) (·.getInt?))
+    match method with
+    | "all" => pure (tmAnswer toString (fun l => " ".intercalate (l.map toString)) (all c))
+    | "search" =>
+      let p ← predOf (← j.getObjVal? "arg")
+      pure (tmAnswer toString (optS toString) (search p.eval c))
+    | "marshalJSONTo" =>
+      pure (tmAnswer toString jsonS (marshalArray (badEnc badMod) c))
+    | _ => runCommon j toString (fun a => do pure (← predOf a).eval) (fun a => do pure (← fnOf a).eval) c
+  else
+    let c := closeIf closing (← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson)
+    let sl ← selOf j
+    let kp := fun (a : Json) => do
+      let p ← predOf a
+      pure (fun (x : Int × Int) => p.eval (sl x))
+    let kf := fun (a : Json) => do
+      let f ← fnOf a
+      pure (fun (x : Int × Int) => f.eval (sl x))
+    match method with
+    | "search" =>
+      let p ← kp (← j.getObjVal? "arg")
+      pure (tmAnswer showPair (optS toString) (searchKey p c))
+    | "get" =>
+      let k ← j.getObjValAs? Int "key"
+      pure (tmAnswer showPair (optS toString) (get k c))
+    | "mustGet" =>
+      let k ← j.getObjValAs? Int "key"
+      pure (tmAnswer showPair toString (mustGet k c))
+    | "has" | "hasAny" =>
+      let keys := ((j.getObjValAs? (Array Json) "keys").toOption.getD #[]).toList.filterMap (·.getInt?.toOption)
+      if method == "has" then pure (tmAnswer showPair boolS (has keys c))
+      else pure (tmAnswer showPair boolS (hasAny keys c))
+    | "toMap" => pure (tmAnswer showPair showMap (toMap c))
+    | "marshalJSONTo" =>
+      pure (tmAnswer showPair jsonS (marshalObject (keyName shapes) (badEnc badMod) c))
+    | _ => runCommon j showPair kp kf c
+
 def run (j : Json) : Except String Json := do
   let a ← consumerOf j
   match (← j.getObjValAs? String "world") with
@@ -733,6 +905,7 @@ def run (j : Json) : Except String Json := do
   | "groups" => runGroups j a
   | "sources" => runSources j a
   | "state" => runState j
+  | "terminals" => runTerminals j
   | other => throw s!"unknown world {other}"
 
 def handle (line : String) : Json :=

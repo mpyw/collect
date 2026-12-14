@@ -38,3 +38,7 @@ import Collect.SourcesRange
 import Collect.SourcesFloat
 import Collect.SourcesTimes
 import Collect.State
+import Collect.Terminals
+import Collect.TerminalsLoops
+import Collect.TerminalsGo
+import Collect.TerminalsClaims
