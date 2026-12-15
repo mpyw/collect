@@ -333,7 +333,9 @@ Run every step and report every failure
 ```go
 // errors.Join drops the nil errors.
 err := errors.Join(collect.FromSlice(ids).
-	Map(func(id int) error { return deleteUser(id) }).
+	Map(func(id int) error {
+		return deleteUser(id)
+	}).
 	All()...)
 ```
 
@@ -349,11 +351,24 @@ Keep the results and every failure
 
 ```go
 ok, failed := collect.FromSlice(ids).
-	Map(func(id int) collect.Tuple2[User, error] { return collect.T2(findUser(id)) }).
-	Partition(func(r collect.Tuple2[User, error]) bool { return r.B == nil })
+	Map(func(id int) collect.Tuple2[User, error] {
+		return collect.T2(findUser(id))
+	}).
+	Partition(func(r collect.Tuple2[User, error]) bool {
+		return r.B == nil
+	})
 
-users := ok.Map(func(r collect.Tuple2[User, error]) User { return r.A }).All()
-err := errors.Join(failed.Map(func(r collect.Tuple2[User, error]) error { return r.B }).All()...)
+users := ok.
+	Map(func(r collect.Tuple2[User, error]) User {
+		return r.A
+	}).
+	All()
+
+err := errors.Join(failed.
+	Map(func(r collect.Tuple2[User, error]) error {
+		return r.B
+	}).
+	All()...)
 ```
 
 </td>
