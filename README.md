@@ -279,18 +279,18 @@ When a step can fail, leave the chain and write the step as a loop.
 The `return` then shows where the code stops:
 
 ```go
-var secrets []corev1.Secret
-for m := range collect.FromSlice(team.Spec.Members).Filter(isActive).Seq() {
-	var s corev1.Secret
-	if err := c.Get(ctx, m.SecretRef, &s); err != nil {
+var users []User
+for id := range collect.FromSlice(ids).UniqueBy(collect.Identity).Seq() {
+	u, err := findUser(id)
+	if err != nil {
 		return err
 	}
-	secrets = append(secrets, s)
+	users = append(users, u)
 }
 ```
 
 Keep the chain for the steps that cannot fail.
-They can come before the loop, as `Filter` does above, or after it, on [`FromSlice(secrets)`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice).
+They can come before the loop, as `UniqueBy` does above, or after it, on [`FromSlice(users)`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice).
 A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq2), such as a paged list. Range over it in the same way.
 
 | To | Write |
@@ -301,17 +301,17 @@ A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq
 | Keep the results and every failure | `Map` each value to a [`Tuple2[U, error]`](https://pkg.go.dev/github.com/mpyw/collect#Tuple2), then split them with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) |
 
 ```go
-ok, failed := collect.FromSlice(members).
-	Map(func(m Member) collect.Tuple2[Object, error] { return collect.T2(apply(m)) }).
-	Partition(func(r collect.Tuple2[Object, error]) bool { return r.B == nil })
+ok, failed := collect.FromSlice(ids).
+	Map(func(id int) collect.Tuple2[User, error] { return collect.T2(findUser(id)) }).
+	Partition(func(r collect.Tuple2[User, error]) bool { return r.B == nil })
 
-applied := ok.Map(func(r collect.Tuple2[Object, error]) Object { return r.A }).All()
-err := errors.Join(failed.Map(func(r collect.Tuple2[Object, error]) error { return r.B }).All()...)
+users := ok.Map(func(r collect.Tuple2[User, error]) User { return r.A }).All()
+err := errors.Join(failed.Map(func(r collect.Tuple2[User, error]) error { return r.B }).All()...)
 ```
 
 > [!WARNING]
 > Split the results with `Partition`, which reads the source once for both.
-> Reading the mapped collection twice, once for the values and once for the errors, calls `apply` twice for each member.
+> Reading the mapped collection twice, once for the values and once for the errors, calls `findUser` twice for each ID.
 
 ## Keys when you want them
 
