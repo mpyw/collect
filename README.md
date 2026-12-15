@@ -17,8 +17,12 @@ Lazy, chainable collections for Go, in the manner of [Laravel's LazyCollection](
 
 ```go
 names := collect.Of(users...).
-	Filter(func(u User) bool { return u.Age >= 20 }).
-	Map(func(u User) string { return u.Name }).
+	Filter(func(u User) bool {
+		return u.Age >= 20
+	}).
+	Map(func(u User) string {
+		return u.Name
+	}).
 	All()
 ```
 
@@ -39,12 +43,16 @@ go get github.com/mpyw/collect
 
 A [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) wraps an [`iter.Seq[T]`](https://pkg.go.dev/iter#Seq).
 A method builds a new sequence and runs nothing.
+Only [`Eager`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Eager), [`Ensure`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Ensure), [`Combine`](https://pkg.go.dev/github.com/mpyw/collect#Combine) and [`RandomN`](https://pkg.go.dev/github.com/mpyw/collect#Collection.RandomN) read when they are called, as each returns a result that needs every value.
 The values flow only when a terminal method, such as [`All()`](https://pkg.go.dev/github.com/mpyw/collect#Collection.All), reads them.
 So an endless sequence is fine, as long as something ends it:
 
 ```go
+// naturals yields 1, 2, 3, ...
 squares := collect.FromSeq(naturals).
-	Map(func(n int) int { return n * n }).
+	Map(func(n int) int {
+		return n * n
+	}).
 	Take(5).
 	All()
 // [1 4 9 16 25]
@@ -58,13 +66,16 @@ squares := collect.FromSeq(naturals).
 | [`FromSeq2(seq)`](https://pkg.go.dev/github.com/mpyw/collect#FromSeq2), [`FromMap(m)`](https://pkg.go.dev/github.com/mpyw/collect#FromMap) | An [`iter.Seq2[K, V]`](https://pkg.go.dev/iter#Seq2) or a map, as a keyed collection |
 | [`Range(from, to)`](https://pkg.go.dev/github.com/mpyw/collect#Range), [`RangeStep(from, to, step)`](https://pkg.go.dev/github.com/mpyw/collect#RangeStep) | Numbers, counting up or down |
 | [`Times(n, f)`](https://pkg.go.dev/github.com/mpyw/collect#Times) | What `f` returns for 1 to `n` |
-| [`Combine(keys, values)`](https://pkg.go.dev/github.com/mpyw/collect#Combine) | Two collections, as the keys and the values of a keyed collection |
+| [`Combine(keys, values)`](https://pkg.go.dev/github.com/mpyw/collect#Combine) | Two collections, as the keys and the values of a keyed collection. It reads both when it is called |
 
 A collection reads its source again on each read, so it is as reusable as its source.
 One from [`Of`](https://pkg.go.dev/github.com/mpyw/collect#Of), [`FromSlice`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice) or [`FromMap`](https://pkg.go.dev/github.com/mpyw/collect#FromMap) reads the same values every time, and needs no [`Remember()`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Remember):
 
 ```go
-evens := collect.Of(1, 2, 3, 4).Filter(func(n int) bool { return n%2 == 0 })
+evens := collect.Of(1, 2, 3, 4).
+	Filter(func(n int) bool {
+		return n%2 == 0
+	})
 
 evens.All() // [2 4]
 evens.All() // [2 4], read again from the start
@@ -84,8 +95,9 @@ kept.All() // [1 2 3]
 kept.All() // [1 2 3], from what Remember kept
 ```
 
-Go cannot tell these apart by type, as PHP tells a generator function from a [`Generator`](https://www.php.net/manual/en/class.generator.php) object.
-It depends on where the [`iter.Seq`](https://pkg.go.dev/iter#Seq) keeps its state:
+PHP tells a generator function from a [`Generator`](https://www.php.net/manual/en/class.generator.php) object by its type.
+In Go, both are an [`iter.Seq`](https://pkg.go.dev/iter#Seq).
+The difference is where the [`iter.Seq`](https://pkg.go.dev/iter#Seq) keeps its state:
 
 | An [`iter.Seq`](https://pkg.go.dev/iter#Seq) that | Each call | Like PHP's |
 | --- | --- | --- |
@@ -124,7 +136,7 @@ They are still lazy: they read when the result is read, not when they are called
 | [`SortBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortBy), [`SortByDesc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortByDesc), [`SortFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortFunc), [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy) and the like, [`Reverse`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Reverse), [`Shuffle`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Shuffle) | The first value is known only at the end |
 | [`GroupBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.GroupBy), [`CountBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.CountBy), [`ModeBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.ModeBy), [`MapToGroups`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MapToGroups) | A group is complete only at the end |
 | [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) | It reads once for both of its results, and keeps them |
-| [`Take(-n)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Take), [`Slice`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Slice) with a negative value, [`Pad(-n, v)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Pad), [`Split`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Split), [`SplitIn`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SplitIn) | They count from the end |
+| [`Take(-n)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Take), [`Slice`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Slice) with a negative value, [`Pad(-n, v)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Pad), [`Split`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Split), [`SplitIn`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SplitIn) | They count from the end, or need the total count |
 | [`DiffBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffBy), [`IntersectBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectBy) and the like | They read the other collection whole |
 
 ## Key functions and `Identity`
@@ -161,8 +173,11 @@ prices.SortBy(collect.Key).ToMap()         // map[chair:100 desk:200], in no ord
 > [`fmt`](https://pkg.go.dev/fmt) prints a map sorted by key, which hides this.
 > Use [`Entries().All()`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Entries) or [`Keys().All()`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Keys) to keep the order.
 
-A function that a method also applies to another collection takes only what it compares, so [`Identity`](https://pkg.go.dev/github.com/mpyw/collect#Identity) fits it.
-[`DiffBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffBy), [`IntersectBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectBy), [`DiffAssocBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.DiffAssocBy), [`IntersectAssocBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.IntersectAssocBy) and [`FlipBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.FlipBy) take a value, and [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy) and [`SortKeysByDesc`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysByDesc) a key.
+Some methods pass only a value, or only a key, to their function, so [`Identity`](https://pkg.go.dev/github.com/mpyw/collect#Identity) fits them:
+
+| Takes a value | Takes a key |
+| --- | --- |
+| [`DiffBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffBy), [`IntersectBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectBy), [`DiffAssocBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.DiffAssocBy), [`IntersectAssocBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.IntersectAssocBy), [`FlipBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.FlipBy) | [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy), [`SortKeysByDesc`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysByDesc) |
 
 | A function that | Name | Examples |
 | --- | --- | --- |
@@ -185,7 +200,7 @@ A function that a method also applies to another collection takes only what it c
 
 There may be nothing, and that is the only way to fail.
 
-[`First`](https://pkg.go.dev/github.com/mpyw/collect#Collection.First), [`Last`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Last), [`Get`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Get), [`Search`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Search), [`MaxBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MaxBy), [`AvgBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.AvgBy)
+[`First`](https://pkg.go.dev/github.com/mpyw/collect#Collection.First), [`Last`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Last), [`Get`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Get), [`MaxBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MaxBy), [`AvgBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.AvgBy)
 
 </td>
 <td>
@@ -231,7 +246,7 @@ if errors.Is(err, collect.ErrMultipleItemsFound) {
 </td>
 <td>
 
-You know it cannot fail. Its name is `Must` and the name of the method above.
+You know it cannot fail. Its name is `Must` plus the name of the method above.
 
 [`MustFirst`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MustFirst), [`MustLast`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MustLast), [`MustGet`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.MustGet), [`MustSole`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MustSole), [`MustEnsure`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MustEnsure), [`MustCombine`](https://pkg.go.dev/github.com/mpyw/collect#MustCombine)
 
@@ -269,14 +284,27 @@ collect.RangeStep(0, 1, 0) // panics
 </tr>
 </table>
 
-Every error wraps one of the package's errors, so [`errors.Is`](https://pkg.go.dev/errors#Is) tells them apart.
+Every error is, or wraps, one of the package's `Err*` values, so [`errors.Is`](https://pkg.go.dev/errors#Is) tells them apart.
 A `Must` method panics with the same error.
 
 ## Steps that can fail
 
 A function that a method takes returns no `error`.
-When a step can fail, leave the chain and write the step as a loop.
-The `return` then shows where the code stops:
+When a step can fail, pick the way to handle the failure from the table below.
+To stop at the first error, write the step as a loop, whose `return` shows where the code stops.
+The other rows keep the chain.
+Keep the chain for the steps that cannot fail, before or after the loop.
+A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq2), such as a paged list. The last row ranges over one.
+
+<table>
+<tr><th>To</th><th>Write</th></tr>
+<tr>
+<td>
+
+Stop at the first error
+
+</td>
+<td>
 
 ```go
 var users []User
@@ -289,28 +317,101 @@ for id := range collect.FromSlice(ids).UniqueBy(collect.Identity).Seq() {
 }
 ```
 
-Keep the chain for the steps that cannot fail.
-They can come before the loop, as `UniqueBy` does above, or after it, on [`FromSlice(users)`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice).
-A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq2), such as a paged list. Range over it in the same way.
+</td>
+</tr>
+<tr>
+<td>
 
-| To | Write |
-| --- | --- |
-| Stop at the first error | A loop that returns it, as above |
-| Skip the values that fail | [`FilterMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FilterMap), with a function that returns false for them |
-| Run every step and report every failure | `errors.Join(c.Map(f).All()...)`, where `f` returns an `error`. [`errors.Join`](https://pkg.go.dev/errors#Join) drops the nil ones |
-| Keep the results and every failure | `Map` each value to a [`Tuple2[U, error]`](https://pkg.go.dev/github.com/mpyw/collect#Tuple2), then split them with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) |
+Skip the values that fail
+
+</td>
+<td>
+
+```go
+users := collect.FromSlice(ids).
+	FilterMap(func(id int) (User, bool) {
+		u, err := findUser(id)
+		return u, err == nil
+	}).
+	All()
+```
+
+</td>
+</tr>
+<tr>
+<td>
+
+Run every step and report every failure
+
+</td>
+<td>
+
+```go
+// errors.Join drops the nil errors.
+err := errors.Join(collect.FromSlice(ids).
+	Map(func(id int) error {
+		return deleteUser(id)
+	}).
+	All()...)
+```
+
+</td>
+</tr>
+<tr>
+<td>
+
+Keep the results and every failure
+
+</td>
+<td>
 
 ```go
 ok, failed := collect.FromSlice(ids).
-	Map(func(id int) collect.Tuple2[User, error] { return collect.T2(findUser(id)) }).
-	Partition(func(r collect.Tuple2[User, error]) bool { return r.B == nil })
+	Map(func(id int) collect.Tuple2[User, error] {
+		return collect.T2(findUser(id))
+	}).
+	Partition(func(r collect.Tuple2[User, error]) bool {
+		return r.B == nil
+	})
 
-users := ok.Map(func(r collect.Tuple2[User, error]) User { return r.A }).All()
-err := errors.Join(failed.Map(func(r collect.Tuple2[User, error]) error { return r.B }).All()...)
+users := ok.
+	Map(func(r collect.Tuple2[User, error]) User {
+		return r.A
+	}).
+	All()
+
+err := errors.Join(failed.
+	Map(func(r collect.Tuple2[User, error]) error {
+		return r.B
+	}).
+	All()...)
 ```
 
+</td>
+</tr>
+<tr>
+<td>
+
+Read a source that can fail
+
+</td>
+<td>
+
+```go
+for page, err := range pages {
+	if err != nil {
+		return err
+	}
+	use(page)
+}
+```
+
+</td>
+</tr>
+</table>
+
 > [!WARNING]
-> Split the results with `Partition`, which reads the source once for both.
+> Split the results with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition), which reads the source once for both.
 > Reading the mapped collection twice, once for the values and once for the errors, calls `findUser` twice for each ID.
 
 ## Keys when you want them
@@ -322,7 +423,9 @@ A [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) has n
 
 ```go
 odd := collect.Of(10, 11, 12, 13).Keyed().
-	Filter(func(i, v int) bool { return v%2 == 1 })
+	Filter(func(_, v int) bool {
+		return v%2 == 1
+	})
 
 odd.Keys().All()   // [1 3]
 odd.Values().All() // [11 13]
@@ -332,7 +435,7 @@ A [`KeyedCollection[K, V]`](https://pkg.go.dev/github.com/mpyw/collect#KeyedColl
 It has every method of [`Collection`](https://pkg.go.dev/github.com/mpyw/collect#Collection) but [`All`](https://pkg.go.dev/github.com/mpyw/collect#Collection.All), [`Keyed`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Keyed), [`Pad`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Pad), [`Zip2`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Zip2) to [`Zip5`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Zip5) and [`CrossJoin`](https://pkg.go.dev/github.com/mpyw/collect#Collection.CrossJoin), and each keeps the keys.
 Its functions take the key first, as [`maps.All`](https://pkg.go.dev/maps#All) yields it.
 A method that returns a value returns the pair instead: [`First()`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.First) is `(K, V, bool)`.
-It also has the methods of keys: [`Get`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Get), [`Has`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Has), [`Only`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Only), [`Except`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Except), [`FlipBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.FlipBy), [`Union`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Union), [`Replace`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Replace), [`DiffKeys`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.DiffKeys), [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy) and more.
+It also has methods that work on keys: [`Get`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Get), [`Has`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Has), [`Only`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Only), [`Except`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Except), [`FlipBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.FlipBy), [`Union`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Union), [`Replace`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Replace), [`DiffKeys`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.DiffKeys), [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy) and more.
 [`Entries()`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Entries) returns its pairs in order, as a [`Collection`](https://pkg.go.dev/github.com/mpyw/collect#Collection) of [`Entry`](https://pkg.go.dev/github.com/mpyw/collect#Entry) values, with every repeated key.
 [`collect.FromEntries`](https://pkg.go.dev/github.com/mpyw/collect#FromEntries) turns them back into a [`KeyedCollection`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection), and [`collect.E(k, v)`](https://pkg.go.dev/github.com/mpyw/collect#E) makes an [`Entry`](https://pkg.go.dev/github.com/mpyw/collect#Entry) with its types inferred.
 
@@ -358,11 +461,11 @@ quads.MustFirst().MustFirst().All() // [1 2]
 [`FlatMap(collect.Identity)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap) flattens chunks again.
 
 > [!NOTE]
-> In the documentation, [`Chunk`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk) reads [`Chunk[C interface{ Collection[T] }](size int) Collection[C]`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk).
+> pkg.go.dev shows [`Chunk`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk) as [`Chunk[C interface{ Collection[T] }](size int) Collection[C]`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk).
 > `C` is always [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection), and Go infers it. Write [`c.Chunk(2)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Chunk).
-> A compiler error may still name `C`, [`E`](https://pkg.go.dev/github.com/mpyw/collect#E) or `Z`: they are these pinned parameters.
+> A compiler error may still name `C`, `E` or `Z`: they are these pinned parameters.
 >
-> A method of [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) cannot return [`Collection[Collection[T]]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) in Go.
+> A method of [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) cannot return `Collection[Collection[T]]` in Go.
 > The compiler reports an "instantiation cycle" ([golang/go#80172](https://github.com/golang/go/issues/80172)).
 > The type parameter `C` avoids that, and the result is the same type.
 > [`Zip2`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Zip2) and [`CrossJoin`](https://pkg.go.dev/github.com/mpyw/collect#Collection.CrossJoin) return [`Tuple2`](https://pkg.go.dev/github.com/mpyw/collect#Tuple2) values the same way.
@@ -404,9 +507,11 @@ a == b                   // does not compile
 <td>
 
 ```go
-fmt.Println(c.All())         // [1 2]
+fmt.Println(c.All())           // [1 2]
 slices.Equal(a.All(), b.All()) // true
-for v := range c.Seq() {}
+for v := range c.Seq() {
+	fmt.Println(v)
+}
 ```
 
 </td>
@@ -414,7 +519,7 @@ for v := range c.Seq() {}
 <tr>
 <td>
 
-[`IsEmpty`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IsEmpty), [`HasSole`](https://pkg.go.dev/github.com/mpyw/collect#Collection.HasSole), [`HasMany`](https://pkg.go.dev/github.com/mpyw/collect#Collection.HasMany) and [`First`](https://pkg.go.dev/github.com/mpyw/collect#Collection.First) read values only to answer. A source that can be read once loses them
+[`IsEmpty`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IsEmpty), [`IsNotEmpty`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IsNotEmpty), [`HasSole`](https://pkg.go.dev/github.com/mpyw/collect#Collection.HasSole) and [`HasMany`](https://pkg.go.dev/github.com/mpyw/collect#Collection.HasMany) read values only to answer. A source that can be read once loses them
 
 </td>
 <td>
@@ -486,7 +591,7 @@ c.FlatMap(collect.FromSlice)
 <tr>
 <td>
 
-A method of your own generic type that returns it over [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection), or over [`Entry[int, T]`](https://pkg.go.dev/github.com/mpyw/collect#Entry), is an instantiation cycle too
+Your own generic type hits the same cycle. A method of `Box[T]` cannot return `Box[collect.Collection[T]]`
 
 </td>
 <td>
@@ -554,7 +659,7 @@ f := c.Chunk[collect.Collection[int]]
 <tr>
 <td>
 
-Go 1.26 and 1.27's linker panics on `reflect.TypeFor[T]().Comparable()` for a struct or array that needs a generated equality, such as [`Entry[int, string]`](https://pkg.go.dev/github.com/mpyw/collect#Entry). It is a bug of Go, [golang/go#81990](https://github.com/golang/go/issues/81990), fixed for Go 1.27.3
+Go 1.27.0 to 1.27.2 panic in the linker on `reflect.TypeFor[T]().Comparable()` for a struct or array that needs a generated equality, such as [`Entry[int, string]`](https://pkg.go.dev/github.com/mpyw/collect#Entry). It is a bug of Go, [golang/go#81990](https://github.com/golang/go/issues/81990). Use Go 1.27.3 or later
 
 </td>
 <td>
@@ -598,12 +703,16 @@ collect([10, 11, 12])
 
 ```go
 collect.Of(10, 11, 12).
-	Filter(func(v int) bool { return v > 10 }).
+	Filter(func(v int) bool {
+		return v > 10
+	}).
 	All()
 // [11 12]
 
 collect.Of(10, 11, 12).Keyed().
-	Filter(func(_, v int) bool { return v > 10 }).
+	Filter(func(_, v int) bool {
+		return v > 10
+	}).
 	Entries().
 	All()
 // [{1 11} {2 12}]
@@ -666,7 +775,7 @@ orders.SumBy(func(o Order) int { return o.Price })
 </td>
 <td>
 
-See [Key functions and [`Identity`](https://pkg.go.dev/github.com/mpyw/collect#Identity)](#key-functions-and-identity)
+See [Key functions and `Identity`](#key-functions-and-identity)
 
 </td>
 </tr>
@@ -952,7 +1061,7 @@ Laravel computes m / n * 100, which rounds twice. A tie such as 57.5 can then co
 <tr>
 <td>
 
-[`nth`](https://laravel.com/framework/docs/collections#method-nth), [`multiply`](https://laravel.com/framework/docs/collections#method-multiply), [`shuffle`](https://laravel.com/framework/docs/collections#method-shuffle), [`random`](https://laravel.com/framework/docs/collections#method-random), [`split`](https://laravel.com/framework/docs/collections#method-split), [`flatMap`](https://laravel.com/framework/docs/collections#method-flatmap), [`concat`](https://laravel.com/framework/docs/collections#method-concat), [`groupBy`](https://laravel.com/framework/docs/collections#method-groupby)
+[`nth`](https://laravel.com/framework/docs/collections#method-nth), [`shuffle`](https://laravel.com/framework/docs/collections#method-shuffle), [`split`](https://laravel.com/framework/docs/collections#method-split), [`flatMap`](https://laravel.com/framework/docs/collections#method-flatmap), [`concat`](https://laravel.com/framework/docs/collections#method-concat), [`groupBy`](https://laravel.com/framework/docs/collections#method-groupby)
 
 ```php
 $keyed->nth(2); // keys 0, 1, 2
@@ -961,7 +1070,7 @@ $keyed->nth(2); // keys 0, 1, 2
 </td>
 <td>
 
-[`Nth`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Nth), [`Multiply`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Multiply), [`Shuffle`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Shuffle), [`RandomN`](https://pkg.go.dev/github.com/mpyw/collect#Collection.RandomN), [`Split`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Split), [`FlatMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap), [`Concat`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Concat), [`GroupBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.GroupBy)
+[`Nth`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Nth), [`Shuffle`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Shuffle), [`Split`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Split), [`FlatMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap), [`Concat`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Concat), [`GroupBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.GroupBy)
 
 ```go
 keyed.Nth(2, 0) // keys 0, 2, 4
@@ -1020,7 +1129,7 @@ _, ok := collect.Of[int]().Random() // false
 </td>
 <td>
 
-A lookup that may find nothing returns a bool. See [Results](#results-bool-error-and-must)
+A lookup that may find nothing returns a bool. See [Results](#results-bool-error-and-must). [`RandomN`](https://pkg.go.dev/github.com/mpyw/collect#Collection.RandomN) on a [`KeyedCollection`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection) keeps every key, where Laravel numbers them again
 
 </td>
 </tr>
@@ -1099,7 +1208,7 @@ c.Multiply(0).All()   // reads nothing
 </td>
 <td>
 
-Laravel's lazy `multiply` calls the eager `Collection::multiply`, so it reads every value before the first, and never yields on an endless source. `Multiply` yields each value as it reads it
+Laravel's lazy `multiply` calls the eager `Collection::multiply`, so it reads every value before the first, and never yields on an endless source. `Multiply` yields each value as it reads it. On a [`KeyedCollection`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection) it keeps every key, where Laravel numbers them again
 
 </td>
 </tr>
@@ -1173,10 +1282,9 @@ $keyed->merge($other);
 
 ```go
 list.Concat(other)
+// Laravel appends int keys, and numbers them again.
 keyed.Replace(other) // with string keys
 ```
-
-Laravel appends int keys, and numbers them again
 
 </td>
 </tr>
@@ -1220,12 +1328,12 @@ keyed.Reduce(func(carry int, key string, value int) int {
 <tr>
 <td>
 
-[`sort($callback)`](https://laravel.com/framework/docs/collections#method-sort), [`sortKeysUsing`](https://laravel.com/framework/docs/collections#method-sortkeysusing), [`diffUsing`](https://api.laravel.com/docs/master/Illuminate/Support/LazyCollection.html#method_diffUsing), [`intersectUsing`](https://laravel.com/framework/docs/collections#method-intersectusing)
+[`sort($callback)`](https://laravel.com/framework/docs/collections#method-sort), [`sortKeysUsing`](https://laravel.com/framework/docs/collections#method-sortkeysusing)
 
 </td>
 <td>
 
-[`SortFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortFunc), [`SortKeysFunc`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysFunc), [`DiffFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffFunc), [`IntersectFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectFunc)
+[`SortFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortFunc), [`SortKeysFunc`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysFunc)
 
 </td>
 </tr>
@@ -1245,7 +1353,11 @@ $users->firstWhere('name', 'x');
 [`Map`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Map), [`First`](https://pkg.go.dev/github.com/mpyw/collect#Collection.First), [`FirstWhere`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FirstWhere)
 
 ```go
-users.Map(func(u User) string { return u.Name }).First()
+users.
+	Map(func(u User) string {
+		return u.Name
+	}).
+	First()
 users.FirstWhere(func(u User) bool { return u.Name == "x" })
 ```
 
@@ -1481,7 +1593,7 @@ PHP's arrays and strings
 <tr>
 <td>
 
-[`withHeartbeat`](https://laravel.com/framework/docs/collections#method-with-heartbeat), [`throttle`](https://laravel.com/framework/docs/collections#method-throttle), [`takeUntilTimeout`](https://laravel.com/framework/docs/collections#method-takeUntilTimeout)
+[`withHeartbeat`](https://laravel.com/framework/docs/collections#method-with-heartbeat), [`throttle`](https://laravel.com/framework/docs/collections#method-throttle), [`takeUntilTimeout`](https://laravel.com/framework/docs/collections#method-take-until-timeout)
 
 </td>
 <td>
@@ -1491,12 +1603,15 @@ They look at the clock only when a value comes, so a slow source stops nothing
 </td>
 <td>
 
-[`TakeWhile`](https://pkg.go.dev/github.com/mpyw/collect#Collection.TakeWhile), [`context`](https://pkg.go.dev/context)
+[`context`](https://pkg.go.dev/context)
+
+Cancel the source itself with its context, as `db.QueryContext(ctx, ...)` does:
 
 ```go
-c.TakeWhile(func(int) bool { return ctx.Err() == nil })
+rows, err := db.QueryContext(ctx, query)
 ```
 
+[`TakeWhile`](https://pkg.go.dev/github.com/mpyw/collect#Collection.TakeWhile) with `ctx.Err()` stops only between values.
 Or [`time.Ticker`](https://pkg.go.dev/time#Ticker), [`golang.org/x/time/rate`](https://pkg.go.dev/golang.org/x/time/rate)
 
 </td>
