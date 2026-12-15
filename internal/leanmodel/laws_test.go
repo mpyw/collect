@@ -139,7 +139,10 @@ func leanLawSel(r *rand.Rand, world string) string {
 	return []string{"key", "value", "sum"}[r.IntN(3)]
 }
 
-var leanFusionKinds = []string{"mapMap", "filterFilter", "rejectReject", "filterMap", "filterComm"}
+var leanFusionKinds = []string{
+	"mapMap", "filterFilter", "rejectReject", "filterMap", "filterComm",
+	"filterMapIte", "filterMapSome", "filterMapId",
+}
 
 var leanLawWorlds = []string{"seq", "seq2", "adapt"}
 
@@ -182,6 +185,20 @@ func leanGenFusion(r *rand.Rand, round int) []leanLawCase {
 	case "filterMap":
 		left = []leanOp{mapOp(f, sel), filterOp("filter", p, valueSel)}
 		right = []leanOp{filterOp("filter", leanAfter(p, f), sel), mapOp(f, sel)}
+	case "filterMapIte":
+		// FilterMap is Filter, then Map: Collect.filterMap_ite.
+		left = []leanOp{{name: "filterMap", pred: p, f: f, sel: sel}}
+		right = []leanOp{filterOp("filter", p, sel), mapOp(f, sel)}
+	case "filterMapSome":
+		// Map is FilterMap that keeps every value: Collect.filterMap_some.
+		left = []leanOp{{name: "filterMap", pred: leanPred{kind: "true"}, f: f, sel: sel}}
+		right = []leanOp{mapOp(f, sel)}
+	case "filterMapId":
+		// Filter is FilterMap of the identity: Collect.filter_eq_filterMap.
+		// The identity of a keyed FilterMap returns the value, so it reads
+		// the value.
+		left = []leanOp{filterOp("filter", p, valueSel)}
+		right = []leanOp{{name: "filterMap", pred: p, f: leanFn{kind: "id"}, sel: valueSel}}
 	default:
 		left = []leanOp{filterOp("filter", q, sel), filterOp("filter", p, sel)}
 		right = []leanOp{filterOp("filter", p, sel), filterOp("filter", q, sel)}
@@ -479,16 +496,16 @@ func leanProject(log []string, half func(string) string) []string {
 // leanGenKeys makes the cases of keyed methods keep keys. Each chain is run
 // to its pairs, to its keys and to its values. Keys() and Values() show one
 // half of each pair, so those runs are the run of the pairs with each pair
-// cut in half, at every place. A chain with no Map yields pairs of its
-// source, a key with its own value, and one with a Map yields keys of its
-// source.
+// cut in half, at every place. A chain with no Map or FilterMap yields
+// pairs of its source, a key with its own value, and one with either
+// yields keys of its source, as Op.KeepsPair and Op.KeepsKey say.
 func leanGenKeys(r *rand.Rand, round int) []leanLawCase {
 	world := []string{"seq2", "adapt"}[round%2]
 	base := leanLawBase(r, world)
 	length := base.Source.length()
 	ops := leanGenOps(r, world, 1+r.IntN(3), length)
 	req := leanWithOps(base, ops)
-	mapped := slices.ContainsFunc(ops, func(op leanOp) bool { return op.name == "map" })
+	mapped := slices.ContainsFunc(ops, func(op leanOp) bool { return op.name == "map" || op.name == "filterMap" })
 	srcPairs := leanSourcePairs(req)
 	srcKeys := map[string]bool{}
 	srcPairText := map[string]bool{}
@@ -674,7 +691,10 @@ func leanLawFloors() map[string]int {
 		"stop:never": 100, "stop:at": 500,
 		"law:split:nonneg": 100, "law:split:negative": 20, "law:keys:map": 100, "law:keys:no map": 100,
 	}
-	for _, kind := range []string{"mapMap", "filterFilter", "rejectReject", "filterMap", "filterComm"} {
+	for _, kind := range []string{
+		"mapMap", "filterFilter", "rejectReject", "filterMap", "filterComm",
+		"filterMapIte", "filterMapSome", "filterMapId",
+	} {
 		for _, world := range []string{"seq", "seq2", "adapt"} {
 			floors["law:fusion:"+kind+":"+world] = 20
 		}

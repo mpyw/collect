@@ -110,6 +110,17 @@ theorem out_filter (keep : α → Bool) (c : Proc α) : (filter keep c).out = c.
   | emit v k ih =>
     by_cases h : keep v = true <;> simp [h, ih]
 
+theorem out_filterMap (f : α → Option β) (c : Proc α) :
+    (filterMap f c).out = c.out.filterMap f := by
+  unfold filterMap
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read t k ih => simpa using ih
+  | emit v k ih =>
+    cases h : f v <;> simp [h, ih]
+
 theorem Ctl.run_emit (v : β) (k : Bool → Ctl β σ) (go : σ → Proc β) (stop : Proc β) :
     (Ctl.emit v k).run go stop = .emit v (fun b => (k b).run go stop) := rfl
 attribute [simp] Ctl.run_emit

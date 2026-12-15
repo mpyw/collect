@@ -252,7 +252,7 @@ func leanSel(sel string) func(k, v int) int {
 
 // leanOp is one method applied to a chain.
 type leanOp struct {
-	name   string // map, filter, reject, take, skip, takeWhile, takeUntil, skipWhile, skipUntil, reverse, sortBy, sortByDesc, uniqueBy, multiply, pad or slice
+	name   string // map, filter, filterMap, reject, take, skip, takeWhile, takeUntil, skipWhile, skipUntil, reverse, sortBy, sortByDesc, uniqueBy, multiply, pad or slice
 	sel    string // for a keyed method
 	n      int    // take, skip and multiply; the size of pad and the offset of slice
 	length int    // slice
@@ -276,6 +276,8 @@ func (o leanOp) MarshalJSON() ([]byte, error) {
 	case "reverse":
 	case "map", "sortBy", "sortByDesc", "uniqueBy":
 		m["arg"] = o.f.spec()
+	case "filterMap":
+		m["arg"], m["fn"] = o.pred.spec(), o.f.spec()
 	default:
 		m["arg"] = o.pred.spec()
 	}
@@ -384,7 +386,7 @@ func leanGenKeep(r *rand.Rand) leanKeep {
 }
 
 var leanOpNames = []string{
-	"map", "filter", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
+	"map", "filter", "filterMap", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
 	"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "pad", "slice",
 }
 
@@ -432,6 +434,8 @@ func leanGenOp(r *rand.Rand, name string, keyed bool, length int) leanOp {
 		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, -1, -2, math.MinInt, math.MaxInt)
 	case "map", "sortBy", "sortByDesc", "uniqueBy":
 		op.f = leanGenFn(r)
+	case "filterMap":
+		op.pred, op.f = leanGenPred(r, 1), leanGenFn(r)
 	case "reverse":
 	case "multiply":
 		// Small: the run makes every copy, and the Lean model a list of them.
@@ -780,6 +784,9 @@ func leanApplySeq(c collect.Collection[int], op leanOp) collect.Collection[int] 
 		return c.Map(op.f.fn())
 	case "filter":
 		return c.Filter(op.pred.fn())
+	case "filterMap":
+		keep, f := op.pred.fn(), op.f.fn()
+		return c.FilterMap(func(v int) (int, bool) { return f(v), keep(v) })
 	case "reject":
 		return c.Reject(op.pred.fn())
 	case "take":
@@ -822,7 +829,7 @@ func leanApplySeq2(c collect.KeyedCollection[int, int], op leanOp) collect.Keyed
 	sel := leanSel(op.sel)
 	match := func(k, v int) bool { return false }
 	switch op.name {
-	case "filter", "reject", "takeWhile", "takeUntil", "skipWhile", "skipUntil":
+	case "filter", "filterMap", "reject", "takeWhile", "takeUntil", "skipWhile", "skipUntil":
 		pred := op.pred.fn()
 		match = func(k, v int) bool { return pred(sel(k, v)) }
 	}
@@ -845,6 +852,8 @@ func leanApplySeq2(c collect.KeyedCollection[int, int], op leanOp) collect.Keyed
 		return c.Slice(op.n, op.length)
 	case "filter":
 		return c.Filter(match)
+	case "filterMap":
+		return c.FilterMap(func(k, v int) (int, bool) { return key(k, v), match(k, v) })
 	case "reject":
 		return c.Reject(match)
 	case "take":
@@ -1068,7 +1077,7 @@ func leanFloors() map[string]int {
 		// Named here, not read from the generator's list: a method that the
 		// list drops has to fail its floor.
 		for _, name := range []string{
-			"map", "filter", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
+			"map", "filter", "filterMap", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
 			"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "slice",
 		} {
 			floors[world+":"+name] = 20
@@ -1109,7 +1118,7 @@ func TestGoAgreesWithLean(t *testing.T) {
 	for _, world := range []string{"seq", "seq2", "adapt"} {
 		cases = append(cases, leanGenCases(r, world, 300)...)
 	}
-	cases = append(cases, leanGenMultiCases(r, 800, leanMultiMethods)...)
+	cases = append(cases, leanGenMultiCases(r, 1600, leanMultiMethods)...)
 	cases = append(cases, leanGenMultiCases(r, 3000, leanSetMethods)...)
 	requests := make([]leanRequest, len(cases))
 	seen := map[string]int{}

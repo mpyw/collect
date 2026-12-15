@@ -23,6 +23,14 @@ def map (f : α → β) (c : Proc α) : Proc β :=
 def filter (keep : α → Bool) (c : Proc α) : Proc α :=
   forRange (fun _ v => if keep v then Ctl.yieldThen v () else .cont ()) (fun _ => .done) c ()
 
+/-- `Collection.FilterMap`, `filter_map.go:8-14`:
+`if u, ok := f(v); ok && !yield(u) { return }`. Go's `(U, bool)` is an
+`Option`: the `U` that comes with false is never read. -/
+def filterMap (f : α → Option β) (c : Proc α) : Proc β :=
+  forRange (fun _ v => match f v with
+    | some u => Ctl.yieldThen u ()
+    | none => .cont ()) (fun _ => .done) c ()
+
 /-- `Collection.Reject`, `reject.go:5-7`: `Filter` of the negation. -/
 def reject (drop : α → Bool) (c : Proc α) : Proc α :=
   filter (fun v => !drop v) c
@@ -138,5 +146,10 @@ def mapKV (f : κ → α → β) (c : Proc (κ × α)) : Proc (κ × β) :=
 /-- `KeyedCollection.Filter`, `filter.go:16-24`. -/
 def filterKV (keep : κ → α → Bool) (c : Proc (κ × α)) : Proc (κ × α) :=
   filter (fun p => keep p.1 p.2) c
+
+/-- `KeyedCollection.FilterMap`, `filter_map.go:20-26`: the key stays with
+the value `f` makes. -/
+def filterMapKV (f : κ → α → Option β) (c : Proc (κ × α)) : Proc (κ × β) :=
+  filterMap (fun p => (f p.1 p.2).map (p.1, ·)) c
 
 end Collect.Proc
