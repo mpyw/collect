@@ -1,6 +1,9 @@
 package collect
 
-import "math"
+import (
+	"iter"
+	"math"
+)
 
 // Take returns a collection of the first n values, or of all of them if
 // there are fewer. It reads no value past the nth, so it ends an endless
@@ -90,4 +93,50 @@ func takeLast[E any](seq func(func(E) bool), negative int) []E {
 		next = (next + 1) % n
 	}
 	return append(ring[next:], ring[:next]...)
+}
+
+// Take returns the first n results, values and errors alike, or all of them
+// if there are fewer. It reads no result past the nth. A negative n takes
+// the last -n results, and reads every one.
+func (c TryCollection[T]) Take(n int) TryCollection[T] {
+	return TryCollection[T]{seq: takeTry(c.Seq2(), n)}
+}
+
+// Take returns the first n results, as [TryCollection.Take] does, with the
+// keys of the pairs.
+func (c TryKeyedCollection[K, V]) Take(n int) TryKeyedCollection[K, V] {
+	return TryKeyedCollection[K, V]{seq: takeTry(c.results(), n)}
+}
+
+// takeTry is the loop of the Take of TryCollection and TryKeyedCollection.
+func takeTry[E any](seq iter.Seq2[E, error], n int) iter.Seq2[E, error] {
+	if n < 0 {
+		return func(yield func(E, error) bool) {
+			// takeLast reads to the end, so yield never returns false.
+			results := func(yield func(tryResult[E]) bool) {
+				for e, err := range seq {
+					yield(tryResult[E]{e, err})
+				}
+			}
+			for _, r := range takeLast(results, n) {
+				if !yield(r.value, r.err) {
+					return
+				}
+			}
+		}
+	}
+	return func(yield func(E, error) bool) {
+		if n == 0 {
+			return
+		}
+		i := 0
+		for e, err := range seq {
+			if !yield(e, err) {
+				return
+			}
+			if i++; i == n {
+				return
+			}
+		}
+	}
 }

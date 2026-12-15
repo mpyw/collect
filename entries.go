@@ -28,3 +28,10 @@ func (c KeyedCollection[K, V]) Entries[E interface{ Entry[K, V] }]() Collection[
 		}
 	}}
 }
+
+// Entries returns each pair as an [Entry], in order. An error stays in its
+// place. E is always Entry[K, V], and Go infers it, as with
+// [KeyedCollection.Entries].
+func (c TryKeyedCollection[K, V]) Entries[E interface{ Entry[K, V] }]() TryCollection[E] {
+	return TryCollection[E]{seq: mapTry(c.results(), func(e Entry[K, V]) (E, error) { return E(e), nil })}
+}

@@ -9,3 +9,16 @@ import "maps"
 func (c KeyedCollection[K, V]) ToMap() map[K]V {
 	return maps.Collect(c.Seq())
 }
+
+// ToMap reads every pair into a map, as [KeyedCollection.ToMap] does. It
+// stops at the first error, and returns it with a nil map.
+func (c TryKeyedCollection[K, V]) ToMap() (map[K]V, error) {
+	m := map[K]V{}
+	for e, err := range c.results() {
+		if err != nil {
+			return nil, err
+		}
+		m[e.Key] = e.Value
+	}
+	return m, nil
+}

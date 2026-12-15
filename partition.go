@@ -58,8 +58,12 @@ func (c KeyedCollection[K, V]) Partition(match func(K, V) bool) (KeyedCollection
 }
 
 // partitionState keeps the two halves once a read of the source ends.
+//
+//declscope:shared // PartitionErrors splits the values from the errors with it
 type partitionState[E any] struct {
-	mu      sync.Mutex
+	//declscope:private // only split takes the lock
+	mu sync.Mutex
+	//declscope:private // only split sets it, once a read ends
 	done    bool
 	in, out []E
 }
@@ -67,6 +71,8 @@ type partitionState[E any] struct {
 // split runs read, which adds each value to a half, unless a read has
 // ended before. The halves are kept only when read returns: a panic keeps
 // nothing, so that the next read starts again.
+//
+//declscope:shared // PartitionErrors splits the values from the errors with it
 func (s *partitionState[E]) split(read func(add func(E, bool))) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -7,7 +7,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 ### Laziness
 
 - Every operation is lazy unless it is a terminal one (`All`, `Count`, `First`, `SumBy` and the like). A lazy method returns a new value whose sequence runs only when read.
-- A method that must read every value first, such as `SortBy` or `GroupBy`, does so when its result is read, not when it is called. Only `Eager`, `Ensure`, `Combine` and `RandomN` read when called, as their names or results say.
+- A method that must read every value first, such as `SortBy` or `GroupBy`, does so when its result is read, not when it is called. Only `Eager`, `EagerJoinErrors`, `Ensure`, `Combine` and `RandomN` read when called, as their names or results say.
 - A read of a result reads the source at most once. A method with two results reads once for both and keeps them, as `Partition` does. A method that repeats keeps what it read, as `Multiply` does. Laravel reads them once too.
 - `IsEmpty`, `IsNotEmpty`, `HasSole` and `HasMany` read values only to answer. Laravel does too, but a PHP generator either keeps the value or throws when read again, and Go cannot tell. So their docs say that a source that can be read once loses them, and to call `Remember` first. Keep that note on any method like them.
 - Every loop over a source returns as soon as `yield` returns false. Each lazy method's test calls `assertStopsEarly` or `assertStopsEarly2`, for every type that has the method. It reads an endless source, or a finite one for a method that reads every value first.
@@ -36,6 +36,8 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 ### Both types
 
 - A method exists on both `Collection` and `KeyedCollection`. On `KeyedCollection`, its functions take `(K, V)`, it keeps each pair's key, and a result with an item returns `(K, V, bool)` or `(K, V, error)`. `Value` and `Key` are the `Identity` of such a function.
+- `TryCollection` and `TryKeyedCollection` mirror each other the same way. `Try()` enters one, and its methods take functions that return an `error` as well. A function is called on values only, and an error it returns takes the place of the value. An error passes through the lazy methods in its place, and `Take` and `Skip` count it. The methods that return a value stop at the first error and return it. `EagerJoinErrors`, `SkipErrors` and `PartitionErrors` read past errors. They hold a first set of methods (#33). Add one when it is asked for.
+- Each method of the two `Try` types is one loop over `iter.Seq2[E, error]`, private to its file (`mapTry` in `map.go`), which both call: `TryCollection` with its values, and `TryKeyedCollection` with its entries. A method of `TryKeyedCollection` builds a `KeyedCollection` with `keyedOfEntries`, never with `FromEntries` of a `Collection[Entry[K, V]]`, which is the instantiation cycle.
 - The exception: a function that a method also applies to another collection, or to one side of a pair only, takes only what it compares. `DiffBy`, `IntersectBy`, `DiffAssocBy`, `IntersectAssocBy`, `DiffFunc`, `IntersectFunc` and `FlipBy` take values, and `SortKeysBy`, `SortKeysByDesc` and `SortKeysFunc` keys, so `Identity` fits them.
 - A `KeyedCollection` keeps every key, even where Laravel numbers the pairs again (`Nth`, `Multiply`, `Shuffle`, `RandomN`, `Split`, `FlatMap`). The README lists this difference.
 - These exist on one type only, by design. Keep it so, and add a new exception here with its reason.
@@ -47,6 +49,8 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 | `Collection` | `Pad` | A value it adds has no key |
 | `Collection` | `Zip2`, `Zip3`, `Zip4`, `Zip5`, `CrossJoin` | A pair has no key, and Laravel drops the keys too. Call `Values()` first |
 | `KeyedCollection` | `Keys`, `Values`, `Get`, `MustGet`, `Has`, `HasAny`, `Only`, `Except`, `FlipBy`, `Union`, `Replace`, `DiffKeys`, `IntersectKeys`, `DiffAssocBy`, `IntersectAssocBy`, `SortKeysBy`, `SortKeysByDesc`, `SortKeysFunc`, `ToMap` | They work on keys. Call `Keyed()` first |
+| `TryCollection` | `All`, `Seq2` | As on `Collection`. A `TryKeyedCollection` has `ToMap`, and `Entries().Seq2()`, as `iter.Seq2` cannot hold a key, a value and an error |
+| `TryKeyedCollection` | `Keys`, `Values`, `Entries`, `ToMap` | As on `KeyedCollection` |
 
 ### Results and failures
 
@@ -54,6 +58,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 | --- | --- |
 | `(T, bool)` | There may be nothing, and that is the only way to fail: `First`, `Get`, `MaxBy` |
 | `(T, error)` | It can fail in more than one way, or the reason matters: `Sole`, `Ensure`, `Combine`, `RandomN` |
+| `(T, bool, error)` | A method of a `Try` type that may have nothing, and may read an error: `First` |
 | `T`, and panics | `Must` plus the name of the method above, for a caller who knows it cannot fail. It panics with that method's error |
 | A panic, with no `Must` | An int argument that cannot be right, where Laravel throws too: `Sliding(0, 1)`, `Nth(0, 0)`, `Split(0)`, `SplitIn(0)`, `RangeStep` with step 0. `Chunk(0)` panics as well, as `slices.Chunk` does, but Laravel's `chunk` returns an empty collection for a size of 0 or less, and the README lists that difference. It panics with an error that wraps `ErrInvalidArgument`, through `invalidArgument` |
 
@@ -70,6 +75,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 - The exception is a name Go users expect: `JoinBy` is `ImplodeBy`, under the name of `strings.Join`. Laravel's `join` with a final glue is `JoinFinalBy`.
 - A method whose function returns a key, to compare, order, group or add up, ends in `By`: `SumBy`, `UniqueBy`, `SortBy`, `ImplodeBy`, `WhereInBy`. It is the method that `Identity` turns into Laravel's form with no key. A method whose function returns a bool or a new value has no suffix: `Filter`, `Map`.
 - A method whose function compares two values ends in `Func`, as in the standard library: `sort($callback)` is `SortFunc`, `diffUsing` is `DiffFunc`.
+- `Try()` enters a `TryCollection` or a `TryKeyedCollection`, whose functions return an `error` as well. A method of those types keeps the plain method's name (`Map`, not `TryMap`), and a way back names what it does with the errors: `Eager`, `EagerJoinErrors`, `Must`, `SkipErrors`, `PartitionErrors`. `Must` alone panics with the error it reads.
 - `By` is only for a method that takes a key function. Laravel's `intersectByKeys` is `IntersectKeys`, as `diffKeys` is `DiffKeys`.
 - A method that takes another collection takes it first, as Laravel does: `DiffBy(other, f)`, `DiffFunc(other, eq)`. Otherwise the function comes first: `WhereInBy(f, keys...)`, `ImplodeBy(f, sep)`.
 - A method that returns a collection of a `KeyedCollection`'s own pairs pins a type parameter too, as `Entries` does: `Entries[E interface{ Entry[K, V] }]() Collection[E]`.

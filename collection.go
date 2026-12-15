@@ -48,6 +48,46 @@ type KeyedCollection[K comparable, V any] struct {
 	seq iter.Seq2[K, V]
 }
 
+// TryCollection is a lazy sequence of results: each is a value of type T, or
+// an error. [Collection.Try] and [TryFromSeq] return it, and
+// [TryCollection.Eager] turns it back into a [Collection].
+//
+// Its methods take functions that return an error as well. A function is
+// called on values only, and an error it returns takes the place of the
+// value. An error that comes from before passes through the methods as it
+// is, in its place. The methods that return a result stop at the first
+// error and return it. [TryCollection.EagerJoinErrors],
+// [TryCollection.SkipErrors] and [TryCollection.PartitionErrors] read on
+// past an error instead.
+//
+// The zero value is empty.
+type TryCollection[T any] struct {
+	seq iter.Seq2[T, error]
+}
+
+// TryKeyedCollection is a [TryCollection] whose values each have a key:
+// each result is a key and its value, or an error. [KeyedCollection.Try]
+// and [TryFromEntries] return it.
+//
+// Its functions take a key and a value, and keep the key, as those of
+// [KeyedCollection] do.
+type TryKeyedCollection[K comparable, V any] struct {
+	seq iter.Seq2[Entry[K, V], error]
+}
+
+// TryFromSeq returns a collection that reads seq, a sequence of values that
+// may fail, such as a paged API: a pair with a non-nil error is an error,
+// and its value is not read. A nil seq is empty.
+func TryFromSeq[T any](seq iter.Seq2[T, error]) TryCollection[T] {
+	return TryCollection[T]{seq: seq}
+}
+
+// TryFromEntries returns a keyed collection that reads seq: a pair with a
+// non-nil error is an error, and its entry is not read. A nil seq is empty.
+func TryFromEntries[K comparable, V any](seq iter.Seq2[Entry[K, V], error]) TryKeyedCollection[K, V] {
+	return TryKeyedCollection[K, V]{seq: seq}
+}
+
 // Of returns a collection of values. It copies values, so changing the
 // slice later does not change the collection. [FromSlice] reads a slice
 // without a copy.
@@ -238,6 +278,40 @@ func asType[T, U any](v T) (U, error) {
 // invalidArgument panics with an error that wraps ErrInvalidArgument.
 func invalidArgument(format string, args ...any) {
 	panic(fmt.Errorf("%w: "+format, append([]any{ErrInvalidArgument}, args...)...))
+}
+
+// tryResultsOf returns seq, or an empty sequence for nil: the results of a
+// TryCollection or a TryKeyedCollection.
+func tryResultsOf[E any](seq iter.Seq2[E, error]) iter.Seq2[E, error] {
+	if seq == nil {
+		return func(func(E, error) bool) {}
+	}
+	return seq
+}
+
+// results returns the sequence of entries and errors of c.
+func (c TryKeyedCollection[K, V]) results() iter.Seq2[Entry[K, V], error] {
+	return tryResultsOf(c.seq)
+}
+
+// tryResult is one result of a sequence of results, for a method that keeps
+// them: a value, or an error.
+type tryResult[E any] struct {
+	value E
+	err   error
+}
+
+// keyedOfEntries returns a keyed collection that reads the entries of seq.
+// A method of a keyed type builds one with it, and not with FromEntries of
+// a Collection[Entry[K, V]], which would be an instantiation cycle.
+func keyedOfEntries[K comparable, V any](seq iter.Seq[Entry[K, V]]) KeyedCollection[K, V] {
+	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+		for e := range seq {
+			if !yield(e.Key, e.Value) {
+				return
+			}
+		}
+	}}
 }
 
 // pairsOf reads every pair of c into a slice of keys and one of values.

@@ -2,6 +2,7 @@ package collect_test
 
 import (
 	"errors"
+	"fmt"
 	"iter"
 	"slices"
 	"testing"
@@ -84,4 +85,21 @@ func assertPanicsWith(t *testing.T, target error, f func()) {
 		}
 	}()
 	f()
+}
+
+// assertResults checks the results of seq, in order: each value as fmt
+// prints it, and each error as "error: " and its message.
+//
+//declscope:shared // the tests of the methods of TryCollection and TryKeyedCollection
+func assertResults[T any](t *testing.T, seq iter.Seq2[T, error], want ...string) {
+	t.Helper()
+	var got []string
+	for v, err := range seq {
+		if err != nil {
+			got = append(got, "error: "+err.Error())
+			continue
+		}
+		got = append(got, fmt.Sprint(v))
+	}
+	assertEqual(t, got, want)
 }

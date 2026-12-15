@@ -11,12 +11,16 @@ here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here/.."
 
 # "<name>|<types>" for each exported name: C for Collection, K for
-# KeyedCollection, fn for a package function.
+# KeyedCollection, fn for a package function. A method of TryCollection
+# (TC) or TryKeyedCollection (TK) is named Try.<name>, a row of its own: the
+# claims of the plain method are not about it.
 exported=$(go doc -all . | grep -E '^func ' |
     sed -E 's/^func (\(([a-z]+) ([A-Za-z]+)\[[^]]*\]\) )?([A-Za-z0-9]+).*/\3 \4/' |
     sort -u |
     awk '{
         if (NF == 1) { t = "fn"; n = $1 }
+        else if ($1 == "TryCollection") { t = "TC"; n = "Try." $2 }
+        else if ($1 == "TryKeyedCollection") { t = "TK"; n = "Try." $2 }
         else { t = ($1 == "Collection") ? "C" : "K"; n = $2 }
         on[n] = on[n] (on[n] == "" ? "" : " ") t
     } END { for (n in on) print n "|" on[n] }' |
@@ -29,7 +33,7 @@ awk -F'|' -v strict="${COVERAGE_STRICT:-}" '
     !incov && $2 ~ /^ *[PRVL][0-9]+ *$/ { known[trim($2)] = 1 }
     /^## Coverage/ { incov = 1; next }
     /^## / { incov = 0 }
-    incov && $2 ~ /^ *`[A-Za-z0-9]+` *$/ {
+    incov && $2 ~ /^ *`[A-Za-z0-9.]+` *$/ {
         name = trim($2); gsub(/`/, "", name)
         on = trim($3)
         claims = trim($5)

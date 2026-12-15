@@ -1,7 +1,9 @@
 package collect_test
 
 import (
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -55,4 +57,54 @@ func TestMapRunsNothingBeforeRead(t *testing.T) {
 func TestMapStopsEarly(t *testing.T) {
 	assertStopsEarly(t, endlessSource().Map(collect.Identity).Seq())
 	assertStopsEarly2(t, endlessSource().Keyed().Map(func(_, v int) int { return v }).Seq())
+}
+
+func ExampleTryCollection_Map() {
+	secrets := map[string]string{"alice": "s3cret"}
+	fetch := func(name string) (string, error) {
+		s, ok := secrets[name]
+		if !ok {
+			return "", fmt.Errorf("no secret for %s", name)
+		}
+		return s, nil
+	}
+
+	got, err := collect.Of("alice", "bob").Try().Map(fetch).All()
+	fmt.Println(got, err)
+	// Output: [] no secret for bob
+}
+
+func ExampleTryKeyedCollection_Map() {
+	replicas, err := collect.FromEntries(collect.Of(collect.E("web", "3"), collect.E("worker", "2"))).Try().
+		Map(func(_, s string) (int, error) { return strconv.Atoi(s) }).
+		Eager()
+	fmt.Println(replicas.Entries().All(), err)
+	// Output: [{web 3} {worker 2}] <nil>
+}
+
+// Map calls f on values only. An error f returns takes the place of its
+// value, with the zero value, and an error from before stays in its place.
+func TestTryMap(t *testing.T) {
+	boom := errors.New("boom")
+	calls := 0
+	double := func(n int) (int, error) {
+		calls++
+		if n == 3 {
+			return 99, errors.New("three")
+		}
+		return n * 2, nil
+	}
+	assertResults(t, trySource(1, boom, 3, 4).Map(double).Seq2(), "2", "error: boom", "error: three", "8")
+	if calls != 3 {
+		t.Errorf("f was called %d times, want 3", calls)
+	}
+	for v, err := range trySource(3).Map(double).Seq2() {
+		if err == nil || v != 0 {
+			t.Errorf("got %d, %v, want the zero value with an error", v, err)
+		}
+	}
+	assertResults(t, tryKeyedSource(1, boom, 3).Map(func(_, n int) (int, error) { return double(n) }).Entries().Seq2(),
+		"{0 2}", "error: boom", "error: three")
+	assertStopsEarly2(t, endlessSource().Try().Map(func(n int) (int, error) { return n, nil }).Seq2())
+	assertStopsEarly2(t, endlessSource().Keyed().Try().Map(func(_, n int) (int, error) { return n, nil }).Entries().Seq2())
 }

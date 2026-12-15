@@ -233,7 +233,7 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 
 ## Coverage
 
-Every exported function and method of the package has a row, and `proof/coverage.sh`, which `proof/verify.sh` runs, fails when one does not, or when a row names a claim that is not in a table above. `Open` means no theorem covers it yet. `C` is `Collection`, `K` is `KeyedCollection`, and `fn` is a package function.
+Every exported function and method of the package has a row, and `proof/coverage.sh`, which `proof/verify.sh` runs, fails when one does not, or when a row names a claim that is not in a table above. `Open` means no theorem covers it yet. `C` is `Collection`, `K` is `KeyedCollection`, `TC` is `TryCollection`, `TK` is `TryKeyedCollection`, and `fn` is a package function. A method of the two `Try` types has a row of its own, as `Try.Map`: the claims of the plain method are not about it.
 
 | method | on | slice | claims |
 | --- | --- | --- | --- |
@@ -371,3 +371,25 @@ Every exported function and method of the package has a row, and `proof/coverage
 | `Identity` | fn | sources | n/a: a pure function that a method is given |
 | `Key` | fn | sources | n/a: a pure function that a method is given |
 | `Value` | fn | sources | n/a: a pure function that a method is given |
+| `Try` | C K | results that may fail | Open |
+| `TryFromSeq` | fn | results that may fail | Open |
+| `TryFromEntries` | fn | results that may fail | Open |
+| `Try.Seq2` | TC | results that may fail | Open |
+| `Try.Map` | TC TK | results that may fail | Open |
+| `Try.Filter` | TC TK | results that may fail | Open |
+| `Try.TakeWhile` | TC TK | results that may fail | Open |
+| `Try.Take` | TC TK | results that may fail | Open |
+| `Try.Skip` | TC TK | results that may fail | Open |
+| `Try.Keys` | TK | results that may fail | Open |
+| `Try.Values` | TK | results that may fail | Open |
+| `Try.Entries` | TK | results that may fail | Open |
+| `Try.Each` | TC TK | results that may fail | Open |
+| `Try.All` | TC | results that may fail | Open |
+| `Try.ToMap` | TK | results that may fail | Open |
+| `Try.First` | TC TK | results that may fail | Open |
+| `Try.Count` | TC TK | results that may fail | Open |
+| `Try.Eager` | TC TK | results that may fail | Open |
+| `Try.EagerJoinErrors` | TC TK | results that may fail | Open |
+| `Try.Must` | TC TK | results that may fail | Open |
+| `Try.SkipErrors` | TC TK | results that may fail | Open |
+| `Try.PartitionErrors` | TC TK | results that may fail | Open |

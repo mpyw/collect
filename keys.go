@@ -11,3 +11,9 @@ func (c KeyedCollection[K, V]) Keys() Collection[K] {
 		}
 	}}
 }
+
+// Keys returns the keys of the pairs, in order. An error stays in its
+// place.
+func (c TryKeyedCollection[K, V]) Keys() TryCollection[K] {
+	return TryCollection[K]{seq: mapTry(c.results(), func(e Entry[K, V]) (K, error) { return e.Key, nil })}
+}

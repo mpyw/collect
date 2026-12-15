@@ -1,6 +1,7 @@
 package collect_test
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -237,4 +238,64 @@ func ExampleT5() {
 	t := collect.T5(1, "a", true, 1.5, 'x')
 	fmt.Println(t.A, t.B, t.C, t.D, string(t.E))
 	// Output: 1 a true 1.5 x
+}
+
+// TryFromSeq reads a paged list as it goes: Take(3) never fetches the page
+// that fails.
+func ExampleTryFromSeq() {
+	fetch := func(page int) ([]string, error) {
+		fmt.Println("fetch", page)
+		if page == 2 {
+			return nil, errors.New("page 2 is broken")
+		}
+		return []string{fmt.Sprint(page, "a"), fmt.Sprint(page, "b")}, nil
+	}
+	pods := collect.TryFromSeq(func(yield func(string, error) bool) {
+		for page := 0; ; page++ {
+			names, err := fetch(page)
+			if err != nil {
+				yield("", err)
+				return
+			}
+			for _, name := range names {
+				if !yield(name, nil) {
+					return
+				}
+			}
+		}
+	})
+
+	first, err := pods.Take(3).All()
+	fmt.Println(first, err)
+	_, err = pods.All()
+	fmt.Println(err)
+	// Output:
+	// fetch 0
+	// fetch 1
+	// [0a 0b 1a] <nil>
+	// fetch 0
+	// fetch 1
+	// fetch 2
+	// page 2 is broken
+}
+
+func ExampleTryFromEntries() {
+	settings := collect.TryFromEntries(func(yield func(collect.Entry[string, int], error) bool) {
+		if !yield(collect.E("replicas", 3), nil) {
+			return
+		}
+		yield(collect.Entry[string, int]{}, errors.New("timeout"))
+	})
+
+	m, err := settings.ToMap()
+	fmt.Println(m, err)
+	// Output: map[] timeout
+}
+
+func TestTryFromNil(t *testing.T) {
+	assertResults(t, collect.TryFromSeq[int](nil).Seq2())
+	n, err := collect.TryFromEntries[int, int](nil).Count()
+	if n != 0 || err != nil {
+		t.Errorf("got %d, %v, want 0, nil", n, err)
+	}
 }

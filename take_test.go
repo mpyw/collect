@@ -1,8 +1,10 @@
 package collect_test
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"testing"
 
 	"github.com/mpyw/collect"
@@ -68,4 +70,30 @@ func TestTakeStopsEarly(t *testing.T) {
 func TestTakeMinInt(t *testing.T) {
 	assertEqual(t, collect.Of(1, 2).Take(math.MinInt).All(), []int{1, 2})
 	assertEqual(t, collect.Of(1, 2).Keyed().Take(math.MinInt).Values().All(), []int{1, 2})
+}
+
+// Take(1) reads no result past the first, so the value that fails is not
+// read.
+func ExampleTryCollection_Take() {
+	first, err := collect.Of("1", "x", "3").Try().Map(strconv.Atoi).Take(1).All()
+	fmt.Println(first, err)
+	// Output: [1] <nil>
+}
+
+func ExampleTryKeyedCollection_Take() {
+	first, err := collect.FromEntries(collect.Of(collect.E("a", 1), collect.E("b", 2))).Try().Take(1).ToMap()
+	fmt.Println(first, err)
+	// Output: map[a:1] <nil>
+}
+
+// Take counts the results, values and errors alike.
+func TestTryTake(t *testing.T) {
+	boom := errors.New("boom")
+	assertResults(t, trySource(1, boom, 3).Take(2).Seq2(), "1", "error: boom")
+	assertResults(t, trySource(1, boom, 3).Take(0).Seq2())
+	assertResults(t, trySource(1, boom, 3).Take(-2).Seq2(), "error: boom", "3")
+	assertResults(t, tryKeyedSource(1, boom, 3).Take(-1).Entries().Seq2(), "{2 3}")
+	assertStopsEarly2(t, endlessSource().Try().Take(5).Seq2())
+	assertStopsEarly2(t, trySource(1, 2, 3, 4).Take(-4).Seq2())
+	assertStopsEarly2(t, endlessSource().Keyed().Try().Take(5).Entries().Seq2())
 }

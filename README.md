@@ -272,6 +272,37 @@ collect.RangeStep(0, 1, 0) // panics
 Every error wraps one of the package's errors, so [`errors.Is`](https://pkg.go.dev/errors#Is) tells them apart.
 A `Must` method panics with the same error.
 
+## Steps that can fail
+
+[`Try()`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Try) returns a [`TryCollection`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection), whose functions return an `error` as well.
+It stays lazy, so a `Take` after a step that can fail stops calling it.
+
+```go
+secrets, err := collect.FromSlice(team.Spec.Members).
+	Try().
+	Map(func(m Member) (corev1.Secret, error) {
+		var s corev1.Secret
+		err := c.Get(ctx, m.SecretRef, &s)
+		return s, err
+	}).
+	All() // ([]corev1.Secret, error): stops at the first error
+```
+
+A function is called on values only. An error it returns takes the place of the value, and goes on through the later methods in its place.
+How a chain ends says what happens to the errors:
+
+| Method | Returns | Errors |
+| --- | --- | --- |
+| [`All`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.All), [`Each`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.Each), [`First`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.First), [`Count`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.Count) | A result and an `error` | Stops at the first, and returns it |
+| [`Eager`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.Eager) | `(Collection[T], error)` | Stops at the first, and returns it |
+| [`EagerJoinErrors`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.EagerJoinErrors) | `(Collection[T], error)` | Reads on, and returns every one, joined by `errors.Join` |
+| [`SkipErrors`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.SkipErrors) | `Collection[T]` | Drops them, lazily |
+| [`PartitionErrors`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.PartitionErrors) | `(Collection[T], Collection[error])` | Keeps them apart, and reads the source once for both |
+| [`Must`](https://pkg.go.dev/github.com/mpyw/collect#TryCollection.Must) | `Collection[T]` | Panics with the first it reads |
+
+[`TryFromSeq`](https://pkg.go.dev/github.com/mpyw/collect#TryFromSeq) reads a source that can fail, such as a paged list, and stops fetching pages when the chain has enough.
+[`KeyedCollection.Try()`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.Try) returns a [`TryKeyedCollection`](https://pkg.go.dev/github.com/mpyw/collect#TryKeyedCollection), which keeps the keys.
+
 ## Keys when you want them
 
 A [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) has no keys.

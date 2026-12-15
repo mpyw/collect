@@ -1,6 +1,7 @@
 package collect_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -38,4 +39,15 @@ func TestEntriesNest(t *testing.T) {
 func TestEntriesStopsEarly(t *testing.T) {
 	assertStopsEarly(t, endlessSource().Entries().Seq())
 	assertStopsEarly(t, endlessSource().Keyed().Entries().Seq())
+}
+
+func ExampleTryKeyedCollection_Entries() {
+	entries, err := collect.FromEntries(collect.Of(collect.E("web", 3), collect.E("web", 4))).Try().Entries().All()
+	fmt.Println(entries, err)
+	// Output: [{web 3} {web 4}] <nil>
+}
+
+func TestTryEntries(t *testing.T) {
+	assertResults(t, tryKeyedSource(5, errors.New("boom")).Entries().Seq2(), "{0 5}", "error: boom")
+	assertStopsEarly2(t, endlessSource().Keyed().Try().Entries().Seq2())
 }

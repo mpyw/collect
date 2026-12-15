@@ -62,3 +62,39 @@ func readOnceSource[T any](values ...T) collect.Collection[T] {
 		}
 	})
 }
+
+// trySource returns a TryCollection of the items, in order: an int is a
+// value, and an error is an error.
+//
+//declscope:shared // the tests of the methods of TryCollection
+func trySource(items ...any) collect.TryCollection[int] {
+	return collect.TryFromSeq(func(yield func(int, error) bool) {
+		for _, item := range items {
+			var ok bool
+			switch item := item.(type) {
+			case error:
+				ok = yield(0, item)
+			case int:
+				ok = yield(item, nil)
+			}
+			if !ok {
+				return
+			}
+		}
+	})
+}
+
+// tryKeyedSource returns trySource keyed by the position of each result.
+//
+//declscope:shared // the tests of the methods of TryKeyedCollection
+func tryKeyedSource(items ...any) collect.TryKeyedCollection[int, int] {
+	return collect.TryFromEntries(func(yield func(collect.Entry[int, int], error) bool) {
+		i := 0
+		for v, err := range trySource(items...).Seq2() {
+			if !yield(collect.E(i, v), err) {
+				return
+			}
+			i++
+		}
+	})
+}

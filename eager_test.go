@@ -1,7 +1,9 @@
 package collect_test
 
 import (
+	"errors"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/mpyw/collect"
@@ -36,4 +38,41 @@ func TestEagerReadsNow(t *testing.T) {
 	if *n != 3 {
 		t.Errorf("Eager read %d values, want 3", *n)
 	}
+}
+
+func ExampleTryCollection_Eager() {
+	numbers, err := collect.Of("1", "2").Try().Map(strconv.Atoi).Eager()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(numbers.SumBy(collect.Identity))
+	// Output: 3
+}
+
+func ExampleTryKeyedCollection_Eager() {
+	replicas, err := collect.FromEntries(collect.Of(collect.E("web", "3"), collect.E("web", "4"))).Try().
+		Map(func(_, s string) (int, error) { return strconv.Atoi(s) }).
+		Eager()
+	fmt.Println(replicas.Entries().All(), err)
+	// Output: [{web 3} {web 4}] <nil>
+}
+
+// Eager stops at the first error, and returns an empty collection with it.
+// Without one, the collection can be read again, though the source could
+// be read once.
+func TestTryEager(t *testing.T) {
+	boom := errors.New("boom")
+	if c, err := trySource(1, boom).Eager(); c.Count() != 0 || !errors.Is(err, boom) {
+		t.Errorf("got %v, %v, want an empty collection and boom", c.All(), err)
+	}
+	if c, err := tryKeyedSource(1, boom).Eager(); c.Count() != 0 || !errors.Is(err, boom) {
+		t.Errorf("got %v, %v, want an empty collection and boom", c.ToMap(), err)
+	}
+	c, err := readOnceSource(1, 2).Try().Eager()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEqual(t, c.All(), []int{1, 2})
+	assertEqual(t, c.All(), []int{1, 2})
 }
