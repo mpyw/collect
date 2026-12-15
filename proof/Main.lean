@@ -894,6 +894,103 @@ def runTerminals (j : Json) : Except String Json := do
       pure (tmAnswer showPair jsonS (marshalObject (keyName shapes) (badEnc badMod) c))
     | _ => runCommon j showPair kp kf c
 
+/-! ## The world `try` -/
+
+/-- A result of the world `try`: the value, or `e:<n>` for an error. -/
+def showRes (fmt : α → String) : Except Int α → String
+  | .ok v => fmt v
+  | .error e => s!"e:{e}"
+
+/-- A value of the source is an error when `errMod` divides it, with the
+value as its number. -/
+def resultOf (errMod : Int) (v : Int) : Except Int Int :=
+  if errMod ≠ 0 ∧ Int.tmod v errMod = 0 then .error v else .ok v
+
+def resultOfKV (errMod : Int) (p : Int × Int) : Except Int (Int × Int) :=
+  (resultOf errMod p.2).map (fun _ => p)
+
+/-- A function of the generator that fails where `fail` says so, with the
+error `x + 100`, of the number `x` it reads. -/
+def failing (fail : Pred) (f : Int → β) (x : Int) : Except Int β :=
+  if fail.eval x then .error (x + 100) else .ok (f x)
+
+/-- One method of a chain of results: `Map`, `Filter`, `TakeWhile`, `Take`
+or `Skip`. `sel` is what the function reads of a value. -/
+def tryOpOf (sel : α → Int) (mapV : (α → Except Int Int) → Proc (Except Int α) → Proc (Except Int α))
+    (j : Json) : Except String (Proc (Except Int α) → Proc (Except Int α)) := do
+  let fail ← predOf (← j.getObjVal? "fail")
+  match (← j.getObjValAs? String "op") with
+  | "map" =>
+    let f ← fnOf (← j.getObjVal? "fn")
+    pure (mapV (fun v => failing fail f.eval (sel v)))
+  | "filter" =>
+    let p ← predOf (← j.getObjVal? "arg")
+    pure (Proc.filterTry (fun v => failing fail p.eval (sel v)))
+  | "takeWhile" =>
+    let p ← predOf (← j.getObjVal? "arg")
+    pure (Proc.takeWhileTry (fun v => failing fail p.eval (sel v)))
+  | "take" => pure (Proc.takeTry (← j.getObjValAs? Int "n"))
+  | "skip" => pure (Proc.skipTry (← j.getObjValAs? Int "n"))
+  | other => throw s!"unknown try op {other}"
+
+def tryChain (sel : α → Int) (mapV : (α → Except Int Int) → Proc (Except Int α) → Proc (Except Int α))
+    (j : Json) (c : Proc (Except Int α)) : Except String (Proc (Except Int α)) := do
+  let ops ← ((j.getObjValAs? (Array Json) "ops").toOption.getD #[]).toList.mapM (tryOpOf sel mapV)
+  pure (ops.foldl (fun p op => op p) c)
+
+def showErrs (es : List Int) : String := " ".intercalate (es.map fun e => s!"e:{e}")
+
+/-- How a chain of results ends: read lazily (`seq`, `skipErrors`, `must`,
+and a half of `partitionErrors`), or by a method that returns a value. `each`
+calls a function that fails where `fail` says so. -/
+def tryEnd (fmt : α → String) (sel : α → Int) (j : Json) (a : Nat → Bool) (c : Proc (Except Int α)) :
+    Except String Json := do
+  let fail := (do predOf (← j.getObjVal? "fail")).toOption.getD .ff
+  match (← j.getObjValAs? String "end") with
+  | "seq" => pure (answer (showRes fmt) (c.trace a) 0)
+  | "skipErrors" => pure (answer fmt ((Proc.skipErrors c).trace a) 0)
+  | "must" => pure (answer fmt ((Proc.must c).trace a) 0)
+  | "partValues" => pure (answer fmt ((Proc.partitionErrorsValues c).trace a) 0)
+  | "partErrors" => pure (answer (fun e => s!"e:{e}") ((Proc.partitionErrorsErrors c).trace a) 0)
+  | "all" => pure (tmAnswer (showRes fmt) (showRes (fun l => " ".intercalate (l.map fmt))) (allTry c))
+  | "eager" => pure (tmAnswer (showRes fmt) (showRes (fun l => " ".intercalate (l.map fmt))) (eagerTry c))
+  | "count" => pure (tmAnswer (showRes fmt) (showRes toString) (countTry c))
+  | "first" => pure (tmAnswer (showRes fmt) (showRes (optS fmt)) (firstTry c))
+  | "each" =>
+    let m := eachTry (fun v => failing fail (fun _ => ()) (sel v)) c
+    pure (tmAnswer (showRes fmt) (optS (fun e => s!"e:{e}")) m)
+  | "eagerJoinErrors" =>
+    pure (tmAnswer (showRes fmt) (fun r => " ".intercalate (r.1.map fmt) ++ "|" ++ showErrs r.2)
+      (eagerJoinErrors c))
+  | other => throw s!"unknown try end {other}"
+
+def runTry (j : Json) (a : Nat → Bool) : Except String Json := do
+  let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
+  let closing := (j.getObjValAs? Bool "closing").toOption.getD false
+  let errMod := (j.getObjValAs? Int "errMod").toOption.getD 0
+  -- `try`: the results of Collection.Try, which has no error. Otherwise the
+  -- source is TryFromSeq of one that gives errors.
+  let entry := (j.getObjValAs? String "entry").toOption.getD "fromSeq"
+  let s ← j.getObjVal? "source"
+  if !keyed then
+    let src := closeIf closing (← sourceFrom 0 s (fun _ v => v) (·.getInt?))
+    let c : Proc (Except Int Int) :=
+      if entry == "try" then Proc.tryOf src else Proc.map (resultOf errMod) src
+    tryEnd toString id j a (← tryChain id Proc.mapTry j c)
+  else
+    let sl ← selOf j
+    let src := closeIf closing (← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson)
+    let c : Proc (Except Int (Int × Int)) :=
+      if entry == "try" then Proc.tryOfKV src else Proc.map (resultOfKV errMod) src
+    let c ← tryChain sl (fun f => Proc.mapTryKV (fun k v => f (k, v))) j c
+    match (j.getObjValAs? String "project").toOption with
+    | some "keys" => tryEnd toString id j a (Proc.keysTry c)
+    | some "values" => tryEnd toString id j a (Proc.valuesTry c)
+    | _ =>
+      if (j.getObjValAs? String "end").toOption == some "toMap" then
+        pure (tmAnswer (showRes showPair) (showRes showMap) (toMapTry c))
+      else tryEnd showPair sl j a c
+
 /-! ## The world `wrappers` -/
 
 def showEntry (p : Nat × Int) : String := s!"{p.1},{p.2}"
@@ -1087,6 +1184,7 @@ def run (j : Json) : Except String Json := do
   | "state" => runState j
   | "terminals" => runTerminals j
   | "wrappers" => runWrappers j a
+  | "try" => runTry j a
   | other => throw s!"unknown world {other}"
 
 /-! ## The port of Laravel's LazyCollection, for the oracle -/

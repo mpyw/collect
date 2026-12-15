@@ -231,6 +231,18 @@ A theorem is named with its module, as `proof/Axioms.lean` prints it. `proof/ver
 | L65 | `Times` needs its `Take`: without it `Times(0, f)` would call `f(1)` and `f(0)`, and `Times(-1, f)` would call `f(1)`, `f(0)` and `f(-1)`, as the range counts down | Lean | `Collect.times_take_needed` |
 | L66 | The order of `FromMap` is not fixed: two orders of the same pairs are two runs with the same pairs as a bag and different first values, so a consumer that depends on the order, as `First` does, is not a function of the map | Lean | `Collect.fromMap_order_not_fixed` |
 
+## The `Try` types
+
+`proof/Collect/Try.lean` ports each loop of `TryCollection` and `TryKeyedCollection`, and `TryClaims.lean` proves what they do. A result is an `Except`: Go's zero value beside an error is read by no method, so the model leaves it out. Most methods are an earlier method over results (`mapTry_eq` and the rest), and so have what was proved of it. `TestGoAgreesWithLeanTry` runs chains of them on both sides, with errors from the source and from the functions, and compares every read, yield, call, result and end.
+
+| id | claim | status | theorems |
+| --- | --- | --- | --- |
+| T1 | The lazy methods of the `Try` types, and the collections their ways back return, keep a source that stops stopping: after `yield` returns false they call it no more, read no more, and return. `Map` is `map` of `bind`, `Filter` and `SkipErrors` are `filterMap`, `Take` and `Skip` are `take` and `skip` over the results, and `Must` is `MustEnsure` of the values, so the protocol is theirs. `TakeWhile` is a loop of its own | Lean + diff | `Collect.tryOf_eq`, `Collect.mapTry_eq`, `Collect.filterTry_eq`, `Collect.skipErrors_eq`, `Collect.must_eq`, `Collect.tryOf_stops`, `Collect.mapTry_stops`, `Collect.filterTry_stops`, `Collect.takeWhileTry_wf`, `Collect.takeWhileTry_stops`, `Collect.takeTry_stops`, `Collect.skipTry_stops`, `Collect.skipErrors_stops`, `Collect.keysTry_stops`, `Collect.valuesTry_stops`, `Collect.partitionErrors_stops` |
+| T2 | An error passes through the lazy methods at its place, and no function is called with it. A function's error takes the place of its value. `TakeWhile` yields an error of `match` and ends there, and goes on past an error from before. `SkipErrors` yields the values, `Must` the values before the first error, and the halves of `PartitionErrors` the values and the errors | Lean + diff | `Collect.out_mapTry`, `Collect.mapTry_error`, `Collect.out_filterTry`, `Collect.out_takeWhileTry`, `Collect.out_skipErrors`, `Collect.out_must`, `Collect.out_partitionErrors` |
+| T3 | `Map`, `Filter` and `SkipErrors` read what their source reads. `TakeWhile` reads no result past the value that ends it. `Must` reads up to and including the first error. The halves of `PartitionErrors` read every result before they yield the first | Lean + diff | `Collect.nreads_mapTry`, `Collect.nreads_filterTry`, `Collect.nreads_skipErrors`, `Collect.Source.nreads_takeWhileTry`, `Collect.Source.nreads_must`, `Collect.nreads_partitionErrors` |
+| T4 | `All`, `Eager` and `Count` return the first error, wherever it is and whatever the source does after it, and read up to and including it and no further. `First` reads one result and returns it, value or error. `EagerJoinErrors` reads every result and returns every value and every error, in order | Lean + diff | `Collect.allTryLoop_go`, `Collect.allTry_error`, `Collect.allTry_ok`, `Collect.allTry_reads`, `Collect.eagerTry_eq`, `Collect.countTryLoop_go`, `Collect.countTry_error`, `Collect.countTry_reads`, `Collect.firstTry_reads`, `Collect.firstTry_head`, `Collect.eagerJoinErrors_reads`, `Collect.eagerJoinErrorsFold`, `Collect.eagerJoinErrors_returns` |
+| T5 | `Each` stops at the first error, its source's or its function's, and `ToMap` at the first error, keeping the last value of a key as `ToMap` does. `Seq2`, `Keys`, `Values` and `Entries` add nothing to the results | diff | `TestGoAgreesWithLeanTry`, and `consume_wf` (P34) for the protocol of their loops |
+
 ## Coverage
 
 Every exported function and method of the package has a row, and `proof/coverage.sh`, which `proof/verify.sh` runs, fails when one does not, or when a row names a claim that is not in a table above. `Open` means no theorem covers it yet. `C` is `Collection`, `K` is `KeyedCollection`, `TC` is `TryCollection`, `TK` is `TryKeyedCollection`, and `fn` is a package function. A method of the two `Try` types has a row of its own, as `Try.Map`: the claims of the plain method are not about it.
@@ -371,25 +383,25 @@ Every exported function and method of the package has a row, and `proof/coverage
 | `Identity` | fn | sources | n/a: a pure function that a method is given |
 | `Key` | fn | sources | n/a: a pure function that a method is given |
 | `Value` | fn | sources | n/a: a pure function that a method is given |
-| `Try` | C K | results that may fail | Open |
-| `TryFromSeq` | fn | results that may fail | Open |
-| `TryFromEntries` | fn | results that may fail | Open |
-| `Try.Seq2` | TC | results that may fail | Open |
-| `Try.Map` | TC TK | results that may fail | Open |
-| `Try.Filter` | TC TK | results that may fail | Open |
-| `Try.TakeWhile` | TC TK | results that may fail | Open |
-| `Try.Take` | TC TK | results that may fail | Open |
-| `Try.Skip` | TC TK | results that may fail | Open |
-| `Try.Keys` | TK | results that may fail | Open |
-| `Try.Values` | TK | results that may fail | Open |
-| `Try.Entries` | TK | results that may fail | Open |
-| `Try.Each` | TC TK | results that may fail | Open |
-| `Try.All` | TC | results that may fail | Open |
-| `Try.ToMap` | TK | results that may fail | Open |
-| `Try.First` | TC TK | results that may fail | Open |
-| `Try.Count` | TC TK | results that may fail | Open |
-| `Try.Eager` | TC TK | results that may fail | Open |
-| `Try.EagerJoinErrors` | TC TK | results that may fail | Open |
-| `Try.Must` | TC TK | results that may fail | Open |
-| `Try.SkipErrors` | TC TK | results that may fail | Open |
-| `Try.PartitionErrors` | TC TK | results that may fail | Open |
+| `Try` | C K | results that may fail | T1 T2 |
+| `TryFromSeq` | fn | results that may fail | T1 |
+| `TryFromEntries` | fn | results that may fail | T1 |
+| `Try.Seq2` | TC | results that may fail | T5 |
+| `Try.Map` | TC TK | results that may fail | T1 T2 T3 |
+| `Try.Filter` | TC TK | results that may fail | T1 T2 T3 |
+| `Try.TakeWhile` | TC TK | results that may fail | T1 T2 T3 |
+| `Try.Take` | TC TK | results that may fail | T1 |
+| `Try.Skip` | TC TK | results that may fail | T1 |
+| `Try.Keys` | TK | results that may fail | T1 T5 |
+| `Try.Values` | TK | results that may fail | T1 T5 |
+| `Try.Entries` | TK | results that may fail | T5 |
+| `Try.Each` | TC TK | results that may fail | T5 P34 |
+| `Try.All` | TC | results that may fail | T4 P34 |
+| `Try.ToMap` | TK | results that may fail | T5 P34 |
+| `Try.First` | TC TK | results that may fail | T4 P34 |
+| `Try.Count` | TC TK | results that may fail | T4 P34 |
+| `Try.Eager` | TC TK | results that may fail | T4 P34 |
+| `Try.EagerJoinErrors` | TC TK | results that may fail | T4 P34 |
+| `Try.Must` | TC TK | results that may fail | T1 T2 T3 |
+| `Try.SkipErrors` | TC TK | results that may fail | T1 T2 T3 |
+| `Try.PartitionErrors` | TC TK | results that may fail | T1 T2 T3 |

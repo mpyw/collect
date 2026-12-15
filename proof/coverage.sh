@@ -29,8 +29,8 @@ exported=$(go doc -all . | grep -E '^func ' |
 awk -F'|' -v strict="${COVERAGE_STRICT:-}" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     FNR == NR { want[$1] = $2; next }
-    # A claim of the tables above the Coverage table: a row of P, R, V or L.
-    !incov && $2 ~ /^ *[PRVL][0-9]+ *$/ { known[trim($2)] = 1 }
+    # A claim of the tables above the Coverage table: a row of P, R, V, L or T.
+    !incov && $2 ~ /^ *[PRVLT][0-9]+ *$/ { known[trim($2)] = 1 }
     /^## Coverage/ { incov = 1; next }
     /^## / { incov = 0 }
     incov && $2 ~ /^ *`[A-Za-z0-9.]+` *$/ {

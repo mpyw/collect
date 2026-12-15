@@ -907,6 +907,9 @@ func leanFinish(run *leanRun) {
 	case nil:
 	case leanDivergedValue:
 		run.outcome = "diverged"
+	case leanTryErr:
+		// The error that TryCollection.Must panics with.
+		run.outcome = "panicked"
 	default:
 		// MustCombine's own panic is the one the Lean model calls panicked.
 		// Go's check of a range-over-func loop is another, and Lean never

@@ -16,6 +16,10 @@ import Collect
 #print axioms Collect.all_endless_diverges
 #print axioms Collect.all_reads
 #print axioms Collect.all_value
+#print axioms Collect.allTry_error
+#print axioms Collect.allTry_ok
+#print axioms Collect.allTry_reads
+#print axioms Collect.allTryLoop_go
 #print axioms Collect.any_foldl_snoc
 #print axioms Collect.avgBy_none_iff
 #print axioms Collect.avgBy_reads
@@ -146,6 +150,9 @@ import Collect
 #print axioms Collect.countBy_witness
 #print axioms Collect.countByKeyed_wf
 #print axioms Collect.counted_fromSlice_nreads
+#print axioms Collect.countTry_error
+#print axioms Collect.countTry_reads
+#print axioms Collect.countTryLoop_go
 #print axioms Collect.crossJoin_chain_stops
 #print axioms Collect.crossJoin_empty_other
 #print axioms Collect.crossJoin_eq
@@ -239,6 +246,10 @@ import Collect
 #print axioms Collect.eager_take_witness
 #print axioms Collect.eagerCall_reads
 #print axioms Collect.eagerCall_reads_eq
+#print axioms Collect.eagerJoinErrors_reads
+#print axioms Collect.eagerJoinErrors_returns
+#print axioms Collect.eagerJoinErrorsFold
+#print axioms Collect.eagerTry_eq
 #print axioms Collect.emitAll_wf
 #print axioms Collect.endless_fin_ne
 #print axioms Collect.endless_not_cut_diverges
@@ -314,6 +325,8 @@ import Collect
 #print axioms Collect.filterMapKV_keys
 #print axioms Collect.filterMapKV_out
 #print axioms Collect.filterMapKV_stops
+#print axioms Collect.filterTry_eq
+#print axioms Collect.filterTry_stops
 #print axioms Collect.fin_cat
 #print axioms Collect.fin_concat
 #print axioms Collect.fin_concat_cons
@@ -367,6 +380,8 @@ import Collect
 #print axioms Collect.first_value
 #print axioms Collect.firstLoop_body
 #print axioms Collect.firstLoop_go
+#print axioms Collect.firstTry_head
+#print axioms Collect.firstTry_reads
 #print axioms Collect.firstWhere_calls
 #print axioms Collect.firstWhere_diverges
 #print axioms Collect.firstWhere_none
@@ -590,6 +605,7 @@ import Collect
 #print axioms Collect.isNotEmpty_reads
 #print axioms Collect.isShuffle_id
 #print axioms Collect.isShuffle_reverse
+#print axioms Collect.isSome_toOption
 #print axioms Collect.joinBy_eq
 #print axioms Collect.joinFinalBy_reads
 #print axioms Collect.joinFinalBy_value
@@ -616,6 +632,7 @@ import Collect
 #print axioms Collect.keys_stops
 #print axioms Collect.keys_take
 #print axioms Collect.keys_upsert
+#print axioms Collect.keysTry_stops
 #print axioms Collect.last_endless_diverges
 #print axioms Collect.last_reads
 #print axioms Collect.last_value
@@ -676,6 +693,9 @@ import Collect
 #print axioms Collect.mapToGroups_stops
 #print axioms Collect.mapToGroups_wf
 #print axioms Collect.mapToGroupsKeyed_wf
+#print axioms Collect.mapTry_eq
+#print axioms Collect.mapTry_error
+#print axioms Collect.mapTry_stops
 #print axioms Collect.mapWithKeys_stops
 #print axioms Collect.marshalArray_reads
 #print axioms Collect.marshalArray_value
@@ -730,6 +750,7 @@ import Collect
 #print axioms Collect.multiply_repeats_key
 #print axioms Collect.multiply_stops
 #print axioms Collect.multiply_wf
+#print axioms Collect.must_eq
 #print axioms Collect.mustCombine_equal
 #print axioms Collect.mustCombine_keys_longer
 #print axioms Collect.mustCombine_lazy
@@ -780,21 +801,25 @@ import Collect
 #print axioms Collect.nreads_except
 #print axioms Collect.nreads_filter
 #print axioms Collect.nreads_filterMap
+#print axioms Collect.nreads_filterTry
 #print axioms Collect.nreads_flatMap
 #print axioms Collect.nreads_flatMapKV
 #print axioms Collect.nreads_flipBy
 #print axioms Collect.nreads_map
+#print axioms Collect.nreads_mapTry
 #print axioms Collect.nreads_multiply
 #print axioms Collect.nreads_nth
 #print axioms Collect.nreads_nthKV
 #print axioms Collect.nreads_nthLoop
 #print axioms Collect.nreads_panic
+#print axioms Collect.nreads_partitionErrors
 #print axioms Collect.nreads_read
 #print axioms Collect.nreads_readAllThen
 #print axioms Collect.nreads_reject
 #print axioms Collect.nreads_remRun
 #print axioms Collect.nreads_setOp
 #print axioms Collect.nreads_skip
+#print axioms Collect.nreads_skipErrors
 #print axioms Collect.nreads_skipUntil
 #print axioms Collect.nreads_skipWhile
 #print axioms Collect.nreads_sliding
@@ -877,6 +902,7 @@ import Collect
 #print axioms Collect.out_except
 #print axioms Collect.out_filter
 #print axioms Collect.out_filterMap
+#print axioms Collect.out_filterTry
 #print axioms Collect.out_flatMap
 #print axioms Collect.out_flatMapKV
 #print axioms Collect.out_flatten
@@ -897,9 +923,11 @@ import Collect
 #print axioms Collect.out_map_skip
 #print axioms Collect.out_map_take
 #print axioms Collect.out_mapToGroups
+#print axioms Collect.out_mapTry
 #print axioms Collect.out_modeBy
 #print axioms Collect.out_multiply
 #print axioms Collect.out_multiplyLoop
+#print axioms Collect.out_must
 #print axioms Collect.out_mustCombine
 #print axioms Collect.out_mustEnsure
 #print axioms Collect.out_nth
@@ -913,6 +941,7 @@ import Collect
 #print axioms Collect.out_pad_nonneg
 #print axioms Collect.out_padLoop
 #print axioms Collect.out_panic
+#print axioms Collect.out_partitionErrors
 #print axioms Collect.out_partitionRun
 #print axioms Collect.out_read
 #print axioms Collect.out_readAllDo
@@ -928,6 +957,7 @@ import Collect
 #print axioms Collect.out_shuffle_perm
 #print axioms Collect.out_skip
 #print axioms Collect.out_skip_neg
+#print axioms Collect.out_skipErrors
 #print axioms Collect.out_skipUntil
 #print axioms Collect.out_skipWhile
 #print axioms Collect.out_slice_nonneg
@@ -944,6 +974,7 @@ import Collect
 #print axioms Collect.out_takeNat
 #print axioms Collect.out_takeUntil
 #print axioms Collect.out_takeWhile
+#print axioms Collect.out_takeWhileTry
 #print axioms Collect.out_tapEach
 #print axioms Collect.out_tapEachKV
 #print axioms Collect.out_union
@@ -977,6 +1008,7 @@ import Collect
 #print axioms Collect.partition_stop_first_keeps_both
 #print axioms Collect.partition_sublist
 #print axioms Collect.partition_values_filter
+#print axioms Collect.partitionErrors_stops
 #print axioms Collect.partitionNext_not_returned
 #print axioms Collect.partitionNext_returned
 #print axioms Collect.partitionRun_stops
@@ -1158,6 +1190,9 @@ import Collect
 #print axioms Collect.skip_take_reads_general
 #print axioms Collect.skip_wf
 #print axioms Collect.skip_while_latch_needed
+#print axioms Collect.skipErrors_eq
+#print axioms Collect.skipErrors_stops
+#print axioms Collect.skipTry_stops
 #print axioms Collect.skipUntil_stops
 #print axioms Collect.skipUntil_wf
 #print axioms Collect.skipWhile_stops
@@ -1200,6 +1235,7 @@ import Collect
 #print axioms Collect.Source.fin_takeNat
 #print axioms Collect.Source.fin_takeUntil
 #print axioms Collect.Source.nreads_eq
+#print axioms Collect.Source.nreads_must
 #print axioms Collect.Source.nreads_mustEnsure
 #print axioms Collect.Source.nreads_only
 #print axioms Collect.Source.nreads_onlyLoop
@@ -1207,6 +1243,7 @@ import Collect
 #print axioms Collect.Source.nreads_takeNat
 #print axioms Collect.Source.nreads_takeUntil
 #print axioms Collect.Source.nreads_takeWhile
+#print axioms Collect.Source.nreads_takeWhileTry
 #print axioms Collect.Source.out_chunkWhile
 #print axioms Collect.Source.remember_next
 #print axioms Collect.Source.remRun_reads_stopAt
@@ -1293,12 +1330,15 @@ import Collect
 #print axioms Collect.takeLoop_wf
 #print axioms Collect.takeNat_source
 #print axioms Collect.takeNat_wf
+#print axioms Collect.takeTry_stops
 #print axioms Collect.takeUntil_stops
 #print axioms Collect.takeUntil_wf
 #print axioms Collect.takeWhile_length_of_all
 #print axioms Collect.takeWhile_of_all
 #print axioms Collect.takeWhile_stops
 #print axioms Collect.takeWhile_wf
+#print axioms Collect.takeWhileTry_stops
+#print axioms Collect.takeWhileTry_wf
 #print axioms Collect.tapEach_calls
 #print axioms Collect.tapEach_eq_map
 #print axioms Collect.tapEach_stops
@@ -1331,6 +1371,8 @@ import Collect
 #print axioms Collect.toMap_reads
 #print axioms Collect.toMap_value
 #print axioms Collect.toNat_add
+#print axioms Collect.tryOf_eq
+#print axioms Collect.tryOf_stops
 #print axioms Collect.uint16_valid
 #print axioms Collect.uint32_valid
 #print axioms Collect.uint64_valid
@@ -1375,6 +1417,7 @@ import Collect
 #print axioms Collect.values_stops
 #print axioms Collect.values_take
 #print axioms Collect.values_wf
+#print axioms Collect.valuesTry_stops
 #print axioms Collect.wf_iff_stops
 #print axioms Collect.Wf.fin_ne_panicked
 #print axioms Collect.Wf.fin_takeLoop
