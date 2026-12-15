@@ -71,5 +71,5 @@ control "laws: the generator never makes a Reverse after Keys()" internal/leanmo
     's/leanGenOp\(r, "reverse", true, length\)/leanGenOp(r, "take", true, length)/' \
     "${laws_test[@]}"
 control "laws: the generator never fuses Filter after Map" internal/leanmodel/laws_test.go \
-    's/"rejectReject", "filterMap", "filterComm"\}/"rejectReject", "filterComm"}/' \
+    's/"rejectReject", "filterMap", "filterComm",\n/"rejectReject", "filterComm",\n/' \
     "${laws_test[@]}"
