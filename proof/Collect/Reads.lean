@@ -140,6 +140,25 @@ theorem fin_filter (keep : α → Bool) (c : Proc α) : (filter keep c).fin = c.
   | read t k ih => simpa using ih
   | emit v k ih => by_cases h : keep v = true <;> simp [h, ih]
 
+theorem nreads_filterMap (f : α → Option β) (c : Proc α) :
+    (filterMap f c).nreads = c.nreads := by
+  unfold filterMap
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read t k ih => simpa using ih
+  | emit v k ih => cases h : f v <;> simp [h, ih]
+
+theorem fin_filterMap (f : α → Option β) (c : Proc α) : (filterMap f c).fin = c.fin := by
+  unfold filterMap
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read t k ih => simpa using ih
+  | emit v k ih => cases h : f v <;> simp [h, ih]
+
 theorem nreads_skip (n : Int) (c : Proc α) : (skip n c).nreads = c.nreads := by
   unfold skip
   suffices ∀ i : Nat, (forRange (skipBody n) (fun _ => .done) c i).nreads = c.nreads from this 0

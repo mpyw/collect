@@ -114,6 +114,15 @@ func leanGenMultiCases(r *rand.Rand, chains int, methods []string) []leanCase {
 				sources[s].Ops = leanGenOps(r, world, 1+r.IntN(2), src.length())
 			}
 		}
+		// Zip stops its sources last first. That shows only in the reads of
+		// two closing sources that are still open when the consumer stops,
+		// so half the chains of each count close the last two, with no
+		// methods of their own that could end them early.
+		if method == "zip" && (round/4)%2 == 0 {
+			for i := n - 2; i < n; i++ {
+				sources[i].Closing, sources[i].Ops = true, []leanOp{}
+			}
+		}
 		if leanIsSet(method) {
 			leanShapeSetSources(r, method, clean, sources)
 		}
@@ -151,11 +160,34 @@ func leanGenMultiCases(r *rand.Rand, chains int, methods []string) []leanCase {
 						break
 					}
 				}
+				if method == "zip" && leanMultiLastTwoOpen(sources, s) {
+					stopTags = append(stopTags, "zip:n"+strconv.Itoa(len(sources))+":stop, last two open")
+				}
 			}
 			cases = append(cases, leanCase{c, stopTags})
 		}
 	}
 	return cases
+}
+
+// leanMultiLastTwoOpen says whether a consumer that stops after the stop'th
+// value leaves the last two sources closing and not yet returned. Only then
+// does the order in which Zip stops them show, as the reads they make when
+// stopped: stopping a source that returned reads nothing.
+func leanMultiLastTwoOpen(sources []leanMultiSource, stop int) bool {
+	if len(sources) < 2 {
+		return false
+	}
+	for _, src := range sources[len(sources)-2:] {
+		left := src.Limit
+		if src.Kind == "list" {
+			left = min(src.length(), src.Limit)
+		}
+		if !src.Closing || len(src.Ops) > 0 || left <= stop+1 {
+			return false
+		}
+	}
+	return true
 }
 
 // leanMultiTags are the shapes of a request that the floors count.
@@ -427,6 +459,7 @@ func leanMultiFloors() map[string]int {
 	}
 	for n := 2; n <= 5; n++ {
 		floors["zip:n"+strconv.Itoa(n)] = 100
+		floors["zip:n"+strconv.Itoa(n)+":stop, last two open"] = 20
 	}
 	for _, m := range []string{"concat", "concatKeyed", "zip"} {
 		floors[m+":empty middle"] = 20

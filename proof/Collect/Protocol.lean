@@ -73,6 +73,16 @@ theorem filter_wf (keep : α → Bool) {c : Proc α} (h : Wf c) : Wf (filter kee
 theorem filter_stops (keep : α → Bool) {c : Proc α} (h : Stops c) : Stops (filter keep c) :=
   (filter_wf keep h.wf).stops
 
+theorem filterMap_wf (f : α → Option β) {c : Proc α} (h : Wf c) : Wf (filterMap f c) :=
+  forRange_wf (fun _ v => by
+    split
+    · exact Ctl.yieldThen_wf _ _
+    · exact Ctl.Wf.cont) (fun _ => Wf.done) h ()
+
+theorem filterMap_stops (f : α → Option β) {c : Proc α} (h : Stops c) :
+    Stops (filterMap f c) :=
+  (filterMap_wf f h.wf).stops
+
 theorem reject_wf (drop : α → Bool) {c : Proc α} (h : Wf c) : Wf (reject drop c) :=
   filter_wf _ h
 
@@ -177,6 +187,10 @@ theorem mapKV_stops (f : κ → α → β) {c : Proc (κ × α)} (h : Stops c) :
 theorem filterKV_stops (keep : κ → α → Bool) {c : Proc (κ × α)} (h : Stops c) :
     Stops (filterKV keep c) :=
   filter_stops _ h
+
+theorem filterMapKV_stops (f : κ → α → Option β) {c : Proc (κ × α)} (h : Stops c) :
+    Stops (filterMapKV f c) :=
+  filterMap_stops _ h
 
 /-! ## The buffering methods keep a source that stops stopping -/
 

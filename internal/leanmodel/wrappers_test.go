@@ -678,7 +678,7 @@ func leanWrapAnswerShapes(req leanWrapRequest, want leanAnswer) map[string]bool 
 func TestGoAgreesWithLeanWrappers(t *testing.T) {
 	r := rand.New(rand.NewPCG(20261214, 1))
 	var cases []leanWrapCase
-	for round := 0; round < 2*len(leanWrapMethods)*9*8; round++ {
+	for round := 0; round < 2*len(leanWrapMethods)*9*16; round++ {
 		cases = append(cases, leanWrapGen(r, round)...)
 	}
 	requests := make([]leanWrapRequest, len(cases))

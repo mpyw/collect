@@ -168,7 +168,7 @@ A function that a method also applies to another collection takes only what it c
 | --- | --- | --- |
 | Returns a key to compare, order, group or add up | Ends in `By` | [`SumBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SumBy), [`MaxBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MaxBy), [`UniqueBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.UniqueBy), [`DiffBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffBy), [`SortBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortBy), [`GroupBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.GroupBy), [`ImplodeBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.ImplodeBy), [`WhereInBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.WhereInBy) |
 | Returns a bool | No suffix | [`Filter`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Filter), [`Contains`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Contains), [`Every`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Every), [`TakeWhile`](https://pkg.go.dev/github.com/mpyw/collect#Collection.TakeWhile), [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) |
-| Returns a new value | No suffix | [`Map`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Map), [`FlatMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap), [`MapWithKeys`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MapWithKeys), [`Reduce`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Reduce) |
+| Returns a new value | No suffix | [`Map`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Map), [`FilterMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FilterMap), [`FlatMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap), [`MapWithKeys`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MapWithKeys), [`Reduce`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Reduce) |
 | Compares two values | Ends in `Func`, as in the standard library | [`SortFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortFunc), [`DiffFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffFunc), [`IntersectFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectFunc), [`SortKeysFunc`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysFunc) |
 
 ## Results: `bool`, `error` and `Must`
@@ -1526,6 +1526,34 @@ c.Reduce(func(m map[int]int, v int) map[int]int {
 	return m
 }, map[int]int{})
 ```
+
+</td>
+</tr>
+</table>
+
+Laravel has no method for these, and collect adds one:
+
+<table>
+<tr><th>collect</th><th>Why</th></tr>
+<tr>
+<td>
+
+[`FilterMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FilterMap)
+
+```go
+collect.Of("1", "x", "3").
+	FilterMap(func(s string) (int, bool) {
+		n, err := strconv.Atoi(s)
+		return n, err == nil
+	}).
+	All()
+// [1 3]
+```
+
+</td>
+<td>
+
+Many Go functions tell with a second result whether the first is valid, as a parse or a type assertion does. Without `FilterMap`, keeping the valid results takes a [`FlatMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FlatMap) that returns zero or one value. Rust's `filter_map` is the same method
 
 </td>
 </tr>

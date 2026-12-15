@@ -34,6 +34,17 @@ theorem filter_emit (keep : α → Bool) (v : α) (k : Bool → Proc α) :
   unfold filter
   by_cases h : keep v = true <;> simp [h]
 
+theorem filterMap_read (f : α → Option β) (t : Nat) (k : Proc α) :
+    filterMap f (.read t k) = .read t (filterMap f k) := rfl
+
+theorem filterMap_emit (f : α → Option β) (v : α) (k : Bool → Proc α) :
+    filterMap f (.emit v k) =
+      match f v with
+      | some u => .emit u (fun b => if b then filterMap f (k true) else (k false).afterBreak)
+      | none => filterMap f (k true) := by
+  unfold filterMap
+  cases h : f v <;> simp [h]
+
 /-- Map fusion: two `Map`s are one, in every run, for every source. -/
 theorem map_map (g : β → γ) (f : α → β) (c : Proc α) :
     map g (map f c) = map (g ∘ f) c := by
@@ -76,6 +87,43 @@ theorem filter_map (p : β → Bool) (f : α → β) (c : Proc α) :
   | emit v k ih =>
     by_cases hp : p (f v) = true <;> simp [map_emit, filter_emit, hp, ih] <;>
       (congr 1; funext b; cases b <;> simp [afterBreak_afterBreak, *])
+
+/-- `FilterMap` of a function that keeps every value is `Map`, as a
+process: the same reads and the same yields, in every run. -/
+theorem filterMap_some (f : α → β) (c : Proc α) : filterMap (fun v => some (f v)) c = map f c := by
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read _ _ ih => simp only [filterMap_read, map_read, ih]
+  | emit v k ih =>
+    simp only [filterMap_emit, map_emit]
+    congr 1
+
+/-- `FilterMap` that keeps what `p` keeps, as `f` makes it, is `Map` of `f`
+after `Filter` of `p`: one pass of what the two do, as a process. For `f`
+the identity, `filter_eq_filterMap` drops the `Map`. -/
+theorem filterMap_ite (p : α → Bool) (f : α → β) (c : Proc α) :
+    filterMap (fun v => if p v then some (f v) else none) c = map f (filter p c) := by
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read _ _ ih => simp only [filterMap_read, filter_read, map_read, ih]
+  | emit v k ih =>
+    by_cases hp : p v = true <;> simp [filterMap_emit, filter_emit, map_emit, hp, ih] <;>
+      (congr 1; funext b; cases b <;> simp [afterBreak_afterBreak, *])
+
+/-- `Filter` is `FilterMap` of a function that returns the value it keeps. -/
+theorem filter_eq_filterMap (p : α → Bool) (c : Proc α) :
+    filter p c = filterMap (fun v => if p v then some v else none) c := by
+  induction c with
+  | done => rfl
+  | diverge => rfl
+  | panic => rfl
+  | read _ _ ih => simp only [filter_read, filterMap_read, ih]
+  | emit v k ih =>
+    by_cases hp : p v = true <;> simp [filter_emit, filterMap_emit, hp, ih]
 
 /-- Two `Filter`s commute: the predicates are pure, so the order in which
 they are asked is not seen. -/
@@ -182,6 +230,20 @@ theorem mapKV_keys (f : κ → α → β) (c : Proc (κ × α)) :
 theorem filterKV_out (keep : κ → α → Bool) (c : Proc (κ × α)) :
     (filterKV keep c).out = c.out.filter (fun p => keep p.1 p.2) := by
   simp [filterKV, out_filter]
+
+/-- Keyed `FilterMap` keeps the key of each pair it keeps. -/
+theorem filterMapKV_out (f : κ → α → Option β) (c : Proc (κ × α)) :
+    (filterMapKV f c).out = c.out.filterMap (fun p => (f p.1 p.2).map (p.1, ·)) := by
+  simp [filterMapKV, out_filterMap]
+
+theorem filterMapKV_keys (f : κ → α → Option β) (c : Proc (κ × α)) :
+    (filterMapKV f c).out.map Prod.fst =
+      (c.out.filter (fun p => (f p.1 p.2).isSome)).map Prod.fst := by
+  rw [filterMapKV_out]
+  generalize c.out = l
+  induction l with
+  | nil => rfl
+  | cons p ps ih => cases h : f p.1 p.2 <;> simp [h, ih]
 
 theorem mapIdx_fst (l : List α) (i : Nat) :
     (l.mapIdx (fun j v => (i + j, v))).map Prod.fst = List.range' i l.length := by

@@ -21,6 +21,7 @@ open Proc
 inductive Op (α : Type) where
   | map (f : α → α)
   | filter (keep : α → Bool)
+  | filterMap (f : α → Option α)
   | reject (drop : α → Bool)
   | take (n : Int)
   | skip (n : Int)
@@ -40,6 +41,7 @@ inductive Op (α : Type) where
 def Op.apply : Op α → Proc α → Proc α
   | .map f => Proc.map f
   | .filter keep => Proc.filter keep
+  | .filterMap f => Proc.filterMap f
   | .reject drop => Proc.reject drop
   | .take n => Proc.take n
   | .skip n => Proc.skip n
@@ -63,6 +65,7 @@ theorem Op.wf (op : Op α) {c : Proc α} (h : Wf c) : Wf (op.apply c) := by
   cases op with
   | map f => exact map_wf f h
   | filter keep => exact filter_wf keep h
+  | filterMap f => exact filterMap_wf f h
   | reject drop => exact reject_wf drop h
   | take n => exact take_wf n h
   | skip n => exact skip_wf n h

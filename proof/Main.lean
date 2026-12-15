@@ -185,6 +185,10 @@ def opOf (pred : Json → Pred → Except String (α → Bool))
   match (← j.getObjValAs? String "op") with
   | "map" => pure (.map (← fn j (← fnOf (← j.getObjVal? "arg"))))
   | "filter" => pure (.filter (← p ()))
+  | "filterMap" =>
+    let keep ← p ()
+    let f ← fn j (← fnOf (← j.getObjVal? "fn"))
+    pure (.filterMap (fun x => if keep x then some (f x) else none))
   | "reject" => pure (.reject (← p ()))
   | "take" => pure (.take (← j.getObjValAs? Int "n"))
   | "skip" => pure (.skip (← j.getObjValAs? Int "n"))

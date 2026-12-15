@@ -291,6 +291,7 @@ import Collect
 #print axioms Collect.filter_all_eq
 #print axioms Collect.filter_comm
 #print axioms Collect.filter_emit
+#print axioms Collect.filter_eq_filterMap
 #print axioms Collect.filter_filter
 #print axioms Collect.filter_map
 #print axioms Collect.filter_perm_of_not
@@ -304,6 +305,15 @@ import Collect
 #print axioms Collect.filterKV_out
 #print axioms Collect.filterKV_stops
 #print axioms Collect.filterKV_wf
+#print axioms Collect.filterMap_emit
+#print axioms Collect.filterMap_ite
+#print axioms Collect.filterMap_read
+#print axioms Collect.filterMap_some
+#print axioms Collect.filterMap_stops
+#print axioms Collect.filterMap_wf
+#print axioms Collect.filterMapKV_keys
+#print axioms Collect.filterMapKV_out
+#print axioms Collect.filterMapKV_stops
 #print axioms Collect.fin_cat
 #print axioms Collect.fin_concat
 #print axioms Collect.fin_concat_cons
@@ -316,6 +326,7 @@ import Collect
 #print axioms Collect.fin_entries
 #print axioms Collect.fin_except
 #print axioms Collect.fin_filter
+#print axioms Collect.fin_filterMap
 #print axioms Collect.fin_flatMap
 #print axioms Collect.fin_flipBy
 #print axioms Collect.fin_foldDo
@@ -768,6 +779,7 @@ import Collect
 #print axioms Collect.nreads_eq_tags
 #print axioms Collect.nreads_except
 #print axioms Collect.nreads_filter
+#print axioms Collect.nreads_filterMap
 #print axioms Collect.nreads_flatMap
 #print axioms Collect.nreads_flatMapKV
 #print axioms Collect.nreads_flipBy
@@ -864,6 +876,7 @@ import Collect
 #print axioms Collect.out_entriesKV
 #print axioms Collect.out_except
 #print axioms Collect.out_filter
+#print axioms Collect.out_filterMap
 #print axioms Collect.out_flatMap
 #print axioms Collect.out_flatMapKV
 #print axioms Collect.out_flatten

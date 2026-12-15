@@ -83,6 +83,9 @@ diff_test=(go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal
 control "Filter goes on after yield returns false" filter.go \
     's/if keep\(v\) && !yield\(v\) \{\n\t\t\t\treturn\n\t\t\t\}/if keep(v) {\n\t\t\t\tyield(v)\n\t\t\t}/' \
     "${diff_test[@]}"
+control "FilterMap goes on after yield returns false" filter_map.go \
+    's/if u, ok := f\(v\); ok && !yield\(u\) \{\n\t\t\t\treturn\n\t\t\t\}/if u, ok := f(v); ok {\n\t\t\t\tyield(u)\n\t\t\t}/' \
+    "${diff_test[@]}"
 control "keyed Map goes on after yield returns false" map.go \
     's/if !yield\(k, f\(k, v\)\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, f(k, v))/' \
     "${diff_test[@]}"
@@ -116,6 +119,9 @@ control "SkipWhile forgets that it has stopped skipping" skip_while.go \
     "${diff_test[@]}"
 control "keyed Filter keeps every pair" filter.go \
     's/if keep\(k, v\) && !yield\(k, v\)/if !yield(k, v)/' \
+    "${diff_test[@]}"
+control "keyed FilterMap keeps the pairs it rejects" filter_map.go \
+    's/if u, ok := f\(k, v\); ok && !yield\(k, u\)/if u, _ := f(k, v); !yield(k, u)/' \
     "${diff_test[@]}"
 control "TakeUntil yields the value that matches" take_until.go \
     's/(for v := range c\.Seq\(\) \{\n\t\t\tif )match\(v\) \|\| !yield\(v\)/$1!yield(v) || match(v)/' \
@@ -259,6 +265,9 @@ control --lean "the model says a call that panics is a run that panics" proof/Ma
     "${diff_test[@]}"
 control --lean "the model separates the pairs of a group by commas" proof/Main.lean \
     's/groupEnd showPair ";"/groupEnd showPair ","/' \
+    "${diff_test[@]}"
+control --lean "the model's FilterMap keeps what its predicate drops" proof/Main.lean \
+    's/if keep x then some \(f x\) else none/if keep x then some (f x) else some x/' \
     "${diff_test[@]}"
 control --lean "the model pads with zero" proof/Main.lean \
     's/\(fun j => j\.getObjValAs\? Int "fill"\)/(fun _ => pure 0)/' \

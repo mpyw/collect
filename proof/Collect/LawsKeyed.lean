@@ -28,13 +28,16 @@ open Proc
 together: every pair it yields is one it read. -/
 def Op.KeepsPair : Op (κ × α) → Prop
   | .map _ => False
+  | .filterMap _ => False
   | .pad _ _ => False
   | _ => True
 
 /-- A method of `Op` that keeps the key of every pair, with the value as it
-was or not: `Map` of a function that returns the key it was given is one. -/
+was or not: `Map` of a function that returns the key it was given is one,
+and so is `FilterMap` of one. -/
 def Op.KeepsKey : Op (κ × α) → Prop
   | .map f => ∀ p, (f p).1 = p.1
+  | .filterMap f => ∀ p q, f p = some q → q.1 = p.1
   | .pad _ _ => False
   | _ => True
 
@@ -66,6 +69,7 @@ theorem Op.keepsPair_mem (op : Op (κ × α)) (h : op.KeepsPair) (c : Proc (κ �
   intro p hp
   cases op with
   | map f => exact h.elim
+  | filterMap f => exact h.elim
   | pad size v => exact h.elim
   | filter keep =>
     simp only [Op.apply, out_filter] at hp
@@ -136,6 +140,11 @@ theorem Op.keepsKey_key (op : Op (κ × α)) (h : op.KeepsKey) (c : Proc (κ × 
     simp only [Op.apply, out_map, List.mem_map] at hp
     obtain ⟨q, hq, rfl⟩ := hp
     exact ⟨q, hq, h q⟩
+  by_cases hfm : ∃ f, op = Op.filterMap f
+  · obtain ⟨f, rfl⟩ := hfm
+    simp only [Op.apply, out_filterMap, List.mem_filterMap] at hp
+    obtain ⟨q, hq, hfq⟩ := hp
+    exact ⟨q, hq, h q p hfq⟩
   · have hp' : op.KeepsPair := by
       cases op <;> simp_all [Op.KeepsKey, Op.KeepsPair]
     exact ⟨p, Op.keepsPair_mem op hp' c p hp, rfl⟩
