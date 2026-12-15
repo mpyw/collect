@@ -276,7 +276,19 @@ A `Must` method panics with the same error.
 
 A function that a method takes returns no `error`.
 When a step can fail, leave the chain and write the step as a loop.
-The `return` then shows where the code stops:
+The `return` then shows where the code stops.
+Keep the chain for the steps that cannot fail, before or after the loop.
+A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq2), such as a paged list. Range over it in the same way.
+
+<table>
+<tr><th>To</th><th>Write</th></tr>
+<tr>
+<td>
+
+Stop at the first error
+
+</td>
+<td>
 
 ```go
 var users []User
@@ -289,16 +301,51 @@ for id := range collect.FromSlice(ids).UniqueBy(collect.Identity).Seq() {
 }
 ```
 
-Keep the chain for the steps that cannot fail.
-They can come before the loop, as `UniqueBy` does above, or after it, on [`FromSlice(users)`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice).
-A source that can fail is an [`iter.Seq2[T, error]`](https://pkg.go.dev/iter#Seq2), such as a paged list. Range over it in the same way.
+</td>
+</tr>
+<tr>
+<td>
 
-| To | Write |
-| --- | --- |
-| Stop at the first error | A loop that returns it, as above |
-| Skip the values that fail | [`FilterMap`](https://pkg.go.dev/github.com/mpyw/collect#Collection.FilterMap), with a function that returns false for them |
-| Run every step and report every failure | `errors.Join(c.Map(f).All()...)`, where `f` returns an `error`. [`errors.Join`](https://pkg.go.dev/errors#Join) drops the nil ones |
-| Keep the results and every failure | `Map` each value to a [`Tuple2[U, error]`](https://pkg.go.dev/github.com/mpyw/collect#Tuple2), then split them with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) |
+Skip the values that fail
+
+</td>
+<td>
+
+```go
+users := collect.FromSlice(ids).
+	FilterMap(func(id int) (User, bool) {
+		u, err := findUser(id)
+		return u, err == nil
+	}).
+	All()
+```
+
+</td>
+</tr>
+<tr>
+<td>
+
+Run every step and report every failure
+
+</td>
+<td>
+
+```go
+// errors.Join drops the nil errors.
+err := errors.Join(collect.FromSlice(ids).
+	Map(func(id int) error { return deleteUser(id) }).
+	All()...)
+```
+
+</td>
+</tr>
+<tr>
+<td>
+
+Keep the results and every failure
+
+</td>
+<td>
 
 ```go
 ok, failed := collect.FromSlice(ids).
@@ -309,8 +356,12 @@ users := ok.Map(func(r collect.Tuple2[User, error]) User { return r.A }).All()
 err := errors.Join(failed.Map(func(r collect.Tuple2[User, error]) error { return r.B }).All()...)
 ```
 
+</td>
+</tr>
+</table>
+
 > [!WARNING]
-> Split the results with `Partition`, which reads the source once for both.
+> Split the results with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition), which reads the source once for both.
 > Reading the mapped collection twice, once for the values and once for the errors, calls `findUser` twice for each ID.
 
 ## Keys when you want them
