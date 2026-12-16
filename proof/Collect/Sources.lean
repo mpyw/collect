@@ -3,7 +3,7 @@ import Collect.Groups
 import Collect.Sets
 
 /-!
-# The sources: `Of`, `FromSlice`, `FromSeq`, `FromSeq2`, `FromEntries`, `FromMap` and `Seq`
+# The sources: `Of`, `FromSlice`, `FromSeq`, `FromSeq2`, `Empty`, `EmptyKeyed`, `FromEntries`, `FromMap` and `Seq`
 
 A source is where a chain starts. The proofs so far take a source as a
 process (`ofList`, `stream`) and say what a method does to it. This file
@@ -14,6 +14,7 @@ says what the sources themselves do, for each constructor of `collection.go`.
 | `Of`, `FromSlice` | a loop over a slice (`slices.Values`) | the elements, one for each value yielded; nothing when called |
 | `FromSeq`, `FromSeq2` | the collection's `seq`, which is the sequence it was given, or nil | what the sequence reads; nothing when called |
 | `Seq` | that `seq`, or an empty one for nil | the same |
+| `Empty`, `EmptyKeyed` | a `seq` that is not nil and returns at once | nothing |
 | `FromEntries` | a loop over a collection of entries that yields each as a key and a value | what the collection reads, one for one |
 | `FromMap` | a loop over a Go map | nothing: a map is not a counted source |
 
@@ -90,6 +91,13 @@ def fromSeq (seq : Coll α) : Coll α := seq
 /-- The zero `Collection` and the zero `KeyedCollection`, `collection.go:30-32`
 ("The zero value is an empty collection"). -/
 def Coll.zero : Coll α := none
+
+/-! ## `Empty` and `EmptyKeyed` -/
+
+/-- `Empty`, `empty.go:6-8`, and `EmptyKeyed`, `empty.go:12-14`:
+`Collection[T]{seq: func(func(T) bool) {}}`. Its `seq` is not nil, unlike the
+zero value's, and returns at once. -/
+def empty : Coll α := some .done
 
 /-! ## `FromEntries` -/
 
@@ -231,6 +239,24 @@ theorem fromSeq_call_reads (c : Coll α) : (fromSeqCall c).reads = 0 := rfl
 /-- The collection a chain starts from reads what its source reads, so the
 chain of a source with a nil `seq` reads nothing. -/
 theorem fromSeq_nil_nreads : (fromSeq (none : Coll α)).seq.nreads = 0 := rfl
+
+/-! ## `Empty` and `EmptyKeyed` -/
+
+/-- `Empty` is a sequence, not the zero value's nil. -/
+theorem empty_ne_zero : (empty : Coll α) ≠ Coll.zero := nofun
+
+/-- `Seq` of it is the sequence that returns at once, as for the zero value:
+it yields nothing, reads nothing, and returns. -/
+theorem seq_empty : (empty : Coll α).seq = .done := rfl
+
+theorem seq_empty_eq_zero : (empty : Coll α).seq = (Coll.zero : Coll α).seq := rfl
+
+theorem seq_empty_out : (empty : Coll α).seq.out = [] ∧ (empty : Coll α).seq.tags = [] ∧
+    (empty : Coll α).seq.fin = .returned := ⟨rfl, rfl, rfl⟩
+
+theorem empty_wf : Wf (empty : Coll α).seq := Wf.done
+
+theorem empty_nreads : (empty : Coll α).seq.nreads = 0 := rfl
 
 /-! ## `FromEntries` -/
 

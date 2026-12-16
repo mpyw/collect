@@ -664,17 +664,19 @@ def runSources (j : Json) (a : Nat → Bool) : Except String Json := do
     let runs := stops.zipIdx.map fun (c, k) =>
       ((if method = "of" then Proc.ofAt store (k + 1) else Proc.fromSliceAt store (k + 1)).trace c)
     pure (runsAnswer toString runs)
-  | "fromSeq" | "fromSeqNil" | "zero" =>
+  | "fromSeq" | "fromSeqNil" | "zero" | "empty" =>
     let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
-    let nilSeq := method != "fromSeq"
+    let coll {α : Type} (src : Proc α) : Proc.Coll α :=
+      match method with
+      | "fromSeq" => Proc.fromSeq (some src)
+      | "empty" => Proc.empty
+      | _ => Proc.fromSeq none
     if keyed then
       let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
-      let c : Proc.Coll (Int × Int) := if nilSeq then none else some src
-      pure (answer showPair ((Proc.fromSeq c).seq.trace a) 0)
+      pure (answer showPair ((coll src).seq.trace a) 0)
     else
       let src ← sourceOf j (fun _ v => v) (·.getInt?)
-      let c : Proc.Coll Int := if nilSeq then none else some src
-      pure (answer toString ((Proc.fromSeq c).seq.trace a) 0)
+      pure (answer toString ((coll src).seq.trace a) 0)
   | "fromEntries" =>
     let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
     pure (answer showPair ((Proc.fromEntries src).trace a) 0)
