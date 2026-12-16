@@ -41,22 +41,49 @@ def stableSort (cmp : α → α → Int) (l : List α) : List α :=
 `sort_func.go:22-35`, sorts the entries by `cmp` of their pairs. -/
 def sortFunc (cmp : α → α → Int) (c : Proc α) : Proc α := readAllThen (stableSort cmp) c
 
-/-- `Collection.SortBy`, `sort_by.go:8-10`. -/
-def sortBy (f : α → Int) (c : Proc α) : Proc α :=
-  sortFunc (fun a b => cmpInt (f a) (f b)) c
+/-- `sortByKeys`, `sort_by.go:54-66`: the key of each value, once and in
+order, then a stable sort of the values with their keys by key, least first,
+or greatest first for `desc`: the arguments of `cmp.Compare` swapped, not a
+reversed sort. -/
+def sortByKeys (key : α → Int) (desc : Bool) (l : List α) : List α :=
+  (stableSort (fun a b => if desc then cmpInt b.1 a.1 else cmpInt a.1 b.1)
+    (l.map fun v => (key v, v))).map Prod.snd
 
-/-- `Collection.SortByDesc`, `sort_by_desc.go:8-10`: the arguments of
-`cmp.Compare` swapped, not a reversed sort. -/
-def sortByDesc (f : α → Int) (c : Proc α) : Proc α :=
-  sortFunc (fun a b => cmpInt (f b) (f a)) c
+/-- `Collection.SortBy`, `sort_by.go:12-25`. -/
+def sortBy (f : α → Int) (c : Proc α) : Proc α := readAllThen (sortByKeys f false) c
 
-/-- `KeyedCollection.SortKeysBy`, `sort_keys_by.go:7-9`. -/
+/-- `Collection.SortByDesc`, `sort_by_desc.go:9-22`. -/
+def sortByDesc (f : α → Int) (c : Proc α) : Proc α := readAllThen (sortByKeys f true) c
+
+/-- `KeyedCollection.SortKeysBy`, `sort_keys_by.go:8-17`: `sortByKeys` of the
+key of each pair. -/
 def sortKeysBy (f : κ → Int) (c : Proc (κ × α)) : Proc (κ × α) :=
-  sortFunc (fun a b => cmpInt (f a.1) (f b.1)) c
+  sortBy (fun p => f p.1) c
 
-/-- `KeyedCollection.SortKeysByDesc`, `sort_keys_by_desc.go:7-9`. -/
+/-- `KeyedCollection.SortKeysByDesc`, `sort_keys_by_desc.go:8-17`. -/
 def sortKeysByDesc (f : κ → Int) (c : Proc (κ × α)) : Proc (κ × α) :=
-  sortFunc (fun a b => cmpInt (f b.1) (f a.1)) c
+  sortByDesc (fun p => f p.1) c
+
+/-- Sorting the values with their keys is sorting the values by their keys:
+the order of `sortByKeys` is that of `SortFunc` with the keys compared, as
+the Go code had it before it computed each key once (#41). -/
+theorem sortByKeys_eq (key : α → Int) (desc : Bool) :
+    sortByKeys key desc =
+      stableSort (fun a b => if desc then cmpInt (key b) (key a) else cmpInt (key a) (key b)) := by
+  funext l
+  unfold sortByKeys stableSort
+  rw [← List.map_mergeSort (f := fun v => (key v, v))
+    (r := fun a b => decide ((if desc then cmpInt (key b) (key a) else cmpInt (key a) (key b)) ≤ 0))
+    (fun _ _ _ _ => rfl), List.map_map]
+  exact List.map_id _
+
+theorem sortBy_eq_sortFunc (f : α → Int) (c : Proc α) :
+    sortBy f c = sortFunc (fun a b => cmpInt (f a) (f b)) c := by
+  rw [sortBy, sortFunc, sortByKeys_eq]; rfl
+
+theorem sortByDesc_eq_sortFunc (f : α → Int) (c : Proc α) :
+    sortByDesc f c = sortFunc (fun a b => cmpInt (f b) (f a)) c := by
+  rw [sortByDesc, sortFunc, sortByKeys_eq]; rfl
 
 /-- `KeyedCollection.SortKeysFunc`, `sort_keys_func.go:5-7`. -/
 def sortKeysFunc (cmp : κ → κ → Int) (c : Proc (κ × α)) : Proc (κ × α) :=

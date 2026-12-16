@@ -39,3 +39,19 @@ func TestSortByStopsEarly(t *testing.T) {
 	assertStopsEarly(t, collect.Range(9, 1).SortBy(collect.Identity).Seq())
 	assertStopsEarly2(t, collect.Range(9, 1).Keyed().SortBy(collect.Value).Seq())
 }
+
+// Laravel's sortBy computes each key once, in order, and so does SortBy.
+func TestSortByCallsOnceInOrder(t *testing.T) {
+	var calls []int
+	key := func(v int) int {
+		calls = append(calls, v)
+		return -v
+	}
+	assertEqual(t, collect.Of(3, 1, 4, 1, 5).SortBy(key).All(), []int{5, 4, 3, 1, 1})
+	assertEqual(t, calls, []int{3, 1, 4, 1, 5})
+
+	calls = nil
+	keyed := collect.Of(3, 1, 4).Keyed().SortBy(func(k, v int) int { return key(v) })
+	assertPairs(t, keyed, []int{2, 0, 1}, []int{4, 3, 1})
+	assertEqual(t, calls, []int{3, 1, 4})
+}

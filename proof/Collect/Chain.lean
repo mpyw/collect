@@ -74,8 +74,10 @@ theorem Op.wf (op : Op α) {c : Proc α} (h : Wf c) : Wf (op.apply c) := by
   | skipWhile m => exact skipWhile_wf m h
   | skipUntil m => exact skipUntil_wf m h
   | reverse => exact reverse_wf h
-  | sortBy f => exact sortFunc_wf _ h
-  | sortByDesc f => exact sortFunc_wf _ h
+  | sortBy f =>
+    show Wf (Proc.sortBy f c); rw [sortBy_eq_sortFunc]; exact sortFunc_wf _ h
+  | sortByDesc f =>
+    show Wf (Proc.sortByDesc f c); rw [sortByDesc_eq_sortFunc]; exact sortFunc_wf _ h
   | uniqueBy f => exact uniqueBy_wf f h
   | multiply n => exact multiply_wf n h
   | pad size v => exact pad_wf size v h

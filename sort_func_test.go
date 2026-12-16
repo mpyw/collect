@@ -28,3 +28,18 @@ func TestSortFuncStopsEarly(t *testing.T) {
 	assertStopsEarly(t, collect.Range(1, 9).SortFunc(cmp.Compare[int]).Seq())
 	assertStopsEarly2(t, collect.Range(1, 9).Keyed().SortFunc(func(a, _, b, _ int) int { return cmp.Compare(a, b) }).Seq())
 }
+
+// slices.SortFunc is stable up to 12 values, so the test needs more.
+func TestSortFuncIsStable(t *testing.T) {
+	var values []int
+	for i := range 40 {
+		values = append(values, (i*7)%5*100+i)
+	}
+	byHundreds := func(a, b int) int { return cmp.Compare(a/100, b/100) }
+	got := collect.Of(values...).SortFunc(byHundreds).All()
+	for i := 1; i < len(got); i++ {
+		if got[i-1]/100 == got[i]/100 && got[i-1] > got[i] {
+			t.Fatalf("SortFunc is not stable: %v", got)
+		}
+	}
+}

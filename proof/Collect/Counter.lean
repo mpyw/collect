@@ -174,9 +174,9 @@ the first of anything yet. -/
 theorem sort_endless_yields_nothing (f : Nat → Int) :
     (sortBy f (endless 0 id 3)).out = [] ∧ (sortBy f (endless 0 id 3)).fin = .diverged := by
   refine ⟨?_, ?_⟩
-  · rw [sortBy, sortFunc, out_readAllThen_of_ne]
+  · rw [sortBy_eq_sortFunc, sortFunc, out_readAllThen_of_ne]
     simp [endless_fin_ne]
-  · rw [sortBy, sortFunc, fin_readAllThen, endless_fin_ne]
+  · rw [sortBy_eq_sortFunc, sortFunc, fin_readAllThen, endless_fin_ne]
 
 /-- `SortByDesc` is not `Reverse` of `SortBy`: equal keys keep their order in
 each, so with a tie they come out in opposite orders. -/
@@ -184,10 +184,10 @@ theorem sortByDesc_not_reverse_sortBy :
     (sortByDesc (fun x => x / 10) (ofList 0 [10, 11])).out = [10, 11] ∧
       (reverse (sortBy (fun x => x / 10) (ofList 0 [10, 11]))).out = [11, 10] := by
   constructor
-  · rw [sortByDesc, sortFunc, out_readAllThen _ _ (ofList_fin _ _), ofList_out]
+  · rw [sortByDesc_eq_sortFunc, sortFunc, out_readAllThen _ _ (ofList_fin _ _), ofList_out]
     simp [stableSort, cmpInt]
-  · rw [reverse, out_readAllThen _ _ (by rw [sortBy, sortFunc, fin_readAllThen, ofList_fin])]
-    rw [sortBy, sortFunc, out_readAllThen _ _ (ofList_fin _ _), ofList_out]
+  · rw [reverse, out_readAllThen _ _ (by rw [sortBy_eq_sortFunc, sortFunc, fin_readAllThen, ofList_fin])]
+    rw [sortBy_eq_sortFunc, sortFunc, out_readAllThen _ _ (ofList_fin _ _), ofList_out]
     simp [stableSort, cmpInt]
 
 /-! ## The hypotheses can be met -/

@@ -153,14 +153,19 @@ control "Reverse reads only three values" reverse.go \
     's/(func \(c Collection\[T\]\) Reverse\(\) Collection\[T\] \{\n.*\n)\t\tall := c\.All\(\)/$1\t\tall := c.Take(3).All()/' \
     "${diff_test[@]}"
 control "SortBy sorts the wrong way round" sort_by.go \
-    's/return cmp\.Compare\(f\(a\), f\(b\)\) \}\)\n\}\n\n\/\/ SortBy returns the pairs/return cmp.Compare(f(b), f(a)) })\n}\n\n\/\/ SortBy returns the pairs/' \
+    's/(\t\t\t\tadd\(v\)\n\t\t\t\}\n\t\t\}, f, )false\)/$1true)/' \
     "${diff_test[@]}"
 control "keyed SortByDesc sorts the wrong way round" sort_by_desc.go \
-    's/cmp\.Compare\(f\(bk, bv\), f\(ak, av\)\)/cmp.Compare(f(ak, av), f(bk, bv))/' \
+    's/(return f\(e\.Key, e\.Value\) \}, )true\)/$1false)/' \
     "${diff_test[@]}"
+control "SortBy is not stable" sort_by.go \
+    's/slices\.SortStableFunc\(all, func\(a, b sortByKeyed/slices.SortFunc(all, func(a, b sortByKeyed/' \
+    "${diff_test[@]}"
+# The differential test reaches the sorts through SortBy, which no longer
+# calls SortFunc, so a Go test holds SortFunc to a stable sort.
 control "SortFunc is not stable" sort_func.go \
     's/slices\.SortStableFunc\(all, cmp\)/slices.SortFunc(all, cmp)/' \
-    "${diff_test[@]}"
+    go test -count=1 -run '^TestSortFuncIsStable$' .
 control "UniqueBy drops only a key that came just before" unique_by.go \
     's/\t\t\tseen\[k\] = struct\{\}\{\}\n\t\t\tif !yield\(v\)/\t\t\tclear(seen)\n\t\t\tseen[k] = struct{}{}\n\t\t\tif !yield(v)/' \
     "${diff_test[@]}"

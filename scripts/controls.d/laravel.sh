@@ -63,7 +63,7 @@ control "laravel: Skip skips one value more" skip.go \
     's/(for v := range c\.Seq\(\) \{\n\t\t\tif i )< n/$1<= n/' \
     "${oracle_test[@]}"
 control "laravel: SortByDesc sorts up" sort_by_desc.go \
-    's/return cmp\.Compare\(f\(b\), f\(a\)\)/return cmp.Compare(f(a), f(b))/' \
+    's/(\t\t\t\tadd\(v\)\n\t\t\t\}\n\t\t\}, f, )true\)/$1false)/' \
     "${oracle_test[@]}"
 control "laravel: JoinFinalBy adds the final glue to one value" join_final_by.go \
     's/\t\treturn values\[0\]\n/\t\treturn values[0] + finalGlue\n/' \
