@@ -240,6 +240,9 @@ import Collect
 #print axioms Collect.eagerCall_reads
 #print axioms Collect.eagerCall_reads_eq
 #print axioms Collect.emitAll_wf
+#print axioms Collect.empty_ne_zero
+#print axioms Collect.empty_nreads
+#print axioms Collect.empty_wf
 #print axioms Collect.endless_fin_ne
 #print axioms Collect.endless_not_cut_diverges
 #print axioms Collect.endless_out_length
@@ -1122,6 +1125,9 @@ import Collect
 #print axioms Collect.searchLoop_body
 #print axioms Collect.searchLoop_go
 #print axioms Collect.searchLoop_init
+#print axioms Collect.seq_empty
+#print axioms Collect.seq_empty_eq_zero
+#print axioms Collect.seq_empty_out
 #print axioms Collect.seq_evs
 #print axioms Collect.seq_fromSeq
 #print axioms Collect.seq_fromSeq_nil
