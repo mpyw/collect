@@ -7,9 +7,12 @@ import "cmp"
 // Laravel's sortDesc. It reads every value before the first, and calls f
 // once for each, in order.
 func (c Collection[T]) SortByDesc[K cmp.Ordered](f func(T) K) Collection[T] {
-	return Collection[T]{seq: func(yield func(T) bool) {
+	return func(yield func(T) bool) {
 		sorted := sortByKeys(func(add func(T)) {
-			for v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for v := range c {
 				add(v)
 			}
 		}, f, true)
@@ -18,19 +21,19 @@ func (c Collection[T]) SortByDesc[K cmp.Ordered](f func(T) K) Collection[T] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // SortByDesc returns the pairs sorted by the key f returns for each,
 // greatest first, with their own keys. It reads every pair before the
 // first, and calls f once for each, in order.
 func (c KeyedCollection[K, V]) SortByDesc[O cmp.Ordered](f func(K, V) O) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		sorted := sortByKeys(sortByPairs(c), func(e Entry[K, V]) O { return f(e.Key, e.Value) }, true)
 		for _, e := range sorted {
 			if !yield(e.value.Key, e.value.Value) {
 				return
 			}
 		}
-	}}
+	}
 }

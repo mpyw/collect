@@ -9,7 +9,7 @@ func (c Collection[T]) Split[C interface{ Collection[T] }](n int) Collection[C] 
 	if n < 1 {
 		invalidArgument("Split needs at least 1 group, not %d", n)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		all := c.All()
 		size, extra := len(all)/n, len(all)%n
 		start := 0
@@ -26,7 +26,7 @@ func (c Collection[T]) Split[C interface{ Collection[T] }](n int) Collection[C] 
 			}
 			start = end
 		}
-	}}
+	}
 }
 
 // Split returns the pairs in n groups, as even in size as can be, as
@@ -36,7 +36,7 @@ func (c KeyedCollection[K, V]) Split[C interface{ KeyedCollection[K, V] }](n int
 	if n < 1 {
 		invalidArgument("Split needs at least 1 group, not %d", n)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		ks, vs := pairsOf(c)
 		size, extra := len(ks)/n, len(ks)%n
 		start := 0
@@ -50,5 +50,5 @@ func (c KeyedCollection[K, V]) Split[C interface{ KeyedCollection[K, V] }](n int
 			}
 			start = end
 		}
-	}}
+	}
 }

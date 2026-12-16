@@ -5,28 +5,34 @@ package collect
 // every value before it yields the first key. Pass [Identity] for a
 // collection of keys.
 func (c Collection[T]) ModeBy[K comparable](f func(T) K) Collection[K] {
-	return Collection[K]{seq: func(yield func(K) bool) {
+	return func(yield func(K) bool) {
 		keys, groups := groupsOf(func(add func(K, struct{})) {
-			for v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for v := range c {
 				add(f(v), struct{}{})
 			}
 		})
 		modeByYield(keys, groups, yield)
-	}}
+	}
 }
 
 // ModeBy returns the keys that f returns most often for the pairs, in the
 // order they first come. It is empty for an empty collection. It reads
 // every pair before it yields the first key.
 func (c KeyedCollection[K, V]) ModeBy[E comparable](f func(K, V) E) Collection[E] {
-	return Collection[E]{seq: func(yield func(E) bool) {
+	return func(yield func(E) bool) {
 		keys, groups := groupsOf(func(add func(E, struct{})) {
-			for k, v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for k, v := range c {
 				add(f(k, v), struct{}{})
 			}
 		})
 		modeByYield(keys, groups, yield)
-	}}
+	}
 }
 
 // modeByYield yields the keys whose groups are the largest, in order.

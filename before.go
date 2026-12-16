@@ -7,11 +7,13 @@ func (c Collection[T]) Before(match func(T) bool) (T, bool) {
 		previous T
 		has      bool
 	)
-	for v := range c.Seq() {
-		if match(v) {
-			return previous, has
+	if c != nil {
+		for v := range c {
+			if match(v) {
+				return previous, has
+			}
+			previous, has = v, true
 		}
-		previous, has = v, true
 	}
 	var zero T
 	return zero, false
@@ -25,11 +27,13 @@ func (c KeyedCollection[K, V]) Before(match func(K, V) bool) (K, V, bool) {
 		prevV V
 		has   bool
 	)
-	for k, v := range c.Seq() {
-		if match(k, v) {
-			return prevK, prevV, has
+	if c != nil {
+		for k, v := range c {
+			if match(k, v) {
+				return prevK, prevV, has
+			}
+			prevK, prevV, has = k, v, true
 		}
-		prevK, prevV, has = k, v, true
 	}
 	var (
 		zeroK K

@@ -5,11 +5,13 @@ package collect
 // that does.
 func (c Collection[T]) After(match func(T) bool) (T, bool) {
 	found := false
-	for v := range c.Seq() {
-		if found {
-			return v, true
+	if c != nil {
+		for v := range c {
+			if found {
+				return v, true
+			}
+			found = match(v)
 		}
-		found = match(v)
 	}
 	var zero T
 	return zero, false
@@ -20,11 +22,13 @@ func (c Collection[T]) After(match func(T) bool) (T, bool) {
 // that does.
 func (c KeyedCollection[K, V]) After(match func(K, V) bool) (K, V, bool) {
 	found := false
-	for k, v := range c.Seq() {
-		if found {
-			return k, v, true
+	if c != nil {
+		for k, v := range c {
+			if found {
+				return k, v, true
+			}
+			found = match(k, v)
 		}
-		found = match(k, v)
 	}
 	var (
 		zeroK K

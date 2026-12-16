@@ -20,7 +20,7 @@ namespace Collect
 
 open Proc
 
-/-- `for v := range c.Seq() { if !yield(v) { return } }`, and then `d`: the
+/-- `for v := range c { if !yield(v) { return } }`, and then `d`: the
 loop `Concat` makes for its first source, with the loops of the others as
 `d`. -/
 def cat (c d : Proc α) : Proc α := forRange (fun _ v => Ctl.yieldThen v ()) (fun _ => d) c ()

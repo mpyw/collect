@@ -3,15 +3,18 @@ package collect
 // DiffKeys returns the pairs whose key is not the key of a pair of other.
 // It reads other whole before the first pair.
 func (c KeyedCollection[K, V]) DiffKeys(other KeyedCollection[K, V]) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		in := map[K]struct{}{}
 		for k := range other.Seq() {
 			in[k] = struct{}{}
 		}
-		for k, v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if _, ok := in[k]; !ok && !yield(k, v) {
 				return
 			}
 		}
-	}}
+	}
 }

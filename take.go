@@ -10,20 +10,23 @@ import "math"
 // are known only at the end, so it reads every value, and keeps -n of them.
 func (c Collection[T]) Take(n int) Collection[T] {
 	if n < 0 {
-		return Collection[T]{seq: func(yield func(T) bool) {
+		return func(yield func(T) bool) {
 			for _, v := range takeLast(c.Seq(), n) {
 				if !yield(v) {
 					return
 				}
 			}
-		}}
+		}
 	}
-	return Collection[T]{seq: func(yield func(T) bool) {
+	return func(yield func(T) bool) {
 		if n == 0 {
 			return
 		}
 		i := 0
-		for v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for v := range c {
 			if !yield(v) {
 				return
 			}
@@ -31,7 +34,7 @@ func (c Collection[T]) Take(n int) Collection[T] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // Take returns the first n pairs, or all of them if there are fewer. It
@@ -39,10 +42,13 @@ func (c Collection[T]) Take(n int) Collection[T] {
 // reads every pair.
 func (c KeyedCollection[K, V]) Take(n int) KeyedCollection[K, V] {
 	if n < 0 {
-		return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+		return func(yield func(K, V) bool) {
 			// takeLast reads to the end, so yield never returns false.
 			pairs := func(yield func(Entry[K, V]) bool) {
-				for k, v := range c.Seq() {
+				if c == nil {
+					return
+				}
+				for k, v := range c {
 					yield(Entry[K, V]{k, v})
 				}
 			}
@@ -51,14 +57,17 @@ func (c KeyedCollection[K, V]) Take(n int) KeyedCollection[K, V] {
 					return
 				}
 			}
-		}}
+		}
 	}
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		if n == 0 {
 			return
 		}
 		i := 0
-		for k, v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if !yield(k, v) {
 				return
 			}
@@ -66,7 +75,7 @@ func (c KeyedCollection[K, V]) Take(n int) KeyedCollection[K, V] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // takeLast returns the last -negative values of seq, in order, keeping no

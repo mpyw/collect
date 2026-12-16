@@ -9,7 +9,7 @@ description: "Write or change the Lean proofs in collect's proof/ directory, or 
 
 ## Model what the Go code does, loop by loop
 
-A method is one `for v := range c.Seq() { ... }` loop. `forRange` in `Loop.lean` is that loop, and a method's body is written as the Go body, with the file and lines in its doc comment (`Method.lean`). Do not write a method as the list function it computes (`List.filter`). A theorem that `Filter` yields `List.filter` is then true by the definition, and says nothing about when the loop reads, or what it does after `yield` returns false. The list function is what the theorem proves (`Values.lean`), not what the model is.
+A method is one `for v := range c { ... }` loop, after a check that `c` is not nil, which the model's `Coll.seq` stands for. `forRange` in `Loop.lean` is that loop, and a method's body is written as the Go body, with the file and lines in its doc comment (`Method.lean`). Do not write a method as the list function it computes (`List.filter`). A theorem that `Filter` yields `List.filter` is then true by the definition, and says nothing about when the loop reads, or what it does after `yield` returns false. The list function is what the theorem proves (`Values.lean`), not what the model is.
 
 `Take` checks `i == n` after it yields, so it never reads the value past the nth. `Counter.take_check_first_reads_past_n` is the loop that checks before, and it reads one more. A port that "simplifies" the check would pass every value theorem and lose that one.
 

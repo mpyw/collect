@@ -28,7 +28,7 @@ That a second read of `Shuffle` gives another order is not provable: the
 model's `π` is one function.
 
 A value that "is a `U`" is a partial function `as : α → Option β` in the
-model, `asType` of `collection.go:230-237`: `some u` when the value is a
+model, `asType` of `collection.go:234-241`: `some u` when the value is a
 `U`, and `none` when it is not. The error that `Ensure` returns, and the
 panic of `MustEnsure`, are for a `none`.
 -/
@@ -77,10 +77,10 @@ def Call.afterBreak : Proc α → Call β → Call β
 value when it is called, and returns a collection of the slice, which reads
 nothing of the original, so its reads are none of the source's: `emitAll`. A
 source that does not return makes the call read for ever. The keyed `Eager`,
-`eager.go:11-26`, keeps the pairs in two slices. -/
+`eager.go:11-28`, keeps the pairs in two slices. -/
 def eager (c : Proc α) : Call α := Call.readAll c [] (fun all => .ret (emitAll all))
 
-/-- The loop of `Collection.Ensure`, `ensure.go:7-17`: `for v := range c.Seq()
+/-- The loop of `Collection.Ensure`, `ensure.go:7-19`: `for v := range c
 { u, err := asType[T, U](v); if err != nil { return Collection[U]{}, err };
 all = append(all, u) }`, and then `FromSlice(all)`. The `return` in the loop
 is a break: the source reads what it reads after `yield` returned false. -/
@@ -94,8 +94,8 @@ def ensureLoop (as : α → Option β) : Proc α → List β → Call β
     | some u => ensureLoop as (k true) (buf ++ [u])
     | none => Call.afterBreak (k false) .err
 
-/-- `Collection.Ensure`, `ensure.go:7-17`, and the keyed `Ensure`,
-`ensure.go:22-35`, which tests the value of each pair. -/
+/-- `Collection.Ensure`, `ensure.go:7-19`, and the keyed `Ensure`,
+`ensure.go:24-39`, which tests the value of each pair. -/
 def ensure (as : α → Option β) (c : Proc α) : Call β := ensureLoop as c []
 
 /-- The test of a pair's value, in the keyed forms: the pair keeps its key. -/
@@ -314,10 +314,10 @@ def half (m : α → Bool) (sel : Bool) (l : List α) : List α := l.filter (fun
 
 end Proc
 
-/-- The call of `Collection.Partition`, `partition.go:9-19`, seen through one
-of its two results: `for v := range c.Seq() { if match(v) { in = append(in, v)
+/-- The call of `Collection.Partition`, `partition.go:9-21`, seen through one
+of its two results: `for v := range c { if match(v) { in = append(in, v)
 } else { out = append(out, v) } }`, and then `FromSlice(in), FromSlice(out)`.
-The keyed `Partition`, `partition.go:25-37`, does the same with a key and a
+The keyed `Partition`, `partition.go:27-40`, does the same with a key and a
 value of each pair, which is `α` a pair. It reads every value, and returns a
 collection of one half, which reads nothing of the source. A source that does
 not return makes the call read for ever, and a panic of the source or of

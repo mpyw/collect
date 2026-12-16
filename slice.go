@@ -8,7 +8,7 @@ func (c Collection[T]) Slice(offset, length int) Collection[T] {
 	if offset >= 0 && length >= 0 {
 		return c.Skip(offset).Take(length)
 	}
-	return Collection[T]{seq: func(yield func(T) bool) {
+	return func(yield func(T) bool) {
 		all := c.All()
 		start, end := sliceBounds(len(all), offset, length)
 		for _, v := range all[start:end] {
@@ -16,7 +16,7 @@ func (c Collection[T]) Slice(offset, length int) Collection[T] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // Slice returns length pairs from offset, as PHP's array_slice does, with
@@ -26,13 +26,15 @@ func (c KeyedCollection[K, V]) Slice(offset, length int) KeyedCollection[K, V] {
 	if offset >= 0 && length >= 0 {
 		return c.Skip(offset).Take(length)
 	}
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		var (
 			ks []K
 			vs []V
 		)
-		for k, v := range c.Seq() {
-			ks, vs = append(ks, k), append(vs, v)
+		if c != nil {
+			for k, v := range c {
+				ks, vs = append(ks, k), append(vs, v)
+			}
 		}
 		start, end := sliceBounds(len(ks), offset, length)
 		for i := start; i < end; i++ {
@@ -40,7 +42,7 @@ func (c KeyedCollection[K, V]) Slice(offset, length int) KeyedCollection[K, V] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // sliceBounds returns the indexes of array_slice's result in a list of n.

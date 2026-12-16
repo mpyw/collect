@@ -484,13 +484,13 @@ b, _ := json.Marshal(collect.Of("x", "y").Keyed())
 <tr>
 <td>
 
-A collection holds a function, not its values. [`fmt`](https://pkg.go.dev/fmt), `==` and [`reflect.DeepEqual`](https://pkg.go.dev/reflect#DeepEqual) see the function
+A collection is a function, not its values. [`fmt`](https://pkg.go.dev/fmt), `==` and [`reflect.DeepEqual`](https://pkg.go.dev/reflect#DeepEqual) see the function
 
 </td>
 <td>
 
 ```go
-fmt.Println(c)           // {0x102188f00}
+fmt.Println(c)           // 0x102188f00
 reflect.DeepEqual(a, b)  // false, even with the same values
 a == b                   // does not compile
 ```
@@ -502,6 +502,33 @@ a == b                   // does not compile
 fmt.Println(c.All())           // [1 2]
 slices.Equal(a.All(), b.All()) // true
 for v := range c.Seq() {
+	fmt.Println(v)
+}
+```
+
+</td>
+</tr>
+<tr>
+<td>
+
+A range over a collection itself compiles, as over an [`iter.Seq`](https://pkg.go.dev/iter#Seq). The zero value is a nil function, which panics there. `Seq()` gives an empty sequence for it
+
+</td>
+<td>
+
+```go
+var c collect.Collection[int]
+for v := range c { // panics
+	fmt.Println(v)
+}
+```
+
+</td>
+<td>
+
+```go
+var c collect.Collection[int]
+for v := range c.Seq() { // no values
 	fmt.Println(v)
 }
 ```

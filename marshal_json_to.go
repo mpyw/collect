@@ -13,9 +13,11 @@ func (c Collection[T]) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if err := enc.WriteToken(jsontext.BeginArray); err != nil {
 		return err
 	}
-	for v := range c.Seq() {
-		if err := json.MarshalEncode(enc, v); err != nil {
-			return err
+	if c != nil {
+		for v := range c {
+			if err := json.MarshalEncode(enc, v); err != nil {
+				return err
+			}
 		}
 	}
 	return enc.WriteToken(jsontext.EndArray)
@@ -34,16 +36,18 @@ func (c KeyedCollection[K, V]) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if err := enc.WriteToken(jsontext.BeginObject); err != nil {
 		return err
 	}
-	for k, v := range c.Seq() {
-		name, err := marshalJSONToName(k, enc.Options())
-		if err != nil {
-			return err
-		}
-		if err := enc.WriteValue(name); err != nil {
-			return err
-		}
-		if err := json.MarshalEncode(enc, v); err != nil {
-			return err
+	if c != nil {
+		for k, v := range c {
+			name, err := marshalJSONToName(k, enc.Options())
+			if err != nil {
+				return err
+			}
+			if err := enc.WriteValue(name); err != nil {
+				return err
+			}
+			if err := json.MarshalEncode(enc, v); err != nil {
+				return err
+			}
 		}
 	}
 	return enc.WriteToken(jsontext.EndObject)

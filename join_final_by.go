@@ -23,8 +23,10 @@ func (c Collection[T]) JoinFinalBy[S ~string](f func(T) S, glue, finalGlue strin
 // them and finalGlue before the last, as [Collection.JoinFinalBy] does.
 func (c KeyedCollection[K, V]) JoinFinalBy[S ~string](f func(K, V) S, glue, finalGlue string) string {
 	var parts []string
-	for k, v := range c.Seq() {
-		parts = append(parts, string(f(k, v)))
+	if c != nil {
+		for k, v := range c {
+			parts = append(parts, string(f(k, v)))
+		}
 	}
 	return FromSlice(parts).JoinFinalBy(Identity, glue, finalGlue)
 }

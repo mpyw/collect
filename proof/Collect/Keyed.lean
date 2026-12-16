@@ -24,7 +24,7 @@ variable {κ : Type} [DecidableEq κ]
 the place of its first pair, with its last value. -/
 def collapse (l : List (κ × α)) : List (κ × α) := l.foldl (fun acc p => upsert acc p.1 p.2) []
 
-/-- The loop over the collection, `union.go:24-33` and `replace.go:24-33`:
+/-- The loop over the collection, `union.go:24-35` and `replace.go:24-35`:
 `g` is what it yields for a pair, and `seen` is the keys it has met. -/
 def keyedLoop (g : κ × α → κ × α) (acc : List (κ × α)) (c : Proc (κ × α)) (seen : List κ) :
     Proc (κ × α) :=

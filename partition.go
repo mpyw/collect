@@ -7,11 +7,13 @@ package collect
 // the source. If match or the source panics, the call panics.
 func (c Collection[T]) Partition(match func(T) bool) (Collection[T], Collection[T]) {
 	var in, out []T
-	for v := range c.Seq() {
-		if match(v) {
-			in = append(in, v)
-		} else {
-			out = append(out, v)
+	if c != nil {
+		for v := range c {
+			if match(v) {
+				in = append(in, v)
+			} else {
+				out = append(out, v)
+			}
 		}
 	}
 	return FromSlice(in), FromSlice(out)
@@ -25,11 +27,13 @@ func (c KeyedCollection[K, V]) Partition(match func(K, V) bool) (KeyedCollection
 		inKeys, outKeys []K
 		inVals, outVals []V
 	)
-	for k, v := range c.Seq() {
-		if match(k, v) {
-			inKeys, inVals = append(inKeys, k), append(inVals, v)
-		} else {
-			outKeys, outVals = append(outKeys, k), append(outVals, v)
+	if c != nil {
+		for k, v := range c {
+			if match(k, v) {
+				inKeys, inVals = append(inKeys, k), append(inVals, v)
+			} else {
+				outKeys, outVals = append(outKeys, k), append(outVals, v)
+			}
 		}
 	}
 	return keyedOf(inKeys, inVals), keyedOf(outKeys, outVals)

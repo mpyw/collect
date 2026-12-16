@@ -7,7 +7,7 @@ import "math"
 // and reads every value first.
 func (c Collection[T]) Pad(size int, v T) Collection[T] {
 	if size < 0 {
-		return Collection[T]{seq: func(yield func(T) bool) {
+		return func(yield func(T) bool) {
 			all := c.All()
 			target := -size
 			if target < 0 {
@@ -23,20 +23,22 @@ func (c Collection[T]) Pad(size int, v T) Collection[T] {
 					return
 				}
 			}
-		}}
+		}
 	}
-	return Collection[T]{seq: func(yield func(T) bool) {
+	return func(yield func(T) bool) {
 		n := 0
-		for w := range c.Seq() {
-			if !yield(w) {
-				return
+		if c != nil {
+			for w := range c {
+				if !yield(w) {
+					return
+				}
+				n++
 			}
-			n++
 		}
 		for ; n < size; n++ {
 			if !yield(v) {
 				return
 			}
 		}
-	}}
+	}
 }

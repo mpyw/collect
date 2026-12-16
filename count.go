@@ -3,8 +3,10 @@ package collect
 // Count reads the collection and returns how many values it has.
 func (c Collection[T]) Count() int {
 	n := 0
-	for range c.Seq() {
-		n++
+	if c != nil {
+		for range c {
+			n++
+		}
 	}
 	return n
 }
@@ -13,8 +15,10 @@ func (c Collection[T]) Count() int {
 // comes more than once is counted each time.
 func (c KeyedCollection[K, V]) Count() int {
 	n := 0
-	for range c.Seq() {
-		n++
+	if c != nil {
+		for range c {
+			n++
+		}
 	}
 	return n
 }

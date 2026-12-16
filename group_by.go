@@ -5,9 +5,12 @@ package collect
 // yields the first group. C is always Collection[T], and Go infers it, as
 // with [Collection.Chunk].
 func (c Collection[T]) GroupBy[K comparable, C interface{ Collection[T] }](f func(T) K) KeyedCollection[K, C] {
-	return KeyedCollection[K, C]{seq: func(yield func(K, C) bool) {
+	return func(yield func(K, C) bool) {
 		keys, groups := groupsOf(func(add func(K, T)) {
-			for v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for v := range c {
 				add(f(v), v)
 			}
 		})
@@ -16,7 +19,7 @@ func (c Collection[T]) GroupBy[K comparable, C interface{ Collection[T] }](f fun
 				return
 			}
 		}
-	}}
+	}
 }
 
 // GroupBy groups the pairs by the key f returns for each. Each group keeps
@@ -24,24 +27,27 @@ func (c Collection[T]) GroupBy[K comparable, C interface{ Collection[T] }](f fun
 // reads every pair before it yields the first group. C is always
 // KeyedCollection[K, V], and Go infers it.
 func (c KeyedCollection[K, V]) GroupBy[G comparable, C interface{ KeyedCollection[K, V] }](f func(K, V) G) KeyedCollection[G, C] {
-	return KeyedCollection[G, C]{seq: func(yield func(G, C) bool) {
+	return func(yield func(G, C) bool) {
 		keys, groups := groupsOf(func(add func(G, Entry[K, V])) {
-			for k, v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for k, v := range c {
 				add(f(k, v), Entry[K, V]{k, v})
 			}
 		})
 		for i, g := range keys {
 			pairs := groups[i]
-			members := KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+			members := KeyedCollection[K, V](func(yield func(K, V) bool) {
 				for _, p := range pairs {
 					if !yield(p.Key, p.Value) {
 						return
 					}
 				}
-			}}
+			})
 			if !yield(g, C(members)) {
 				return
 			}
 		}
-	}}
+	}
 }

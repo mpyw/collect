@@ -9,7 +9,7 @@ func (c KeyedCollection[K, V]) Only(keys ...K) KeyedCollection[K, V] {
 	// Copied now, as Except does: a change to keys after the call changes
 	// nothing.
 	keys = slices.Clone(keys)
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		wanted := make(map[K]struct{}, len(keys))
 		for _, k := range keys {
 			wanted[k] = struct{}{}
@@ -17,7 +17,10 @@ func (c KeyedCollection[K, V]) Only(keys ...K) KeyedCollection[K, V] {
 		if len(wanted) == 0 {
 			return
 		}
-		for k, v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if _, ok := wanted[k]; !ok {
 				continue
 			}
@@ -28,5 +31,5 @@ func (c KeyedCollection[K, V]) Only(keys ...K) KeyedCollection[K, V] {
 				return
 			}
 		}
-	}}
+	}
 }

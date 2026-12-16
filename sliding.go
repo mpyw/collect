@@ -10,10 +10,13 @@ func (c Collection[T]) Sliding[C interface{ Collection[T] }](size, step int) Col
 	if size < 1 || step < 1 {
 		invalidArgument("Sliding size and step must be at least 1, not %d and %d", size, step)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		var window []T
 		skip := 0
-		for v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for v := range c {
 			if skip > 0 {
 				skip--
 				continue
@@ -30,7 +33,7 @@ func (c Collection[T]) Sliding[C interface{ Collection[T] }](size, step int) Col
 			}
 			window = append(window[:0], window[step:]...)
 		}
-	}}
+	}
 }
 
 // Sliding returns windows of size pairs, each step pairs after the one
@@ -40,13 +43,16 @@ func (c KeyedCollection[K, V]) Sliding[C interface{ KeyedCollection[K, V] }](siz
 	if size < 1 || step < 1 {
 		invalidArgument("Sliding size and step must be at least 1, not %d and %d", size, step)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		var (
 			ks []K
 			vs []V
 		)
 		skip := 0
-		for k, v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if skip > 0 {
 				skip--
 				continue
@@ -63,5 +69,5 @@ func (c KeyedCollection[K, V]) Sliding[C interface{ KeyedCollection[K, V] }](siz
 			}
 			ks, vs = append(ks[:0], ks[step:]...), append(vs[:0], vs[step:]...)
 		}
-	}}
+	}
 }

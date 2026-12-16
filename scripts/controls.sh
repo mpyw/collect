@@ -95,13 +95,13 @@ control "TakeUntil goes on after yield returns false" take_until.go \
 
 # Take(n) reads at most n values.
 control "Take yields one value more than n" take.go \
-    's/if i\+\+; i == n \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\}\n\t\}\}\n\}\n\n\/\/ Take returns the first n pairs/if i++; i == n+1 {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}}\n}\n\n\/\/ Take returns the first n pairs/' \
+    's/if i\+\+; i == n \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\}\n\t\}\n\}\n\n\/\/ Take returns the first n pairs/if i++; i == n+1 {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n\/\/ Take returns the first n pairs/' \
     "${diff_test[@]}"
 control "keyed Take yields one value more than n" take.go \
-    's/(for k, v := range c\.Seq\(\) \{\n\t\t\tif !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\tif i\+\+; i == n)/$1+1/' \
+    's/(for k, v := range c \{\n\t\t\tif !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\tif i\+\+; i == n)/$1+1/' \
     "${diff_test[@]}"
 control "Take(0) reads and yields" take.go \
-    's/\t\tif n == 0 \{\n\t\t\treturn\n\t\t\}\n\t\ti := 0\n\t\tfor v := range c\.Seq\(\) \{\n\t\t\tif !yield\(v\)/\t\ti := 0\n\t\tfor v := range c.Seq() {\n\t\t\tif !yield(v)/' \
+    's/\t\tif n == 0 \{\n\t\t\treturn\n\t\t\}\n\t\ti := 0\n\t\tif c == nil \{\n\t\t\treturn\n\t\t\}\n\t\tfor v := range c \{\n\t\t\tif !yield\(v\)/\t\ti := 0\n\t\tif c == nil {\n\t\t\treturn\n\t\t}\n\t\tfor v := range c {\n\t\t\tif !yield(v)/' \
     "${diff_test[@]}"
 control "the ring of Take(-n) is one too long" take.go \
     's/next = \(next \+ 1\) % n/next = (next + 1) % (n + 1)/' \
@@ -109,10 +109,10 @@ control "the ring of Take(-n) is one too long" take.go \
 
 # Skip and the filtering methods yield what the laws say.
 control "Skip skips one value more" skip.go \
-    's/(for v := range c\.Seq\(\) \{\n\t\t\tif i )< n/$1<= n/' \
+    's/(for v := range c \{\n\t\t\tif i )< n/$1<= n/' \
     "${diff_test[@]}"
 control "keyed Skip skips one value more" skip.go \
-    's/(for k, v := range c\.Seq\(\) \{\n\t\t\tif i )< n/$1<= n/' \
+    's/(for k, v := range c \{\n\t\t\tif i )< n/$1<= n/' \
     "${diff_test[@]}"
 control "SkipWhile forgets that it has stopped skipping" skip_while.go \
     's/skipping = skipping && match\(v\)/skipping = match(v)/' \
@@ -124,10 +124,10 @@ control "keyed FilterMap keeps the pairs it rejects" filter_map.go \
     's/if u, ok := f\(k, v\); ok && !yield\(k, u\)/if u, _ := f(k, v); !yield(k, u)/' \
     "${diff_test[@]}"
 control "TakeUntil yields the value that matches" take_until.go \
-    's/(for v := range c\.Seq\(\) \{\n\t\t\tif )match\(v\) \|\| !yield\(v\)/$1!yield(v) || match(v)/' \
+    's/(for v := range c \{\n\t\t\tif )match\(v\) \|\| !yield\(v\)/$1!yield(v) || match(v)/' \
     "${diff_test[@]}"
 control "keyed TakeUntil yields the pair that matches" take_until.go \
-    's/(for k, v := range c\.Seq\(\) \{\n\t\t\tif )match\(k, v\) \|\| !yield\(k, v\)/$1!yield(k, v) || match(k, v)/' \
+    's/(for k, v := range c \{\n\t\t\tif )match\(k, v\) \|\| !yield\(k, v\)/$1!yield(k, v) || match(k, v)/' \
     "${diff_test[@]}"
 control "Reject drops what it should keep" reject.go \
     's/return !drop\(v\)/return drop(v)/' \
@@ -193,7 +193,7 @@ control "Slice with both non-negative takes one value too many" slice.go \
 
 # A method that reads ahead reads what the law says, and cuts where it says.
 control "Chunk makes chunks one value too big" chunk.go \
-    's/len\(buf\) < size \{\n\t\t\t\tcontinue/len(buf) <= size {\n\t\t\t\tcontinue/' \
+    's/len\(buf\) < size \{\n\t\t\t\t\tcontinue/len(buf) <= size {\n\t\t\t\t\tcontinue/' \
     "${diff_test[@]}"
 control "Chunk drops the last, short chunk" chunk.go \
     's/\t\tif len\(buf\) > 0 \{\n\t\t\tyield\(C\(Of\(buf\.\.\.\)\)\)\n\t\t\}\n//' \
@@ -370,7 +370,7 @@ control "CrossJoin of an empty other reads the collection" cross_join.go \
     's/\t\tif len\(others\) == 0 \{\n(\t\t\t\/\/.*\n)+\t\t\treturn\n\t\t\}\n//' \
     "${diff_test[@]}"
 control "CrossJoin goes through other for each value of the collection the wrong way round" cross_join.go \
-    's/for t := range c\.Seq\(\) \{\n\t\t\tfor _, u := range others \{/for _, u := range others {\n\t\t\tfor t := range c.Seq() {/' \
+    's/for t := range c \{\n\t\t\tfor _, u := range others \{/for _, u := range others {\n\t\t\tfor t := range c.Seq() {/' \
     "${diff_test[@]}"
 control "CrossJoin reads the collection whole before other" cross_join.go \
     's/(\t\tothers := other\.All\(\)\n)/\t\t_ = c.All()\n$1/' \
@@ -429,7 +429,7 @@ control "CrossJoin goes on after yield returns false" cross_join.go \
     's/if !yield\(Z\(Tuple2\[T, U\]\{t, u\}\)\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/yield(Z(Tuple2[T, U]{t, u}))/' \
     "${diff_test[@]}"
 control "Union goes on after yield returns false" union.go \
-    's/if !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, v)/' \
+    's/if !yield\(k, v\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/yield(k, v)/' \
     "${diff_test[@]}"
 control "Union goes on after yield returns false for the pairs of other" union.go \
     's/if !used\[i\] && !yield\(k, vs\[i\]\) \{\n\t\t\t\treturn\n\t\t\t\}/if !used[i] {\n\t\t\t\tyield(k, vs[i])\n\t\t\t}/' \
@@ -438,7 +438,7 @@ control "Replace yields a pair of other that the collection replaced again" repl
     's/v, used\[i\] = vs\[i\], true/v = vs[i]/' \
     "${diff_test[@]}"
 control "Replace goes on after yield returns false" replace.go \
-    's/if !yield\(k, v\) \{\n\t\t\t\treturn\n\t\t\t\}/yield(k, v)/' \
+    's/if !yield\(k, v\) \{\n\t\t\t\t\treturn\n\t\t\t\t\}/yield(k, v)/' \
     "${diff_test[@]}"
 control "Combine yields the values in the wrong order" combine.go \
     's/if !yield\(k, vs\[i\]\)/if !yield(k, vs[len(vs)-1-i])/' \

@@ -7,8 +7,10 @@ func (c Collection[T]) Last() (T, bool) {
 		last T
 		ok   bool
 	)
-	for v := range c.Seq() {
-		last, ok = v, true
+	if c != nil {
+		for v := range c {
+			last, ok = v, true
+		}
 	}
 	return last, ok
 }
@@ -21,8 +23,10 @@ func (c KeyedCollection[K, V]) Last() (K, V, bool) {
 		lastV V
 		ok    bool
 	)
-	for k, v := range c.Seq() {
-		lastK, lastV, ok = k, v, true
+	if c != nil {
+		for k, v := range c {
+			lastK, lastV, ok = k, v, true
+		}
 	}
 	return lastK, lastV, ok
 }

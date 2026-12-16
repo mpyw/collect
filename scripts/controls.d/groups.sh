@@ -46,19 +46,19 @@ control "groups: keyed MustEnsure goes on after yield returns false" must_ensure
 
 # The group methods read every value before the first group.
 control "groups: GroupBy reads only three values" group_by.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)add\(f\(v\), v\)/for v := range c.Take(3).Seq() {\n$1add(f(v), v)/' \
+    's/for v := range c \{\n(\t+)add\(f\(v\), v\)/for v := range c.Take(3).Seq() {\n$1add(f(v), v)/' \
     "${groups_test[@]}"
 control "groups: keyed GroupBy reads only three pairs" group_by.go \
-    's/for k, v := range c\.Seq\(\) \{\n(\t+)add\(f\(k, v\), Entry/for k, v := range c.Take(3).Seq() {\n$1add(f(k, v), Entry/' \
+    's/for k, v := range c \{\n(\t+)add\(f\(k, v\), Entry/for k, v := range c.Take(3).Seq() {\n$1add(f(k, v), Entry/' \
     "${groups_test[@]}"
 control "groups: MapToGroups reads only three values" map_to_groups.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)add\(f\(v\)\)/for v := range c.Take(3).Seq() {\n$1add(f(v))/' \
+    's/for v := range c \{\n(\t+)add\(f\(v\)\)/for v := range c.Take(3).Seq() {\n$1add(f(v))/' \
     "${groups_test[@]}"
 control "groups: CountBy reads only three values" count_by.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)add\(f\(v\), struct\{\}\{\}\)/for v := range c.Take(3).Seq() {\n$1add(f(v), struct{}{})/' \
+    's/for v := range c \{\n(\t+)add\(f\(v\), struct\{\}\{\}\)/for v := range c.Take(3).Seq() {\n$1add(f(v), struct{}{})/' \
     "${groups_test[@]}"
 control "groups: ModeBy reads only three values" mode_by.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)add\(f\(v\), struct\{\}\{\}\)/for v := range c.Take(3).Seq() {\n$1add(f(v), struct{}{})/' \
+    's/for v := range c \{\n(\t+)add\(f\(v\), struct\{\}\{\}\)/for v := range c.Take(3).Seq() {\n$1add(f(v), struct{}{})/' \
     "${groups_test[@]}"
 control "groups: Shuffle reads only three values" shuffle.go \
     's/all := c\.All\(\)/all := c.Take(3).All()/' \
@@ -75,10 +75,10 @@ control "groups: keyed GroupBy loses the keys of the pairs of a group" group_by.
     's/Entry\[K, V\]\{k, v\}/Entry[K, V]{Value: v}/' \
     "${groups_test[@]}"
 control "groups: MapToGroups skips the first value" map_to_groups.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)add\(f\(v\)\)/for v := range c.Skip(1).Seq() {\n$1add(f(v))/' \
+    's/for v := range c \{\n(\t+)add\(f\(v\)\)/for v := range c.Skip(1).Seq() {\n$1add(f(v))/' \
     "${groups_test[@]}"
 control "groups: keyed MapToGroups skips the first pair" map_to_groups.go \
-    's/for k, v := range c\.Seq\(\) \{\n(\t+)add\(f\(k, v\)\)/for k, v := range c.Skip(1).Seq() {\n$1add(f(k, v))/' \
+    's/for k, v := range c \{\n(\t+)add\(f\(k, v\)\)/for k, v := range c.Skip(1).Seq() {\n$1add(f(k, v))/' \
     "${groups_test[@]}"
 control "groups: CountBy counts one too many" count_by.go \
     's/if !yield\(k, len\(groups\[i\]\)\)/if !yield(k, len(groups[i])+1)/' \
@@ -115,12 +115,12 @@ control "groups: Eager reads only the first value" eager.go \
     's/return FromSlice\(c\.All\(\)\)/return FromSlice(c.Take(1).All())/' \
     "${groups_test[@]}"
 control "groups: keyed Eager reads only the first pair" eager.go \
-    's/for k, v := range c\.Seq\(\) \{\n(\t+)ks, vs = append/for k, v := range c.Take(1).Seq() {\n$1ks, vs = append/' \
+    's/for k, v := range c \{\n(\t+)ks, vs = append/for k, v := range c.Take(1).Seq() {\n$1ks, vs = append/' \
     "${groups_test[@]}"
 
 # Partition reads every value when it is called, into two halves.
 control "groups: Partition reads again when a result is read" partition.go \
-    's/return FromSlice\(in\), FromSlice\(out\)/return Collection[T]{seq: func(yield func(T) bool) { for v := range c.Seq() { if match(v) \&\& !yield(v) { return } } }}, FromSlice(out)/' \
+    's/return FromSlice\(in\), FromSlice\(out\)/return func(yield func(T) bool) { for v := range c.Seq() { if match(v) \&\& !yield(v) { return } } }, FromSlice(out)/' \
     "${groups_test[@]}"
 control "groups: Partition swaps the halves" partition.go \
     's/return FromSlice\(in\), FromSlice\(out\)/return FromSlice(out), FromSlice(in)/' \
@@ -132,15 +132,15 @@ control "groups: keyed Partition puts a matched pair on the other side" partitio
     's/return keyedOf\(inKeys, inVals\), keyedOf\(outKeys, outVals\)/return keyedOf(outKeys, outVals), keyedOf(inKeys, inVals)/' \
     "${groups_test[@]}"
 control "groups: keyed Partition reads only the first pair" partition.go \
-    's/for k, v := range c\.Seq\(\) \{\n(\t+)if match\(k, v\)/for k, v := range c.Take(1).Seq() {\n$1if match(k, v)/' \
+    's/for k, v := range c \{\n(\t+)if match\(k, v\)/for k, v := range c.Take(1).Seq() {\n$1if match(k, v)/' \
     "${groups_test[@]}"
 
 # Ensure reads up to the first value that is not a U and returns the error.
 control "groups: Ensure drops the values that are not U" ensure.go \
-    's/return Collection\[U\]\{\}, err/continue/' \
+    's/return nil, err/continue/' \
     "${groups_test[@]}"
 control "groups: Ensure panics for a value that is not U" ensure.go \
-    's/return Collection\[U\]\{\}, err/panic(err)/' \
+    's/return nil, err/panic(err)/' \
     "${groups_test[@]}"
 control "groups: Ensure reads only the first value" ensure.go \
     's/all = append\(all, u\)\n/all = append(all, u)\n\t\tbreak\n/' \
@@ -160,7 +160,7 @@ control "groups: keyed MustEnsure skips a pair whose value is not U" must_ensure
     's/if err != nil \{\n(\t+)panic\(err\)\n(\t+)\}\n(\t+)if !yield\(k, u\)/if err != nil {\n$1continue\n$2}\n$3if !yield(k, u)/' \
     "${groups_test[@]}"
 control "groups: MustEnsure reads every value before the first" must_ensure.go \
-    's/for v := range c\.Seq\(\) \{\n(\t+)u, err := asType/for v := range c.Eager().Seq() {\n$1u, err := asType/' \
+    's/for v := range c \{\n(\t+)u, err := asType/for v := range c.Eager().Seq() {\n$1u, err := asType/' \
     "${groups_test[@]}"
 
 # RandomN reads every value when it is called, and returns n of them in order.

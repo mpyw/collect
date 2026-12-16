@@ -39,6 +39,11 @@ jobs:
       - name: Test with coverage and the race detector
         run: go test -race -count=1 -covermode=atomic -coverprofile=coverage.txt ./...
 
+      # Coverage counters stop the inlining that this test checks, so it runs
+      # again here without them.
+      - name: Test that method chains inline
+        run: go test -count=1 -run '^TestChainsDoNotAllocate$' .
+
       # Codecov being unreachable is no reason to fail the run.
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7

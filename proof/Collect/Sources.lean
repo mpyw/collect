@@ -34,7 +34,7 @@ namespace Proc
 
 /-! ## `Of` and `FromSlice` -/
 
-/-- `FromSlice`, `collection.go:60-62`: `Collection[T]{seq: slices.Values(s)}`.
+/-- `FromSlice`, `collection.go:64-66`: `Collection[T](slices.Values(s))`.
 `slices.Values` is `for _, v := range s { if !yield(v) { return } }`, which
 is `emitAll`: it reads an element, and yields it, for each value. An element
 of a slice is not a read of a source that a test could count, so the process
@@ -42,7 +42,7 @@ has no `read`; `counted` is the one that does, as the differential test's
 counting source. -/
 def fromSlice (s : List α) : Proc α := emitAll s
 
-/-- `Of`, `collection.go:54-56`: `FromSlice(slices.Clone(values))`. A clone
+/-- `Of`, `collection.go:58-60`: `FromSlice(slices.Clone(values))`. A clone
 has the elements the slice had when `Of` was called. -/
 def of (values : List α) : Proc α := fromSlice values
 
@@ -54,7 +54,7 @@ change of the store. -/
 abbrev Store (α : Type) := Nat → List α
 
 /-- Run `k` of `FromSlice(s)`: "Each read sees s as it is then",
-`collection.go:58-59`. -/
+`collection.go:62-63`. -/
 def fromSliceAt (store : Store α) (k : Nat) : Proc α := fromSlice (store k)
 
 /-- Run `k` of `Of(values...)`: it reads the clone, which is the array as it
@@ -73,19 +73,20 @@ def counted (t : Nat) : Proc α → Proc α
 
 /-! ## `FromSeq`, `FromSeq2` and `Seq` -/
 
-/-- A collection, which is a `seq` that may be nil: the zero value and
-`FromSeq(nil)` have none. -/
+/-- A collection, which is a function that may be nil: the zero value and
+`FromSeq(nil)` are nil. -/
 abbrev Coll (α : Type) := Option (Proc α)
 
-/-- `Collection.Seq`, `seq.go:7-12` and `KeyedCollection.Seq`,
-`seq.go:15-20`: `if c.seq == nil { return func(func(T) bool) {} }; return
-c.seq`. An empty sequence returns at once. -/
+/-- `Collection.Seq`, `seq.go:12-17` and `KeyedCollection.Seq`,
+`seq.go:20-26`: `if c == nil { return func(func(T) bool) {} }; return
+iter.Seq[T](c)`. An empty sequence returns at once. Each method checks
+`if c == nil { return }` before it ranges over `c`, which is the same. -/
 def Coll.seq : Coll α → Proc α
   | none => .done
   | some p => p
 
-/-- `FromSeq`, `collection.go:65-67`, and `FromSeq2`, `collection.go:70-72`:
-`Collection[T]{seq: seq}`. It keeps the sequence it was given, nil or not. -/
+/-- `FromSeq`, `collection.go:69-71`, and `FromSeq2`, `collection.go:74-76`:
+`Collection[T](seq)`. It keeps the sequence it was given, nil or not. -/
 def fromSeq (seq : Coll α) : Coll α := seq
 
 /-- The zero `Collection` and the zero `KeyedCollection`, `collection.go:30-32`
@@ -95,20 +96,20 @@ def Coll.zero : Coll α := none
 /-! ## `Empty` and `EmptyKeyed` -/
 
 /-- `Empty`, `empty.go:6-8`, and `EmptyKeyed`, `empty.go:12-14`:
-`Collection[T]{seq: func(func(T) bool) {}}`. Its `seq` is not nil, unlike the
-zero value's, and returns at once. -/
+`func(func(T) bool) {}`. It is not nil, unlike the zero value, and returns
+at once. -/
 def empty : Coll α := some .done
 
 /-! ## `FromEntries` -/
 
-/-- `FromEntries`, `collection.go:77-86`: `for e := range c.Seq() { if
+/-- `FromEntries`, `collection.go:81-90`: `for e := range c { if
 !yield(e.Key, e.Value) { return } }`. An entry and a pair are one type here. -/
 def fromEntries (c : Proc (κ × α)) : Proc (κ × α) :=
   forRange (fun _ e => Ctl.yieldThen (e.1, e.2) ()) (fun _ => .done) c ()
 
 /-! ## `FromMap` -/
 
-/-- `FromMap`, `collection.go:90-92`: `maps.All(m)`, which ranges over the
+/-- `FromMap`, `collection.go:94-96`: `maps.All(m)`, which ranges over the
 map. A map has its pairs in no order that is specified, and that differs from
 one run to the next, so a run takes the order as an argument: `order` is the
 pairs in the order that run gets. Every theorem holds for every order that is

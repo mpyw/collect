@@ -52,7 +52,7 @@ control "wrappers: Only yields every pair of a key" only.go \
     's/if delete\(wanted, k\); len\(wanted\) == 0 \{/if len(wanted) == 0 {/' \
     "${wrappers_test[@]}"
 control "wrappers: Only reads the source for no keys" only.go \
-    's/if len\(wanted\) == 0 \{\n\t\t\treturn\n\t\t\}\n\t\tfor k, v/for k, v/' \
+    's/if len\(wanted\) == 0 \{\n\t\t\treturn\n\t\t\}\n\t\tif c == nil/if c == nil/' \
     "${wrappers_test[@]}"
 control "wrappers: Only forgets its first key" only.go \
     's/for _, k := range keys \{/for _, k := range keys[min(1, len(keys)):] {/' \
@@ -69,7 +69,7 @@ control "wrappers: FlipBy goes on after yield returns false" flip_by.go \
     's/if !yield\(f\(v\), k\) \{\n\t\t\t\treturn\n\t\t\t\}/_ = yield(f(v), k)/' \
     "${wrappers_test[@]}"
 control "wrappers: Entries counts from one" entries.go \
-    's/i := 0\n\t\tfor v := range c\.Seq\(\) \{/i := 1\n\t\tfor v := range c.Seq() {/' \
+    's/i := 0\n\t\tif c == nil \{/i := 1\n\t\tif c == nil {/' \
     "${wrappers_test[@]}"
 control "wrappers: keyed Entries goes on after yield returns false" entries.go \
     's/if !yield\(E\(Entry\[K, V\]\{k, v\}\)\) \{\n\t\t\t\treturn\n\t\t\t\}/_ = yield(E(Entry[K, V]{k, v}))/' \

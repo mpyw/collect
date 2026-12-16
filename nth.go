@@ -25,7 +25,7 @@ func (c KeyedCollection[K, V]) Nth(step, offset int) KeyedCollection[K, V] {
 	if offset < 0 {
 		from = c.Take(offset)
 	}
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		i := 0
 		for k, v := range from.Seq() {
 			if i%step == 0 && !yield(k, v) {
@@ -33,5 +33,5 @@ func (c KeyedCollection[K, V]) Nth(step, offset int) KeyedCollection[K, V] {
 			}
 			i++
 		}
-	}}
+	}
 }

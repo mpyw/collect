@@ -19,7 +19,7 @@ func RangeStep[N Integer](from, to, step N) Collection[N] {
 	if step < 0 {
 		step = -step
 	}
-	return Collection[N]{seq: func(yield func(N) bool) {
+	return func(yield func(N) bool) {
 		up := from <= to
 		for n := from; yield(n); {
 			next := n - step
@@ -31,5 +31,5 @@ func RangeStep[N Integer](from, to, step N) Collection[N] {
 			}
 			n = next
 		}
-	}}
+	}
 }

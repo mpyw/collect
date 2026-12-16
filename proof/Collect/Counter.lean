@@ -22,7 +22,7 @@ theorem take_zero_guard_needed :
   decide
 
 /-- `Take` as `if i == n { return }` before the yield, which reads one value
-more than it yields. This is why `take.go:30-32` checks after the yield. -/
+more than it yields. This is why `take.go:33-35` checks after the yield. -/
 def takeCheckFirst (n : Nat) (c : Proc α) : Proc α :=
   forRange (fun i v => if i = n then .brk else Ctl.yieldThen v (i + 1)) (fun _ => .done) c 0
 
@@ -30,7 +30,7 @@ theorem take_check_first_reads_past_n :
     (takeCheckFirst 3 (endless 0 id 10)).nreads = 4 ∧ (takeNat 3 (endless 0 id 10)).nreads = 3 := by
   decide
 
-/-- A loop that ignores the answer of `yield`, as `for v := range c.Seq() {
+/-- A loop that ignores the answer of `yield`, as `for v := range c {
 yield(f(v)) }` does: its consumer is called after it said stop, which is
 Go's panic. This is what `Stops` rules out, and `Protocol` shows every
 method of the slice is not this. -/
@@ -49,7 +49,7 @@ theorem ignoring_stop_not_stops : ¬ Stops (mapIgnoringStop id (ofList 0 [1, 2, 
 
 /-- `SkipWhile` that asks `match` of every value, and not of the values
 before the first that fails it: it skips later matches too. This is why
-`skip_while.go:9` keeps `skipping` and only asks while it holds. -/
+`skip_while.go:12` keeps `skipping` and only asks while it holds. -/
 def skipWhileNoLatch (m : α → Bool) (c : Proc α) : Proc α :=
   forRange (fun _ v => if !m v then Ctl.yieldThen v () else .cont ()) (fun _ => .done) c ()
 

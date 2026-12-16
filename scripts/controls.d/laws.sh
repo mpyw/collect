@@ -5,10 +5,10 @@ laws_test=(go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./
 
 # The Go methods do what the laws say, on both sides of each law.
 control "laws: Take yields one value more than n" take.go \
-    's/if i\+\+; i == n \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\}\n\t\}\}\n\}\n\n\/\/ Take returns the first n pairs/if i++; i == n+1 {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}}\n}\n\n\/\/ Take returns the first n pairs/' \
+    's/if i\+\+; i == n \{\n\t\t\t\treturn\n\t\t\t\}\n\t\t\}\n\t\}\n\}\n\n\/\/ Take returns the first n pairs/if i++; i == n+1 {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n\/\/ Take returns the first n pairs/' \
     "${laws_test[@]}"
 control "laws: Skip skips one value more" skip.go \
-    's/(for v := range c\.Seq\(\) \{\n\t\t\tif i )< n/$1<= n/' \
+    's/(for v := range c \{\n\t\t\tif i )< n/$1<= n/' \
     "${laws_test[@]}"
 control "laws: Reject keeps what it should drop" reject.go \
     's/return !drop\(v\)/return drop(v)/' \
@@ -20,7 +20,7 @@ control "laws: keyed Map gives every pair the zero key" map.go \
     's/if !yield\(k, f\(k, v\)\) \{/var zero K\n\t\t\tif !yield(zero, f(k, v)) {/' \
     "${laws_test[@]}"
 control "laws: Keys skips the first key" keys.go \
-    's/(\t\tfor k := range c\.Seq\(\) \{\n)/\t\ti := 0\n$1\t\t\tif i++; i == 1 {\n\t\t\t\tcontinue\n\t\t\t}\n/' \
+    's/(\t\tfor k := range c \{\n)/\t\ti := 0\n$1\t\t\tif i++; i == 1 {\n\t\t\t\tcontinue\n\t\t\t}\n/' \
     "${laws_test[@]}"
 control "laws: Concat drops its last source" concat.go \
     's/for _, source := range sources \{\n\t\t\tfor v := range/for _, source := range sources[:len(sources)-1] {\n\t\t\tfor v := range/' \

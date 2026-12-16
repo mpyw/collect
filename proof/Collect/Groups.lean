@@ -6,7 +6,7 @@ import Collect.Counter
 /-!
 # `GroupBy`, `MapToGroups`, `CountBy` and `ModeBy`
 
-The four methods are one loop, `groupsOf` (`collection.go:270-286`): it reads
+The four methods are one loop, `groupsOf` (`collection.go:274-290`): it reads
 every value of the collection, and `add`s what it finds to a group by key. A
 group is found by its position, in the order its keys first came, and the
 groups are yielded after the source returned, as `Reverse` and the sorts
@@ -36,7 +36,7 @@ variable {α β γ ε κ ι : Type}
 
 namespace Proc
 
-/-- What `add(k, e)` does to the groups, `collection.go:277-285`. `index[k]`
+/-- What `add(k, e)` does to the groups, `collection.go:281-289`. `index[k]`
 is the position of the group of `k`, which is the only one, since each key
 has one group, and a key that has none gets one at the end: `keys, groups =
 append(keys, k), append(groups, nil)`, and then `groups[i] = append(groups[i],
@@ -45,50 +45,50 @@ def groupAdd [DecidableEq κ] : List (κ × List ε) → κ → ε → List (κ 
   | [], k, e => [(k, [e])]
   | g :: gs, k, e => if g.1 = k then (k, g.2 ++ [e]) :: gs else g :: groupAdd gs k e
 
-/-- The loop of `groupsOf`, `collection.go:270-286`, run by the `each` of the
-four methods: `for v := range c.Seq() { add(add v) }`. The state is `keys` and
+/-- The loop of `groupsOf`, `collection.go:274-290`, run by the `each` of the
+four methods: `for v := range c { add(add v) }`. The state is `keys` and
 `groups` as one list of pairs, and `after` is what the method does with them
 once the source returned. -/
 def groupsLoop [DecidableEq κ] (add : α → κ × ε) (after : List (κ × List ε) → Proc β)
     (c : Proc α) : Proc β :=
   forRange (fun acc v => Ctl.cont (groupAdd acc (add v).1 (add v).2)) after c []
 
-/-- `Collection.GroupBy`, `group_by.go:7-20`: `groupsOf` of `add(f(v), v)`, and
+/-- `Collection.GroupBy`, `group_by.go:7-23`: `groupsOf` of `add(f(v), v)`, and
 then `for i, k := range keys { if !yield(k, C(FromSlice(groups[i]))) { return
 } }`. -/
 def groupBy [DecidableEq κ] (f : α → κ) (c : Proc α) : Proc (κ × List α) :=
   groupsLoop (fun v => (f v, v)) emitAll c
 
-/-- `KeyedCollection.GroupBy`, `group_by.go:26-47`: the loop over pairs, with
+/-- `KeyedCollection.GroupBy`, `group_by.go:29-53`: the loop over pairs, with
 `f(k, v)` for the key, and the group is of pairs, which keep their keys. -/
 def groupByKeyed [DecidableEq γ] (f : κ → α → γ) (c : Proc (κ × α)) :
     Proc (γ × List (κ × α)) :=
   groupBy (fun p => f p.1 p.2) c
 
-/-- `Collection.MapToGroups`, `map_to_groups.go:7-20`: `add(f(v))`, where `f`
+/-- `Collection.MapToGroups`, `map_to_groups.go:7-23`: `add(f(v))`, where `f`
 gives the key and the value. -/
 def mapToGroups [DecidableEq κ] (f : α → κ × ε) (c : Proc α) : Proc (κ × List ε) :=
   groupsLoop f emitAll c
 
-/-- `KeyedCollection.MapToGroups`, `map_to_groups.go:24-37`. -/
+/-- `KeyedCollection.MapToGroups`, `map_to_groups.go:27-43`. -/
 def mapToGroupsKeyed [DecidableEq γ] (f : κ → α → γ × ε) (c : Proc (κ × α)) :
     Proc (γ × List ε) :=
   mapToGroups (fun p => f p.1 p.2) c
 
-/-- `Collection.CountBy`, `count_by.go:6-19`: `add(f(v), struct{}{})`, and
+/-- `Collection.CountBy`, `count_by.go:6-22`: `add(f(v), struct{}{})`, and
 `yield(k, len(groups[i]))`. -/
 def countBy [DecidableEq κ] (f : α → κ) (c : Proc α) : Proc (κ × Nat) :=
   groupsLoop (fun v => (f v, ())) (fun acc => emitAll (acc.map (fun g => (g.1, g.2.length)))) c
 
-/-- `KeyedCollection.CountBy`, `count_by.go:24-37`. -/
+/-- `KeyedCollection.CountBy`, `count_by.go:27-43`. -/
 def countByKeyed [DecidableEq γ] (f : κ → α → γ) (c : Proc (κ × α)) : Proc (γ × Nat) :=
   countBy (fun p => f p.1 p.2) c
 
-/-- The size of the largest group, `mode_by.go:34-37`: `most = max(most,
+/-- The size of the largest group, `mode_by.go:40-43`: `most = max(most,
 len(g))` for each group, starting at 0. -/
 def mostOf (acc : List (κ × List ε)) : Nat := acc.foldl (fun m g => max m g.2.length) 0
 
-/-- `modeByYield`, `mode_by.go:33-43`: for each group in order, `if
+/-- `modeByYield`, `mode_by.go:39-49`: for each group in order, `if
 len(groups[i]) == most && !yield(k) { return }`. -/
 def modeByAfter (most : Nat) : List (κ × List ε) → Proc κ
   | [] => .done
@@ -96,12 +96,12 @@ def modeByAfter (most : Nat) : List (κ × List ε) → Proc κ
     if g.2.length = most then .emit g.1 (fun b => if b then modeByAfter most gs else .done)
     else modeByAfter most gs
 
-/-- `Collection.ModeBy`, `mode_by.go:7-16`: `add(f(v), struct{}{})`, and then
+/-- `Collection.ModeBy`, `mode_by.go:7-19`: `add(f(v), struct{}{})`, and then
 `modeByYield`. -/
 def modeBy [DecidableEq κ] (f : α → κ) (c : Proc α) : Proc κ :=
   groupsLoop (fun v => (f v, ())) (fun acc => modeByAfter (mostOf acc) acc) c
 
-/-- `KeyedCollection.ModeBy`, `mode_by.go:21-30`. -/
+/-- `KeyedCollection.ModeBy`, `mode_by.go:24-36`. -/
 def modeByKeyed [DecidableEq γ] (f : κ → α → γ) (c : Proc (κ × α)) : Proc γ :=
   modeBy (fun p => f p.1 p.2) c
 

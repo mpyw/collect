@@ -6,7 +6,7 @@ import Collect.Counter
 # `CrossJoin`
 
 `c.CrossJoin(other)` yields every pair `(t, u)` of a value of `c` and a value
-of `other`, with the values of `c` in the outer loop (`cross_join.go:7-22`).
+of `other`, with the values of `c` in the outer loop (`cross_join.go:7-25`).
 It reads `other` whole first, since the inner loop runs once for each `t`,
 and it reads none of `c` when `other` is empty: the `len(others) == 0` guard
 makes the loop over `c` not start, which is what lets the call return at once

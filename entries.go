@@ -4,15 +4,18 @@ package collect
 // ECMAScript's Array.prototype.entries does. E is always Entry[int, T], and
 // Go infers it, as with [Collection.Chunk].
 func (c Collection[T]) Entries[E interface{ Entry[int, T] }]() Collection[E] {
-	return Collection[E]{seq: func(yield func(E) bool) {
+	return func(yield func(E) bool) {
 		i := 0
-		for v := range c.Seq() {
+		if c == nil {
+			return
+		}
+		for v := range c {
 			if !yield(E(Entry[int, T]{i, v})) {
 				return
 			}
 			i++
 		}
-	}}
+	}
 }
 
 // Entries returns each pair as an [Entry], in order and with every repeated
@@ -20,11 +23,14 @@ func (c Collection[T]) Entries[E interface{ Entry[int, T] }]() Collection[E] {
 // pairs in order, which [KeyedCollection.ToMap] cannot keep. E is always
 // Entry[K, V], and Go infers it, as with [Collection.Chunk].
 func (c KeyedCollection[K, V]) Entries[E interface{ Entry[K, V] }]() Collection[E] {
-	return Collection[E]{seq: func(yield func(E) bool) {
-		for k, v := range c.Seq() {
+	return func(yield func(E) bool) {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if !yield(E(Entry[K, V]{k, v})) {
 				return
 			}
 		}
-	}}
+	}
 }

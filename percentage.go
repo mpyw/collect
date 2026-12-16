@@ -7,10 +7,12 @@ import "math"
 // collection.
 func (c Collection[T]) Percentage(match func(T) bool, precision int) (float64, bool) {
 	var all, matched int
-	for v := range c.Seq() {
-		all++
-		if match(v) {
-			matched++
+	if c != nil {
+		for v := range c {
+			all++
+			if match(v) {
+				matched++
+			}
 		}
 	}
 	if all == 0 {
@@ -24,8 +26,10 @@ func (c Collection[T]) Percentage(match func(T) bool, precision int) (float64, b
 // collection.
 func (c KeyedCollection[K, V]) Percentage(match func(K, V) bool, precision int) (float64, bool) {
 	var matched []bool
-	for k, v := range c.Seq() {
-		matched = append(matched, match(k, v))
+	if c != nil {
+		for k, v := range c {
+			matched = append(matched, match(k, v))
+		}
 	}
 	return FromSlice(matched).Percentage(Identity, precision)
 }

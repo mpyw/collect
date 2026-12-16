@@ -4,11 +4,14 @@ package collect
 // and the old key as the value. Pass [Identity] when the values are
 // comparable.
 func (c KeyedCollection[K, V]) FlipBy[K2 comparable](f func(V) K2) KeyedCollection[K2, K] {
-	return KeyedCollection[K2, K]{seq: func(yield func(K2, K) bool) {
-		for k, v := range c.Seq() {
+	return func(yield func(K2, K) bool) {
+		if c == nil {
+			return
+		}
+		for k, v := range c {
 			if !yield(f(v), k) {
 				return
 			}
 		}
-	}}
+	}
 }

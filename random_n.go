@@ -13,7 +13,7 @@ func (c Collection[T]) RandomN(n int) (Collection[T], error) {
 	n = max(n, 0)
 	all := c.All()
 	if len(all) < n {
-		return Collection[T]{}, fmt.Errorf("%w: asked for %d, but there are only %d", ErrNotEnoughItems, n, len(all))
+		return nil, fmt.Errorf("%w: asked for %d, but there are only %d", ErrNotEnoughItems, n, len(all))
 	}
 	picked := rand.Perm(len(all))[:n]
 	slices.Sort(picked)
@@ -31,7 +31,7 @@ func (c KeyedCollection[K, V]) RandomN(n int) (KeyedCollection[K, V], error) {
 	n = max(n, 0)
 	ks, vs := pairsOf(c)
 	if len(ks) < n {
-		return KeyedCollection[K, V]{}, fmt.Errorf("%w: asked for %d, but there are only %d", ErrNotEnoughItems, n, len(ks))
+		return nil, fmt.Errorf("%w: asked for %d, but there are only %d", ErrNotEnoughItems, n, len(ks))
 	}
 	picked := rand.Perm(len(ks))[:n]
 	slices.Sort(picked)
