@@ -66,6 +66,7 @@ squares := collect.FromSeq(naturals).
 | [`FromSeq2(seq)`](https://pkg.go.dev/github.com/mpyw/collect#FromSeq2), [`FromMap(m)`](https://pkg.go.dev/github.com/mpyw/collect#FromMap) | An [`iter.Seq2[K, V]`](https://pkg.go.dev/iter#Seq2) or a map, as a keyed collection |
 | [`Range(from, to)`](https://pkg.go.dev/github.com/mpyw/collect#Range), [`RangeStep(from, to, step)`](https://pkg.go.dev/github.com/mpyw/collect#RangeStep) | Numbers, counting up or down |
 | [`Times(n, f)`](https://pkg.go.dev/github.com/mpyw/collect#Times) | What `f` returns for 1 to `n` |
+| [`Empty()`](https://pkg.go.dev/github.com/mpyw/collect#Empty), [`EmptyKeyed()`](https://pkg.go.dev/github.com/mpyw/collect#EmptyKeyed) | Nothing |
 | [`Combine(keys, values)`](https://pkg.go.dev/github.com/mpyw/collect#Combine) | Two collections, as the keys and the values of a keyed collection. It reads both when it is called |
 
 A collection reads its source again on each read, so it is as reusable as its source.
@@ -1418,12 +1419,12 @@ Collection::fromJson('[1, 2]');
 </td>
 <td>
 
-[`Of`](https://pkg.go.dev/github.com/mpyw/collect#Of), [`FromSlice`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice)
+[`Of`](https://pkg.go.dev/github.com/mpyw/collect#Of), [`FromSlice`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice), [`Empty`](https://pkg.go.dev/github.com/mpyw/collect#Empty)
 
 ```go
 collect.Of(1, 2)
 collect.FromSlice(slice)
-var c collect.Collection[int] // the zero value is empty
+collect.Empty[int]()
 
 var values []int
 json.Unmarshal([]byte("[1, 2]"), &values)

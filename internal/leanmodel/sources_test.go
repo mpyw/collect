@@ -1,7 +1,7 @@
 //go:build leanmodel
 
-// The sources: Of, FromSlice, FromSeq, FromSeq2, FromEntries, FromMap, Seq,
-// Range, RangeStep and Times. They are the world sources of the Lean model.
+// The sources: Of, FromSlice, FromSeq, FromSeq2, Empty, EmptyKeyed,
+// FromEntries, FromMap, Seq, Range, RangeStep and Times. They are the world sources of the Lean model.
 // A range is a loop over a machine integer or a float, so the test runs it
 // for every type of Number, at the edges of the type, and holds Go to the
 // model's `rangeSeq` and `floatSeq` value for value.
@@ -178,6 +178,8 @@ func leanSourcesGoSeq(run *leanRun, req leanSourcesRequest) {
 			c = collect.FromSeq2(leanSourceSeq2(run, *req.Source, 0, false))
 		case "fromSeqNil":
 			c = collect.FromSeq2[int, int](nil)
+		case "empty":
+			c = collect.EmptyKeyed[int, int]()
 		}
 		run.built = run.reads
 		leanConsume2(run, c.Seq(), req.Stop)
@@ -189,6 +191,8 @@ func leanSourcesGoSeq(run *leanRun, req leanSourcesRequest) {
 		c = collect.FromSeq(leanSourceSeq(run, *req.Source, 0, false))
 	case "fromSeqNil":
 		c = collect.FromSeq[int](nil)
+	case "empty":
+		c = collect.Empty[int]()
 	}
 	run.built = run.reads
 	leanConsume(run, c.Seq(), strconv.Itoa, req.Stop)
@@ -312,7 +316,7 @@ func leanSourcesGo(req leanSourcesRequest) (leanRun, int) {
 	switch req.Method {
 	case "of", "fromSlice":
 		leanSourcesGoSlice(&run, req)
-	case "fromSeq", "fromSeqNil":
+	case "fromSeq", "fromSeqNil", "empty":
 		leanSourcesGoSeq(&run, req)
 	case "fromEntries":
 		leanSourcesGoEntries(&run, req)
@@ -709,7 +713,7 @@ func leanSourcesGen(r *rand.Rand) []leanSourcesCase {
 	for range 500 {
 		cases = append(cases, leanSourcesSliceCase(r, "of"), leanSourcesSliceCase(r, "fromSlice"))
 	}
-	for _, method := range []string{"fromSeq", "fromSeqNil"} {
+	for _, method := range []string{"fromSeq", "fromSeqNil", "empty"} {
 		for range 300 {
 			cases = append(cases, leanSourcesSeqCase(r, method, false), leanSourcesSeqCase(r, method, true))
 		}
@@ -722,13 +726,13 @@ func leanSourcesGen(r *rand.Rand) []leanSourcesCase {
 
 func leanSourcesFloors() map[string]int {
 	floors := map[string]int{
-		"m:of": 400, "m:fromSlice": 400, "m:fromSeq": 400, "m:fromSeqNil": 400, "m:fromEntries": 400,
+		"m:of": 400, "m:fromSlice": 400, "m:fromSeq": 400, "m:fromSeqNil": 400, "m:empty": 400, "m:fromEntries": 400,
 		"m:fromMap": 400, "m:range": 800, "m:rangeStep": 4000, "m:times": 400,
 		"slice:empty": 100, "slice:spare capacity": 200, "slice:written": 400,
 		"slice:written before the first run": 200, "slice:written between runs": 200,
 		"slice:appended": 200, "slice:stop": 200, "slice:runs more than once": 400,
 		"fromSeq:collection": 150, "fromSeq:keyed": 150, "fromSeqNil:collection": 150,
-		"fromSeqNil:keyed": 150, "seq:stop": 200, "src:empty": 40, "src:endless": 80, "src:cut": 20,
+		"fromSeqNil:keyed": 150, "empty:collection": 150, "empty:keyed": 150, "seq:stop": 200, "src:empty": 40, "src:endless": 80, "src:cut": 20,
 		"map:empty": 30, "map:several": 200, "map:stop": 200, "map:runs more than once": 200,
 		"times:negative": 40, "times:zero": 40, "times:one": 25, "times:within": 100, "times:cut": 100,
 		"times:stop": 100,
@@ -809,8 +813,8 @@ func leanSourcesAnswerShapes(req leanSourcesRequest, want leanAnswer) map[string
 			shapes["times:values"] = true
 		}
 	}
-	if req.Method == "fromSeqNil" {
-		shapes["fromSeqNil:empty"] = len(want.Events) == 0 && want.Outcome == "returned"
+	if req.Method == "fromSeqNil" || req.Method == "empty" {
+		shapes[req.Method+":empty"] = len(want.Events) == 0 && want.Outcome == "returned"
 	}
 	return shapes
 }
@@ -820,7 +824,7 @@ func leanSourcesAnswerFloors() map[string]int {
 		"range:call panics": 150, "range:cut": 600, "range:no numbers": 50, "range:one number returned": 300,
 		"range:ends at the edge of the type": 300, "range:several numbers returned": 800,
 		"fromSlice:sees a write": 200, "of:ignores the writes": 200,
-		"times:empty": 100, "times:cut": 100, "times:values": 100, "fromSeqNil:empty": 300,
+		"times:empty": 100, "times:cut": 100, "times:values": 100, "fromSeqNil:empty": 300, "empty:empty": 300,
 	}
 }
 

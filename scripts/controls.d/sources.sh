@@ -1,6 +1,6 @@
-# The controls of the sources: Of, FromSlice, FromSeq, FromSeq2, FromEntries,
-# FromMap, Seq, Range, RangeStep and Times. Sourced by scripts/controls.sh,
-# which has control. The test of the world sources is run alone, so that a
+# The controls of the sources: Of, FromSlice, FromSeq, FromSeq2, Empty,
+# EmptyKeyed, FromEntries, FromMap, Seq, Range, RangeStep and Times. Sourced
+# by scripts/controls.sh, which has control. The test of the world sources is run alone, so that a
 # control is caught by it.
 sources_test=(go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/)
 
@@ -29,6 +29,14 @@ control "sources: Seq of a nil sequence is not empty" seq.go \
     "${sources_test[@]}"
 control "sources: keyed Seq of a nil sequence is not empty" seq.go \
     's/(func \(c KeyedCollection\[K, V\]\) Seq\(\) iter\.Seq2\[K, V\] \{\n\t)if c\.seq == nil/$1if false/' \
+    "${sources_test[@]}"
+
+# Empty and EmptyKeyed yield nothing.
+control "sources: Empty yields a value" empty.go \
+    's/seq: func\(func\(T\) bool\) \{\}/seq: func(yield func(T) bool) { yield(*new(T)) }/' \
+    "${sources_test[@]}"
+control "sources: EmptyKeyed yields a pair" empty.go \
+    's/seq: func\(func\(K, V\) bool\) \{\}/seq: func(yield func(K, V) bool) { yield(*new(K), *new(V)) }/' \
     "${sources_test[@]}"
 
 # Of copies its arguments, FromSlice does not.
