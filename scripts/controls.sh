@@ -158,9 +158,14 @@ control "SortBy sorts the wrong way round" sort_by.go \
 control "keyed SortByDesc sorts the wrong way round" sort_by_desc.go \
     's/(return f\(e\.Key, e\.Value\) \}, )true\)/$1false)/' \
     "${diff_test[@]}"
+control "SortBy is not stable" sort_by.go \
+    's/slices\.SortStableFunc\(all, func\(a, b sortByKeyed/slices.SortFunc(all, func(a, b sortByKeyed/' \
+    "${diff_test[@]}"
+# The differential test reaches the sorts through SortBy, which no longer
+# calls SortFunc, so a Go test holds SortFunc to a stable sort.
 control "SortFunc is not stable" sort_func.go \
     's/slices\.SortStableFunc\(all, cmp\)/slices.SortFunc(all, cmp)/' \
-    "${diff_test[@]}"
+    go test -count=1 -run '^TestSortFuncIsStable$' .
 control "UniqueBy drops only a key that came just before" unique_by.go \
     's/\t\t\tseen\[k\] = struct\{\}\{\}\n\t\t\tif !yield\(v\)/\t\t\tclear(seen)\n\t\t\tseen[k] = struct{}{}\n\t\t\tif !yield(v)/' \
     "${diff_test[@]}"
