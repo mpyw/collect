@@ -22,8 +22,8 @@ func ExampleKeyedCollection_Partition() {
 	// Output: [0 2] [1]
 }
 
-// Partition reads the collection once, so a source that can be read once
-// fills both halves.
+// Partition reads a source that can be read only once, and each result can
+// be read any number of times.
 func TestPartitionReadsOnce(t *testing.T) {
 	small, big := readOnceSource(1, 2, 3, 4).Partition(func(v int) bool { return v < 3 })
 	assertEqual(t, big.All(), []int{3, 4})
@@ -32,8 +32,39 @@ func TestPartitionReadsOnce(t *testing.T) {
 	even, odd := readOnceSource("a", "b", "c").Keyed().Partition(func(k int, _ string) bool { return k%2 == 0 })
 	assertPairs(t, odd, []int{1}, []string{"b"})
 	assertPairs(t, even, []int{0, 2}, []string{"a", "c"})
+	assertPairs(t, even, []int{0, 2}, []string{"a", "c"})
 }
 
+// Partition reads every value when it is called, and the results read
+// nothing of the source.
+func TestPartitionReadsNow(t *testing.T) {
+	seq, n := countedSource()
+	in, out := collect.FromSeq(seq).Take(5).Partition(func(v int) bool { return v%2 == 0 })
+	if *n != 5 {
+		t.Errorf("Partition read %d values, want 5", *n)
+	}
+	in.All()
+	out.All()
+	if *n != 5 {
+		t.Errorf("reading the results read the source again: %d reads, want 5", *n)
+	}
+	seq2, n2 := countedSource()
+	collect.FromSeq(seq2).Take(4).Keyed().Partition(func(k, _ int) bool { return k%2 == 0 })
+	if *n2 != 4 {
+		t.Errorf("keyed Partition read %d values, want 4", *n2)
+	}
+}
+
+func TestPartitionEmpty(t *testing.T) {
+	in, out := collect.Of[int]().Partition(func(int) bool { return true })
+	assertEqual(t, in.All(), []int(nil))
+	assertEqual(t, out.All(), []int(nil))
+	kin, kout := collect.Of[int]().Keyed().Partition(func(int, int) bool { return true })
+	assertPairs(t, kin, []int(nil), []int(nil))
+	assertPairs(t, kout, []int(nil), []int(nil))
+}
+
+// The results are slices, so they stop as soon as yield returns false.
 func TestPartitionStopsEarly(t *testing.T) {
 	in, out := collect.Range(1, 9).Partition(func(v int) bool { return v%2 == 0 })
 	assertStopsEarly(t, out.Seq())
@@ -43,31 +74,37 @@ func TestPartitionStopsEarly(t *testing.T) {
 	assertStopsEarly2(t, kout.Seq())
 }
 
-// A panic keeps nothing, so the next read starts again, rather than return
-// what was read before the panic.
-func TestPartitionAfterPanic(t *testing.T) {
-	calls := 0
-	in, out := collect.Of(1, 2, 3, 4).Partition(func(v int) bool {
-		if calls++; calls == 3 {
-			panic("boom")
+// partitionPanicsAtCall checks that f panics with "boom".
+func partitionPanicsAtCall(t *testing.T, f func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != "boom" {
+			t.Errorf("panicked with %v, want boom", r)
 		}
-		return v%2 == 0
-	})
-	func() {
-		defer func() { _ = recover() }()
-		in.All()
 	}()
-	assertEqual(t, in.All(), []int{2, 4})
-	assertEqual(t, out.All(), []int{1, 3})
-	kin, _ := collect.Of(1, 2).Keyed().Partition(func(k, _ int) bool {
-		if calls++; calls == 9 {
-			panic("boom")
-		}
-		return true
+	f()
+}
+
+// A panic in match or in the source is a panic of the call, and no result
+// is returned.
+func TestPartitionPanicsWhenCalled(t *testing.T) {
+	partitionPanicsAtCall(t, func() {
+		collect.Of(1, 2, 3).Partition(func(v int) bool {
+			if v == 2 {
+				panic("boom")
+			}
+			return true
+		})
 	})
-	func() {
-		defer func() { _ = recover() }()
-		kin.ToMap()
-	}()
-	assertPairs(t, kin, []int{0, 1}, []int{1, 2})
+	partitionPanicsAtCall(t, func() {
+		collect.Of(1, 2, 3).Keyed().Partition(func(k, _ int) bool {
+			if k == 1 {
+				panic("boom")
+			}
+			return true
+		})
+	})
+	partitionPanicsAtCall(t, func() {
+		collect.FromSeq(func(yield func(int) bool) { panic("boom") }).Partition(func(int) bool { return true })
+	})
 }
