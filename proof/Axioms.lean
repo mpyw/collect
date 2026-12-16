@@ -396,15 +396,6 @@ import Collect
 #print axioms Collect.flipBy_flipBy
 #print axioms Collect.flipBy_stops
 #print axioms Collect.flipBy_wf
-#print axioms Collect.floatSeq_first
-#print axioms Collect.floatSeq_nan
-#print axioms Collect.floatSeq_nreads
-#print axioms Collect.floatSeq_run
-#print axioms Collect.floatSeq_stops
-#print axioms Collect.floatSeq_tags
-#print axioms Collect.floatSeq_wf
-#print axioms Collect.floatStep_returns
-#print axioms Collect.floatStep_zero
 #print axioms Collect.foldDo_wf
 #print axioms Collect.foldl_avg_count
 #print axioms Collect.foldl_calls
@@ -1039,6 +1030,9 @@ import Collect
 #print axioms Collect.rangeLoopNoTo_passes_to
 #print axioms Collect.rangeLoopNoWrap_goes_round
 #print axioms Collect.rangeSeq_int8_wrap_stops
+#print axioms Collect.rangeSeq_last
+#print axioms Collect.rangeSeq_mem_to
+#print axioms Collect.rangeSeq_mem_to_instances
 #print axioms Collect.rangeSeq_neg
 #print axioms Collect.rangeSeq_nreads
 #print axioms Collect.rangeSeq_run

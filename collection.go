@@ -110,13 +110,19 @@ func Key[K, V any](k K, _ V) K {
 	return k
 }
 
-// Number is the constraint of the values that [Collection.SumBy],
-// [Collection.AvgBy], [Collection.MedianBy], [Range] and [RangeStep]
-// compute with.
-type Number interface {
+// Integer is the constraint of the numbers that [Range] and [RangeStep]
+// count with. A float has none: rounding decides whether a float range
+// reaches to, so RangeStep(0, 0.3, 0.1) would end at 0.2. Map an integer
+// range instead, as [RangeStep] shows.
+type Integer interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 |
-		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr |
-		~float32 | ~float64
+		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
+// Number is the constraint of the values that [Collection.SumBy],
+// [Collection.AvgBy] and [Collection.MedianBy] compute with.
+type Number interface {
+	Integer | ~float32 | ~float64
 }
 
 // Entry holds a key and its value, as an entry of an ECMAScript Map does.

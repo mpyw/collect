@@ -62,12 +62,6 @@ control "sources: RangeStep wraps around the end of its type going down" range_s
 control "sources: RangeStep counts the wrong way for a negative step" range_step.go \
     's/\tif step < 0 \{\n\t\tstep = -step\n\t\}\n//' \
     "${sources_test[@]}"
-control "sources: RangeStep of floats adds the step to the last number" range_step.go \
-    's/(\t\t\tn = from \+ offset\n)/$1\t\t\tif i > 0 {\n\t\t\t\tn = last + step\n\t\t\t}\n/' \
-    "${sources_test[@]}"
-control "sources: RangeStep of floats goes on without end when a step is too small" range_step.go \
-    's/n == last \|\| /n == last \&\& false || /' \
-    "${sources_test[@]}"
 control "sources: Range stops one number before to" range.go \
     's/RangeStep\(from, to, 1\)/RangeStep(from, to-1, 1)/' \
     "${sources_test[@]}"
