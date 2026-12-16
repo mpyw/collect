@@ -353,6 +353,15 @@ func leanWrapPick(r *rand.Rand, pool []int, most int) []int {
 // of forPageOffset: the first page, before it, far past it, negative sizes,
 // and the extremes of an int, which wrap or clamp.
 func leanWrapPageArgs(r *rand.Rand, length int) (page, perPage int) {
+	// A page before the first with a negative size is Slice((1-page) *
+	// -perPage, perPage), which has values only when both factors are small
+	// and the source is long. Drawn from the lists below, that came about
+	// once in forty requests, and never with a value on the page. The page
+	// after math.MinInt is here too: 1-page wraps for it, and the offset must
+	// clamp.
+	if r.IntN(4) == 0 {
+		return leanIntArg(r, 0, 0, -1, -2, math.MinInt+1), leanIntArg(r, -1, -1, -2, -3)
+	}
 	page = leanIntArg(r, 1, 1, 2, 2, 2, 3, 3, 4, length, 0, -1, -2, math.MaxInt, math.MinInt, math.MinInt+1, math.MaxInt/2+2)
 	perPage = leanIntArg(r, 0, 1, 1, 2, 2, 3, 3, 4, length, -1, -3, math.MaxInt, math.MinInt, math.MaxInt/2+1, math.MinInt+1)
 	return page, perPage
@@ -371,6 +380,9 @@ func leanWrapPageTags(page, perPage int) []string {
 	case product.Sign() < 0:
 		return []string{"forPage:negative product"}
 	case product.Cmp(big.NewInt(math.MaxInt)) > 0:
+		if page == math.MinInt+1 {
+			return []string{"forPage:clamped", "forPage:clamped, negative page", "forPage:clamped, page after math.MinInt"}
+		}
 		if page < 1 {
 			return []string{"forPage:clamped", "forPage:clamped, negative page"}
 		}
@@ -544,7 +556,7 @@ func leanWrapFloors() map[string]int {
 		"fan:0":                              100, "fan:1": 100, "fan:2": 100, "fan:3": 100,
 		"forPage:zero per page": 40, "forPage:first page": 50, "forPage:negative product": 100,
 		"forPage:clamped": 100, "forPage:clamped, negative page": 30, "forPage:clamped, positive page": 50,
-		"forPage:page before the first": 15, "forPage:within": 150,
+		"forPage:clamped, page after math.MinInt": 30, "forPage:page before the first": 15, "forPage:within": 150,
 		"nth:invalid step": 100, "nth:negative offset": 100, "nth:offset past the end": 100,
 		"nth:step one": 60, "nth:step within": 100,
 		"sliding:invalid": 100, "sliding:overlap": 200, "sliding:no gap": 50, "sliding:gap": 50,
@@ -583,6 +595,7 @@ func leanWrapAnswerFloors() map[string]int {
 		"whereInstanceOf:string dropped":           50,
 		"duplicatesBy:none found, source read":     30,
 		"forPage:empty page, source read":          30,
+		"forPage:page before the first yields":     100,
 		"when:ops applied":                         50,
 		"unless:ops applied":                       50,
 		"when:ops skipped":                         50,
@@ -654,6 +667,10 @@ func leanWrapAnswerShapes(req leanWrapRequest, want leanAnswer) map[string]bool 
 		shapes["duplicatesBy:none found, source read"] = returned && yields == 0 && reads > 1
 	case "forPage":
 		shapes["forPage:empty page, source read"] = returned && yields == 0 && reads > 0
+		page, _ := strconv.Atoi(req.Page)
+		perPage, _ := strconv.Atoi(req.PerPage)
+		shapes["forPage:page before the first yields"] = page < 1 && page > math.MinInt+1 && perPage < 0 &&
+			perPage > math.MinInt && yields > 0
 	case "when", "unless":
 		applied := req.Cond == (m == "when")
 		shapes[m+":ops applied"] = applied && len(req.Ops) > 0 && yields > 0

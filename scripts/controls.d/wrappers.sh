@@ -97,6 +97,9 @@ control "wrappers: ForPage counts a negative page and a negative size as nothing
 control "wrappers: ForPage does not clamp the page after math.MinInt" for_page.go \
     's/page == math\.MinInt \|\| a < 0/page == math.MinInt/' \
     "${wrappers_test[@]}"
+control "wrappers: ForPage clamps every negative size of a page before the first" for_page.go \
+    's/if b < 0 \{\n\t\t\tb = math\.MaxInt/if b >= 0 {\n\t\t\tb = math.MaxInt/' \
+    "${wrappers_test[@]}"
 control "wrappers: ForPage does not clamp a product" for_page.go \
     's/if a > math\.MaxInt\/b \{\n\t\treturn math\.MaxInt\n\t\}\n//' \
     "${wrappers_test[@]}"
