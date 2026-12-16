@@ -153,10 +153,10 @@ control "Reverse reads only three values" reverse.go \
     's/(func \(c Collection\[T\]\) Reverse\(\) Collection\[T\] \{\n.*\n)\t\tall := c\.All\(\)/$1\t\tall := c.Take(3).All()/' \
     "${diff_test[@]}"
 control "SortBy sorts the wrong way round" sort_by.go \
-    's/return cmp\.Compare\(f\(a\), f\(b\)\) \}\)\n\}\n\n\/\/ SortBy returns the pairs/return cmp.Compare(f(b), f(a)) })\n}\n\n\/\/ SortBy returns the pairs/' \
+    's/(\t\t\t\tadd\(v\)\n\t\t\t\}\n\t\t\}, f, )false\)/$1true)/' \
     "${diff_test[@]}"
 control "keyed SortByDesc sorts the wrong way round" sort_by_desc.go \
-    's/cmp\.Compare\(f\(bk, bv\), f\(ak, av\)\)/cmp.Compare(f(ak, av), f(bk, bv))/' \
+    's/(return f\(e\.Key, e\.Value\) \}, )true\)/$1false)/' \
     "${diff_test[@]}"
 control "SortFunc is not stable" sort_func.go \
     's/slices\.SortStableFunc\(all, cmp\)/slices.SortFunc(all, cmp)/' \

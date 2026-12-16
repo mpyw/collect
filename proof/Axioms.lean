@@ -997,6 +997,9 @@ import Collect
 #print axioms Collect.pipeThrough_stops
 #print axioms Collect.pipeThrough_wf
 #print axioms Collect.pre_src
+#print axioms Collect.Proc.sortBy_eq_sortFunc
+#print axioms Collect.Proc.sortByDesc_eq_sortFunc
+#print axioms Collect.Proc.sortByKeys_eq
 #print axioms Collect.Pull.next_eq
 #print axioms Collect.Pull.next_wf
 #print axioms Collect.Pull.resume_wf

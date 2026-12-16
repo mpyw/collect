@@ -206,18 +206,18 @@ theorem sortFunc_stops (cmp : α → α → Int) {c : Proc α} (h : Stops c) : S
   (sortFunc_wf cmp h.wf).stops
 
 theorem sortBy_stops (f : α → Int) {c : Proc α} (h : Stops c) : Stops (sortBy f c) :=
-  sortFunc_stops _ h
+  sortBy_eq_sortFunc f c ▸ sortFunc_stops _ h
 
 theorem sortByDesc_stops (f : α → Int) {c : Proc α} (h : Stops c) : Stops (sortByDesc f c) :=
-  sortFunc_stops _ h
+  sortByDesc_eq_sortFunc f c ▸ sortFunc_stops _ h
 
 theorem sortKeysBy_stops (f : κ → Int) {c : Proc (κ × α)} (h : Stops c) :
     Stops (sortKeysBy f c) :=
-  sortFunc_stops _ h
+  sortBy_stops _ h
 
 theorem sortKeysByDesc_stops (f : κ → Int) {c : Proc (κ × α)} (h : Stops c) :
     Stops (sortKeysByDesc f c) :=
-  sortFunc_stops _ h
+  sortByDesc_stops _ h
 
 theorem sortKeysFunc_stops (cmp : κ → κ → Int) {c : Proc (κ × α)} (h : Stops c) :
     Stops (sortKeysFunc cmp c) :=

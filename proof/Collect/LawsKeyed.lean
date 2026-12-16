@@ -94,8 +94,12 @@ theorem Op.keepsPair_mem (op : Op (κ × α)) (h : op.KeepsPair) (c : Proc (κ �
   | reverse =>
     exact mem_readAllThen (fun l y hy => List.mem_reverse.mp hy) c p hp
   | sortBy f =>
+    change p ∈ (Proc.sortBy f c).out at hp
+    rw [sortBy_eq_sortFunc] at hp
     exact mem_readAllThen (fun l y hy => (stableSort_perm _ l).mem_iff.mp hy) c p hp
   | sortByDesc f =>
+    change p ∈ (Proc.sortByDesc f c).out at hp
+    rw [sortByDesc_eq_sortFunc] at hp
     exact mem_readAllThen (fun l y hy => (stableSort_perm _ l).mem_iff.mp hy) c p hp
   | uniqueBy f =>
     simp only [Op.apply, out_uniqueBy] at hp
