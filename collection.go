@@ -154,75 +154,36 @@ func T5[A, B, C, D, E any](a A, b B, c C, d D, e E) Tuple5[A, B, C, D, E] {
 	return Tuple5[A, B, C, D, E]{a, b, c, d, e}
 }
 
-// TA to TE return one field of a tuple. A field cannot be passed to
-// [Collection.Map] as a function, so these are package functions that can,
-// and Go infers their type arguments from the tuple. Each tuple has an
-// unexported getter method per field, which is what makes the inference work.
-
-func (t Tuple2[A, B]) tupleA() A { return t.A }
-
-func (t Tuple3[A, B, C]) tupleA() A { return t.A }
-
-func (t Tuple4[A, B, C, D]) tupleA() A { return t.A }
-
-func (t Tuple5[A, B, C, D, E]) tupleA() A { return t.A }
-
-func (t Tuple2[A, B]) tupleB() B { return t.B }
-
-func (t Tuple3[A, B, C]) tupleB() B { return t.B }
-
-func (t Tuple4[A, B, C, D]) tupleB() B { return t.B }
-
-func (t Tuple5[A, B, C, D, E]) tupleB() B { return t.B }
-
-func (t Tuple3[A, B, C]) tupleC() C { return t.C }
-
-func (t Tuple4[A, B, C, D]) tupleC() C { return t.C }
-
-func (t Tuple5[A, B, C, D, E]) tupleC() C { return t.C }
-
-func (t Tuple4[A, B, C, D]) tupleD() D { return t.D }
-
-func (t Tuple5[A, B, C, D, E]) tupleD() D { return t.D }
-
-func (t Tuple5[A, B, C, D, E]) tupleE() E { return t.E }
-
-// TA returns the first field of a tuple. It takes [Tuple2], [Tuple3], [Tuple4], [Tuple5], and passes to
-// [Collection.Map] with no type arguments:
+// TA returns the first field of a tuple: a [Tuple2], [Tuple3], [Tuple4] or
+// [Tuple5]. Go infers its type arguments, so it passes to [Collection.Map]
+// as it is:
 //
-//	Of(1, 2).Zip2(Of("a", "b")).Map(TA)
+//	Of(1, 2).Zip2(Of("a", "b")).Map(TA) // 1, 2
 func TA[T interface{ tupleA() A }, A any](t T) A {
 	return t.tupleA()
 }
 
-// TB returns the second field of a tuple. It takes [Tuple2], [Tuple3], [Tuple4], [Tuple5], and passes to
-// [Collection.Map] with no type arguments:
+// TB returns the second field of a tuple: a [Tuple2], [Tuple3], [Tuple4] or
+// [Tuple5], as [TA] does.
 //
-//	Of(1, 2).Zip2(Of("a", "b")).Map(TB)
+//	Of(1, 2).Zip2(Of("a", "b")).Map(TB) // "a", "b"
 func TB[T interface{ tupleB() B }, B any](t T) B {
 	return t.tupleB()
 }
 
-// TC returns the third field of a tuple. It takes [Tuple3], [Tuple4], [Tuple5], and passes to
-// [Collection.Map] with no type arguments:
-//
-//	Of(1, 2).Zip3(Of("a", "b"), Of(true, false)).Map(TC)
+// TC returns the third field of a tuple: a [Tuple3], [Tuple4] or [Tuple5],
+// as [TA] does.
 func TC[T interface{ tupleC() C }, C any](t T) C {
 	return t.tupleC()
 }
 
-// TD returns the fourth field of a tuple. It takes [Tuple4], [Tuple5], and passes to
-// [Collection.Map] with no type arguments:
-//
-//	Of(1, 2).Zip4(Of("a", "b"), Of(true, false), Of(1.5, 2.5)).Map(TD)
+// TD returns the fourth field of a tuple: a [Tuple4] or [Tuple5], as [TA]
+// does.
 func TD[T interface{ tupleD() D }, D any](t T) D {
 	return t.tupleD()
 }
 
-// TE returns the fifth field of a tuple. It takes [Tuple5], and passes to
-// [Collection.Map] with no type arguments:
-//
-//	Of(1, 2).Zip5(Of("a", "b"), Of(true, false), Of(1.5, 2.5), Of(3, 4)).Map(TE)
+// TE returns the fifth field of a [Tuple5], as [TA] does.
 func TE[T interface{ tupleE() E }, E any](t T) E {
 	return t.tupleE()
 }
@@ -261,6 +222,26 @@ type Tuple5[A, B, C, D, E any] struct {
 	D D
 	E E
 }
+
+// The getters below let [TA] to [TE] infer the type of a field.
+
+func (t Tuple2[A, B]) tupleA() A { return t.A }
+func (t Tuple2[A, B]) tupleB() B { return t.B }
+
+func (t Tuple3[A, B, C]) tupleA() A { return t.A }
+func (t Tuple3[A, B, C]) tupleB() B { return t.B }
+func (t Tuple3[A, B, C]) tupleC() C { return t.C }
+
+func (t Tuple4[A, B, C, D]) tupleA() A { return t.A }
+func (t Tuple4[A, B, C, D]) tupleB() B { return t.B }
+func (t Tuple4[A, B, C, D]) tupleC() C { return t.C }
+func (t Tuple4[A, B, C, D]) tupleD() D { return t.D }
+
+func (t Tuple5[A, B, C, D, E]) tupleA() A { return t.A }
+func (t Tuple5[A, B, C, D, E]) tupleB() B { return t.B }
+func (t Tuple5[A, B, C, D, E]) tupleC() C { return t.C }
+func (t Tuple5[A, B, C, D, E]) tupleD() D { return t.D }
+func (t Tuple5[A, B, C, D, E]) tupleE() E { return t.E }
 
 var (
 	// ErrItemNotFound is the error of [Collection.Sole] when there is no
