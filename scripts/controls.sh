@@ -9,15 +9,38 @@
 # CONTROLS_ONLY=<slice> runs the controls of one file of scripts/controls.d.
 # CONTROLS_SHARD=<i>/<n> runs every n-th control, starting at the i-th, so
 # that CI can split the controls over n jobs.
+# CONTROLS_FILTER, a bash regex, runs only the controls whose name, file, bug
+# or command it matches, such as 'Zip2|Main\.lean'.
+# CONTROLS_JOBS is how many controls on Go files run at once. The default is
+# the number of CPUs.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 export COLLECT_LEAN_MODEL="$PWD/proof/.lake/build/bin/collectmodel"
 failed=0
-control_index=0
+control_index=0 ran=0
+filter=${CONTROLS_FILTER:-}
+jobs_max=${CONTROLS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
+if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
+    echo "CONTROLS_JOBS is $jobs_max, not a positive number" >&2
+    exit 2
+fi
+
+# Each control writes its outcome to a file named by its index, and the
+# outcomes are printed in the order of the controls once all have run.
+work=$(mktemp -d)
 
 # control [--lean] <name> <file> <perl substitution> <command that must fail>
+#
+# A bug in a Go file is never written to the checkout. The edited copy reaches
+# the go command through -overlay, set in GOFLAGS so that the go commands the
+# tests start build it too. So controls on Go files run in parallel. No test
+# that a control runs writes a file, so they don't race on one.
+#
+# A bug in any other file (Lean, PHP) is written in place, so it runs alone:
+# the running controls finish first, and later ones wait for it. So no Go
+# control runs the Lean model while it is being rebuilt.
 #
 # With --lean, the bug is in the Lean model. collectmodel is built with it,
 # and the bug must still build, so that the command catches it, not lake
@@ -33,49 +56,117 @@ control() {
         [ $(((control_index - 1) % ${CONTROLS_SHARD#*/} + 1)) -ne "${CONTROLS_SHARD%/*}" ]; then
         return
     fi
+    if [ -n "$filter" ] && ! [[ "$*" =~ $filter ]]; then
+        return
+    fi
+    ran=$((ran + 1))
+    # A file of scripts/controls.d may set slice_setup to a check that must
+    # pass before its controls mean anything. It runs once, and only when one
+    # of them runs.
+    if [ -n "${slice_setup:-}" ]; then
+        local setup=$slice_setup
+        slice_setup=
+        $setup
+    fi
     local lean=false
     if [ "$1" = --lean ]; then
         lean=true
         shift
     fi
-    local name="$1" file="$2" subst="$3"
-    shift 3
+    if ! $lean && [[ $2 == *.go ]]; then
+        # macOS has bash 3.2, which has no wait -n.
+        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+            sleep 0.2
+        done
+        overlay_control "$@" >"$work/$control_index" 2>&1 &
+    else
+        wait
+        in_place_control "$lean" "$@" >"$work/$control_index" 2>&1
+    fi
+}
+
+# seed <name> <file> <perl substitution> <copy> writes the file with the bug to
+# copy. It prints why the control proves nothing when the bug does not apply.
+seed() {
+    local name="$1" file="$2" subst="$3" copy="$4"
     if [ ! -f "$file" ]; then
         echo "BROKEN $name: no file $file"
-        failed=1
-        return
+        return 1
     fi
-    local backup
-    backup=$(mktemp)
-    cp "$file" "$backup"
-    perl -0pi -e "$subst" "$file"
-    if cmp -s "$file" "$backup"; then
+    cp "$file" "$copy"
+    perl -0pi -e "$subst" "$copy"
+    if cmp -s "$file" "$copy"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
-        failed=1
-    elif [[ $file == *.php ]] && ! "${COLLECT_PHP:-php}" -l "$file" >/dev/null 2>&1; then
-        echo "BROKEN $name: the PHP code doesn't parse with the bug, so PHP catches it, not the check"
-        failed=1
-    elif ! $lean && ! go vet -tags leanmodel,laraveloracle ./internal/... >/dev/null 2>&1; then
+        return 1
+    fi
+}
+
+# compiles reports whether the Go code compiles, tests of both tags included.
+compiles() { go vet -tags leanmodel,laraveloracle ./internal/... >/dev/null 2>&1; }
+
+overlay_control() {
+    local name="$1" file="$2" subst="$3"
+    shift 3
+    local dir copy
+    dir=$(mktemp -d "$work/overlay.XXXXXX")
+    copy="$dir/$(basename "$file")"
+    seed "$name" "$file" "$subst" "$copy" || return
+    printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
+    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
+    if ! compiles; then
         echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
-        failed=1
-    elif $lean && ! rebuild_lean; then
-        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
-        failed=1
     elif "$@" >/dev/null 2>&1; then
         echo "MISSED $name: the check passed with the bug seeded"
-        failed=1
     else
         echo "caught $name"
     fi
-    cp "$backup" "$file"
-    rm -f "$backup"
+}
+
+in_place_control() {
+    local lean="$1" name="$2" file="$3" subst="$4"
+    shift 4
+    local seeded
+    seeded=$(mktemp "$work/seeded.XXXXXX")
+    seed "$name" "$file" "$subst" "$seeded" || return
+    pending_file=$file pending_backup=$(mktemp "$work/backup.XXXXXX")
+    cp "$file" "$pending_backup"
+    cp "$seeded" "$file"
+    if [[ $file == *.php ]] && ! "${COLLECT_PHP:-php}" -l "$file" >/dev/null 2>&1; then
+        echo "BROKEN $name: the PHP code doesn't parse with the bug, so PHP catches it, not the check"
+    elif ! $lean && ! compiles; then
+        echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
+    elif $lean && ! rebuild_lean; then
+        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
+    elif "$@" >/dev/null 2>&1; then
+        echo "MISSED $name: the check passed with the bug seeded"
+    else
+        echo "caught $name"
+    fi
+    restore_pending
     if $lean && ! rebuild_lean; then
         echo "BROKEN $name: the Lean model doesn't build once $file is restored"
-        failed=1
     fi
 }
 
 rebuild_lean() { (cd proof && lake build collectmodel >/dev/null 2>&1); }
+
+# restore_pending puts back the file a control edits in place. The trap runs it
+# when the script stops, so an interrupted run leaves no bug seeded.
+pending_file= pending_backup=
+restore_pending() {
+    if [ -n "$pending_file" ]; then
+        cp "$pending_backup" "$pending_file"
+        pending_file= pending_backup=
+    fi
+}
+cleanup() {
+    restore_pending
+    if [ -n "$work" ] && [ -d "$work" ]; then
+        rm -r -- "$work"
+    fi
+}
+trap cleanup EXIT
+trap 'kill $(jobs -p) 2>/dev/null; wait; cleanup; exit 130' INT TERM
 
 diff_test=(go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/)
 
@@ -490,8 +581,25 @@ control --lean "the model's Combine error is a return" proof/Main.lean \
 # one file for each slice, which use control and diff_test above.
 for slice_controls in scripts/controls.d/*.sh; do
     [ -e "$slice_controls" ] || continue
-    controls_slice=$(basename "$slice_controls" .sh)
+    controls_slice=$(basename "$slice_controls" .sh) slice_setup=
     . "$slice_controls"
 done
 
-exit $failed
+wait
+if [ "$ran" -eq 0 ]; then
+    echo "no control ran" >&2
+    exit 2
+fi
+for ((i = 1; i <= control_index; i++)); do
+    [ -f "$work/$i" ] || continue
+    cat "$work/$i"
+    if [ ! -s "$work/$i" ] || grep -qv '^caught ' "$work/$i"; then
+        failed=1
+    fi
+done
+echo
+if [ "$failed" -ne 0 ]; then
+    echo "$ran controls ran, and at least one is not caught"
+    exit 1
+fi
+echo "all $ran controls caught"

@@ -110,7 +110,7 @@ Read the matching one in `.agents/skills/` before you start.
 | `internal/leanmodel/lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator. It has a package of its own, so that each control of `scripts/controls.sh` compiles it alone, not the test files of every method |
 | `internal/laraveloracle/` | Build tag `laraveloracle`: the oracle. `oracle.php` runs Laravel's `LazyCollection` on the requests of `oracle_test.go`, which compares it with `Collect.Laravel` and with collect. It runs third-party code, so run it with the network blocked |
 | `proof/` | The Lean model and its proofs (`Collect/`), the model as a program (`Main.lean`), and `INVARIANTS.md` |
-| `scripts/controls.sh` | Seeds a bug at a time and requires the differential test or the oracle to catch each |
+| `scripts/controls.sh` | Seeds a bug at a time and requires the differential test or the oracle to catch each. A bug in a Go file reaches the go command through `-overlay`, never the checkout, so those controls run in parallel (`CONTROLS_JOBS`, the number of CPUs by default). A bug in a Lean or PHP file is written in place, and runs alone. `CONTROLS_FILTER`, a bash regex, runs only the controls it matches |
 | `scripts/laravel.sh` | Clones laravel/framework at the pinned tag for the oracle, and checks its commit |
 
 A file is named for its method in snake case (`key_by.go` for `KeyBy`). So the method's name carries the file's declscope namespace, and a private helper of the file starts with it (`chunkCheckSize` in `chunk.go`). Two methods that mirror each other, such as `Filter` and `Reject`, still get a file each. A `Must` method gets its own file too (`must_first.go`).
