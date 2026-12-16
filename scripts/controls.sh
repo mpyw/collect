@@ -19,7 +19,6 @@ cd "$(dirname "$0")/.."
 
 export COLLECT_LEAN_MODEL="$PWD/proof/.lake/build/bin/collectmodel"
 failed=0
-control_index=0 ran=0
 filter=${CONTROLS_FILTER:-}
 jobs_max=${CONTROLS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
 if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
@@ -27,9 +26,18 @@ if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
     exit 2
 fi
 
-# Each control writes its outcome to a file named by its index, and the
-# outcomes are printed in the order of the controls once all have run.
+# Colors on a terminal and in GitHub Actions, unless NO_COLOR is set.
+c_green= c_red= c_yellow= c_dim= c_off=
+if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ "${GITHUB_ACTIONS:-}" = true ]; }; then
+    c_green=$'\033[32m' c_red=$'\033[1;31m' c_yellow=$'\033[33m' c_dim=$'\033[2m' c_off=$'\033[0m'
+fi
+
+# Each control writes its outcome to $work/<index>, then the seconds it took
+# to $work/<index>.secs. A line is printed as each finishes, and the outcomes
+# in the order of the controls once all have.
 work=$(mktemp -d)
+control_index=0 ran=0 counting=false finished=0 start=$SECONDS
+running=()
 
 # control [--lean] <name> <file> <perl substitution> <command that must fail>
 #
@@ -60,6 +68,9 @@ control() {
         return
     fi
     ran=$((ran + 1))
+    if $counting; then
+        return
+    fi
     # A file of scripts/controls.d may set slice_setup to a check that must
     # pass before its controls mean anything. It runs once, and only when one
     # of them runs.
@@ -76,13 +87,67 @@ control() {
     if ! $lean && [[ $2 == *.go ]]; then
         # macOS has bash 3.2, which has no wait -n.
         while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+            print_finished
             sleep 0.2
         done
-        overlay_control "$@" >"$work/$control_index" 2>&1 &
+        timed overlay_control "$@" &
+        running+=("$control_index")
     else
+        if [ ${#running[@]} -gt 0 ]; then
+            progress "${c_dim}waiting${c_off}" "for $(jobs -rp | wc -l | tr -d " ") running controls, to run $1 alone"
+            while [ ${#running[@]} -gt 0 ]; do
+                print_finished
+                sleep 0.2
+            done
+        fi
         wait
-        in_place_control "$lean" "$@" >"$work/$control_index" 2>&1
+        running+=("$control_index")
+        timed in_place_control "$lean" "$@"
+        print_finished
     fi
+}
+
+# timed <function> <args> runs a control, writing its outcome and the seconds
+# it took.
+timed() {
+    local t0=$SECONDS
+    "$@" >"$work/$control_index" 2>&1
+    echo $((SECONDS - t0)) >"$work/$control_index.secs"
+}
+
+# print_finished prints a line for each running control that has finished.
+print_finished() {
+    local i line still=()
+    for i in ${running[@]+"${running[@]}"}; do
+        if [ ! -f "$work/$i.secs" ]; then
+            still+=("$i")
+            continue
+        fi
+        finished=$((finished + 1))
+        if [ ! -s "$work/$i" ]; then
+            echo "BROKEN control $i: it wrote no outcome" >"$work/$i"
+        fi
+        while IFS= read -r line; do
+            progress "$(colored "${line%% *}")" "${line#* }  ${c_dim}$(cat "$work/$i.secs")s${c_off}"
+        done <"$work/$i"
+    done
+    running=(${still[@]+"${still[@]}"})
+}
+
+# progress <kind> <text> prints a line with the count of finished controls and
+# the time since the start.
+progress() {
+    local secs=$((SECONDS - start))
+    printf '%s%*d/%d  %d:%02d%s  %-12s  %s\n' "$c_dim" "${#total}" "$finished" "$total" \
+        $((secs / 60)) $((secs % 60)) "$c_off" "$1" "$2"
+}
+
+colored() {
+    case $1 in
+    caught) printf '%s%-12s%s' "$c_green" "$1" "$c_off" ;;
+    MISSED) printf '%s%-12s%s' "$c_red" "$1" "$c_off" ;;
+    *) printf '%s%-12s%s' "$c_yellow" "$1" "$c_off" ;;
+    esac
 }
 
 # seed <name> <file> <perl substitution> <copy> writes the file with the bug to
@@ -102,6 +167,20 @@ seed() {
 }
 
 # compiles reports whether the Go code compiles, tests of both tags included.
+# check <name> <log> <command> runs the command that must fail. A test that
+# times out also fails, but proves nothing about the bug.
+check() {
+    local name="$1" log="$2"
+    shift 2
+    if "$@" >"$log" 2>&1; then
+        echo "MISSED $name: the check passed with the bug seeded"
+    elif grep -q 'test timed out after' "$log"; then
+        echo "INCONCLUSIVE $name: the check timed out, so it proves nothing"
+    else
+        echo "caught $name"
+    fi
+}
+
 compiles() { go vet -tags leanmodel,laraveloracle ./internal/... >/dev/null 2>&1; }
 
 overlay_control() {
@@ -115,10 +194,8 @@ overlay_control() {
     export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
     if ! compiles; then
         echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
-    elif "$@" >/dev/null 2>&1; then
-        echo "MISSED $name: the check passed with the bug seeded"
     else
-        echo "caught $name"
+        check "$name" "$dir/log" "$@"
     fi
 }
 
@@ -137,10 +214,8 @@ in_place_control() {
         echo "BROKEN $name: the Go code doesn't compile with the bug, so the compiler catches it, not the check"
     elif $lean && ! rebuild_lean; then
         echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
-    elif "$@" >/dev/null 2>&1; then
-        echo "MISSED $name: the check passed with the bug seeded"
     else
-        echo "caught $name"
+        check "$name" "$seeded.log" "$@"
     fi
     restore_pending
     if $lean && ! rebuild_lean; then
@@ -169,6 +244,11 @@ trap cleanup EXIT
 trap 'kill $(jobs -p) 2>/dev/null; wait; cleanup; exit 130' INT TERM
 
 diff_test=(go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/)
+
+# controls runs the control list. It runs twice: once to count the controls
+# this run takes, and once to run them.
+controls() {
+controls_slice= slice_setup=
 
 # After yield returns false, a method must return.
 control "Filter goes on after yield returns false" filter.go \
@@ -584,22 +664,43 @@ for slice_controls in scripts/controls.d/*.sh; do
     controls_slice=$(basename "$slice_controls" .sh) slice_setup=
     . "$slice_controls"
 done
+}
 
-wait
-if [ "$ran" -eq 0 ]; then
+# Count the controls this run takes, so that each line can say how far it is.
+# control returns before a slice's setup, so counting runs nothing.
+counting=true
+controls
+total=$ran
+if [ "$total" -eq 0 ]; then
     echo "no control ran" >&2
     exit 2
 fi
+control_index=0 ran=0 counting=false
+controls
+while [ ${#running[@]} -gt 0 ]; do
+    print_finished
+    sleep 0.2
+done
+wait
+
+echo
+echo "== $total controls, in file order"
+missed=0
 for ((i = 1; i <= control_index; i++)); do
     [ -f "$work/$i" ] || continue
-    cat "$work/$i"
-    if [ ! -s "$work/$i" ] || grep -qv '^caught ' "$work/$i"; then
-        failed=1
+    while IFS= read -r line; do
+        printf '%s  %s\n' "$(colored "${line%% *}")" "${line#* }"
+    done <"$work/$i"
+    if grep -qv '^caught ' "$work/$i"; then
+        missed=$((missed + 1))
     fi
 done
-echo
-if [ "$failed" -ne 0 ]; then
-    echo "$ran controls ran, and at least one is not caught"
+if [ "$missed" -ne 0 ]; then
+    echo "$missed of $total controls not caught"
     exit 1
 fi
-echo "all $ran controls caught"
+if [ "$failed" -ne 0 ]; then
+    echo "all $total controls caught, but a check fails with no bug seeded"
+    exit 1
+fi
+echo "all $total controls caught"
