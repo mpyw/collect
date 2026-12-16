@@ -88,78 +88,78 @@ theorem foldl_diverges (init : σ) (f : σ → α → σ) (called : Bool) (fin :
 
 /-! ## The loops that go through every value -/
 
-/-- `Count`, `count.go:6-12`: `for range c.Seq() { n++ }`. -/
+/-- `Count`, `count.go:6-14`: `for range c { n++ }`. -/
 def countLoop : Loop α Nat Nat := Loop.foldl 0 (fun n _ => n + 1) false id
 
-/-- `Last`, `last.go:6-16`: `for v := range c.Seq() { last, ok = v, true }`. -/
+/-- `Last`, `last.go:6-18`: `for v := range c { last, ok = v, true }`. -/
 def lastLoop : Loop α (Option α) (Option α) := Loop.foldl none (fun _ v => some v) false id
 
 /-- `All`, `all.go:8`: `slices.Collect(c.Seq())`, which keeps each value. -/
 def allLoop : Loop α (List α) (List α) := Loop.foldl [] (fun buf v => buf ++ [v]) false id
 
-/-- `Each`, `each.go:6-10`: `for v := range c.Seq() { f(v) }`. -/
+/-- `Each`, `each.go:6-12`: `for v := range c { f(v) }`. -/
 def eachLoop : Loop α Unit Unit := Loop.foldl () (fun _ _ => ()) true id
 
-/-- `SumBy`, `sum_by.go:6-12`: `for v := range c.Seq() { sum += f(v) }`. A
+/-- `SumBy`, `sum_by.go:6-14`: `for v := range c { sum += f(v) }`. A
 number is an integer here: an overflow, and a float sum, are not in the
 model. -/
 def sumLoop (f : α → Int) : Loop α Int Int := Loop.foldl 0 (fun s v => s + f v) true id
 
-/-- `Reduce`, `reduce.go:6-12`: `result = f(result, v)`, from `initial`. -/
+/-- `Reduce`, `reduce.go:6-14`: `result = f(result, v)`, from `initial`. -/
 def reduceLoop {A : Type} (f : A → α → A) (initial : A) : Loop α A A :=
   Loop.foldl initial f true id
 
-/-- `AvgBy`, `avg_by.go:5-17`: `sum += float64(f(v)); n++`, and the mean when
+/-- `AvgBy`, `avg_by.go:5-19`: `sum += float64(f(v)); n++`, and the mean when
 `n` is not 0. Float arithmetic is IEEE 754, which the differential test holds
 Go to, bit for bit. -/
 def avgLoop (f : α → Float) : Loop α (Float × Nat) (Option Float) :=
   Loop.foldl (0, 0) (fun p v => (p.1 + f v, p.2 + 1)) true
     (fun p => if p.2 = 0 then none else some (p.1 / p.2.toFloat))
 
-/-- `math.Pow10` of the clamped precision, `percentage.go:30-33`: the powers
+/-- `math.Pow10` of the clamped precision, `percentage.go:34-37`: the powers
 of ten that a float64 holds exactly, and their inverses. -/
 def pow10 (n : Int) : Float :=
   if 0 ≤ n then Float.ofNat (10 ^ n.toNat) else 1.0 / Float.ofNat (10 ^ (-n).toNat)
 
-/-- `percentageRound`, `percentage.go:30-34`: `p` rounded to `precision`
+/-- `percentageRound`, `percentage.go:34-38`: `p` rounded to `precision`
 places, from 3 to the left to 15 to the right. -/
 def percentageRound (p : Float) (precision : Int) : Float :=
   let scale := pow10 (min (max precision (-3)) 15)
   (p * scale).round / scale
 
-/-- `Percentage`, `percentage.go:6-18`: `all++; if match(v) { matched++ }`, and
+/-- `Percentage`, `percentage.go:6-20`: `all++; if match(v) { matched++ }`, and
 `matched * 100 / all`, rounded, when `all` is not 0. -/
 def pctLoop (m : α → Bool) (precision : Int) : Loop α (Nat × Nat) (Option Float) :=
   Loop.foldl (0, 0) (fun p v => (p.1 + 1, p.2 + if m v then 1 else 0)) true
     (fun p => if p.1 = 0 then none
       else some (percentageRound (p.2.toFloat * 100 / p.1.toFloat) precision))
 
-/-- What `MaxBy` keeps after a value, `max_by.go:7-17`: `if k := f(v); !ok ||
+/-- What `MaxBy` keeps after a value, `max_by.go:7-19`: `if k := f(v); !ok ||
 cmp.Less(greatest, k) { greatest, ok = k, true }`. The keys are integers. -/
 def maxStep (f : α → Int) (g : Option Int) (v : α) : Option Int :=
   match g with
   | none => some (f v)
   | some g => if g < f v then some (f v) else some g
 
-/-- `MaxBy`, `max_by.go:7-17`. -/
+/-- `MaxBy`, `max_by.go:7-19`. -/
 def maxLoop (f : α → Int) : Loop α (Option Int) (Option Int) := Loop.foldl none (maxStep f) true id
 
-/-- What `MinBy` keeps after a value, `min_by.go:7-17`: `cmp.Less(k, least)`. -/
+/-- What `MinBy` keeps after a value, `min_by.go:7-19`: `cmp.Less(k, least)`. -/
 def minStep (f : α → Int) (g : Option Int) (v : α) : Option Int :=
   match g with
   | none => some (f v)
   | some g => if f v < g then some (f v) else some g
 
-/-- `MinBy`, `min_by.go:7-17`. -/
+/-- `MinBy`, `min_by.go:7-19`. -/
 def minLoop (f : α → Int) : Loop α (Option Int) (Option Int) := Loop.foldl none (minStep f) true id
 
-/-- What `Random` keeps after a value, `random.go:8-20`: reservoir sampling.
+/-- What `Random` keeps after a value, `random.go:8-22`: reservoir sampling.
 `draw n` is what `rand.IntN(n)` gives, which the model takes as a parameter:
 `if n++; rand.IntN(n) == 0 { chosen = v }`. -/
 def randomStep (draw : Nat → Nat) (p : Option α × Nat) (v : α) : Option α × Nat :=
   if draw (p.2 + 1) = 0 then (some v, p.2 + 1) else (p.1, p.2 + 1)
 
-/-- `Random`, `random.go:8-20`. -/
+/-- `Random`, `random.go:8-22`. -/
 def randomLoop (draw : Nat → Nat) : Loop α (Option α × Nat) (Option α) :=
   Loop.foldl (none, 0) (randomStep draw) false (fun p => p.1)
 
@@ -198,11 +198,11 @@ def toMapLoop [DecidableEq κ] : Loop (κ × ν) (List (κ × ν)) (List (κ × 
 
 /-! ## The loops that return early -/
 
-/-- `First`, `first.go:6-11`: `for v := range c.Seq() { return v, true }`. It
+/-- `First`, `first.go:6-13`: `for v := range c { return v, true }`. It
 reads one value, and the source is told to stop. -/
 def firstLoop : Loop α Unit (Option α) := ⟨(), fun _ v => (false, .ret (some v)), fun _ => none⟩
 
-/-- `IsEmpty`, `is_empty.go:6-11`: `for range c.Seq() { return false }`. -/
+/-- `IsEmpty`, `is_empty.go:6-13`: `for range c { return false }`. -/
 def isEmptyLoop : Loop α Unit Bool := ⟨(), fun _ _ => (false, .ret false), fun _ => true⟩
 
 /-- `FirstWhere`, `first_where.go:6-8`: `c.Filter(match).First()`, which is one
@@ -217,17 +217,17 @@ values it has gone past. -/
 def searchLoop (m : α → Bool) : Loop α Nat (Option Nat) :=
   ⟨0, fun i v => (true, if m v then .ret (some i) else .cont (i + 1)), fun _ => none⟩
 
-/-- `After`, `after.go:6-17`: `if found { return v, true }; found = match(v)`.
+/-- `After`, `after.go:6-19`: `if found { return v, true }; found = match(v)`.
 `match` is not called on the value that is returned. -/
 def afterLoop (m : α → Bool) : Loop α Bool (Option α) :=
   ⟨false, fun found v => if found then (false, .ret (some v)) else (true, .cont (m v)), fun _ => none⟩
 
-/-- `Before`, `before.go:6-20`: `if match(v) { return previous, has }`. The
+/-- `Before`, `before.go:6-22`: `if match(v) { return previous, has }`. The
 state is `previous` and `has` in one: `some` of the last value, or `none`. -/
 def beforeLoop (m : α → Bool) : Loop α (Option α) (Option α) :=
   ⟨none, fun prev v => (true, if m v then .ret prev else .cont (some v)), fun _ => none⟩
 
-/-- The loop of `Has`, `has.go:11-16`: `if delete(missing, k); len(missing) ==
+/-- The loop of `Has`, `has.go:11-18`: `if delete(missing, k); len(missing) ==
 0 { return true }`. The set of the keys still missing is a list, and `delete`
 takes every copy out of it. -/
 def hasLoop [DecidableEq κ] (keys : List κ) : Loop (κ × ν) (List κ) Bool :=
@@ -241,7 +241,7 @@ inductive JsonR where
   | err : JsonR
   deriving DecidableEq, Repr
 
-/-- `MarshalJSONTo` of a `Collection`, `marshal_json_to.go:14-24`: the token
+/-- `MarshalJSONTo` of a `Collection`, `marshal_json_to.go:14-26`: the token
 `[`, then `json.MarshalEncode(enc, v)` for each value, which returns at the
 first error, and the token `]`. `enc` is what a value marshals to, or `none`
 for an error. -/
@@ -250,7 +250,7 @@ def jsonArrayLoop (enc : α → Option String) : Loop α (List String) JsonR :=
     | some s => .cont (acc ++ [s])
     | none => .ret .err), fun acc => .doc ("[" ++ ",".intercalate acc ++ "]")⟩
 
-/-- `MarshalJSONTo` of a `KeyedCollection`, `marshal_json_to.go:26-46`: for
+/-- `MarshalJSONTo` of a `KeyedCollection`, `marshal_json_to.go:28-50`: for
 each pair the name from the key (`marshalJSONToName`, an error for a key that
 is not a string, a number or a boolean), then `WriteValue(name)`, which is an
 error for a name that came before, and then the value. The state is the names
@@ -302,7 +302,7 @@ def get [DecidableEq κ] (k : κ) (c : Proc (κ × ν)) : Tm (κ × ν) (Option 
 def mustGet [DecidableEq κ] (k : κ) (c : Proc (κ × ν)) : Tm (κ × ν) ν := (get k c).check id
 def hasAny [DecidableEq κ] (keys : List κ) (c : Proc (κ × ν)) : Tm (κ × ν) Bool :=
   ((firstWhereLoop false (fun p => decide (p.1 ∈ keys))).run c).map Option.isSome
-/-- `Has` of no keys is true before any read, `has.go:12-14`. -/
+/-- `Has` of no keys is true before any read, `has.go:12-17`. -/
 def has [DecidableEq κ] (keys : List κ) (c : Proc (κ × ν)) : Tm (κ × ν) Bool :=
   if keys = [] then .ret true else (hasLoop keys).run c
 def hasMany (c : Proc α) : Tm α Bool := (countLoop.run (takeNat 2 c)).map (fun n => decide (n = 2))

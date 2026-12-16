@@ -14,8 +14,8 @@ The Go loops of the eight are the same loop with a different set (a copy for
 `KeyedCollection`), so one definition, `setOp`, is the shape: `step` is what
 the first loop keeps for a value of `other`, `s` is what it has kept before
 the first, and `keep` says, with what it kept, whether the second loop
-yields a value. `diff_by.go:6-23` is `keep = f v ∉ in`, and
-`intersect_by.go:6-18` is `keep = f v ∈ in`; the differential test holds each
+yields a value. `diff_by.go:6-26` is `keep = f v ∉ in`, and
+`intersect_by.go:6-21` is `keep = f v ∈ in`; the differential test holds each
 Go copy to its instance.
 -/
 
@@ -28,58 +28,58 @@ variable {α β σ κ ε ι : Type}
 namespace Proc
 
 /-- The first loop, `for o := range other.Seq() { ... }`, and then
-`for v := range c.Seq() { if keep(v) && !yield(v) { return } }`, which is the
-loop of `Filter` (`filter.go:5-11`). -/
+`for v := range c { if keep(v) && !yield(v) { return } }`, which is the
+loop of `Filter` (`filter.go:5-14`). -/
 def setOp (step : σ → β → σ) (s : σ) (keep : σ → α → Bool) (c : Proc α) (other : Proc β) :
     Proc α :=
   foldDo step (fun st => filter (keep st) c) other s
 
-/-- `Collection.DiffBy`, `diff_by.go:6-23`: the values whose key, as `f`
+/-- `Collection.DiffBy`, `diff_by.go:6-26`: the values whose key, as `f`
 gives it, is not the key of a value of `other`. -/
 def diffBy [DecidableEq κ] (f : α → κ) (c other : Proc α) : Proc α :=
   setOp (fun ks v => f v :: ks) [] (fun ks v => decide (f v ∉ ks)) c other
 
-/-- `Collection.IntersectBy`, `intersect_by.go:6-18`. -/
+/-- `Collection.IntersectBy`, `intersect_by.go:6-21`. -/
 def intersectBy [DecidableEq κ] (f : α → κ) (c other : Proc α) : Proc α :=
   setOp (fun ks v => f v :: ks) [] (fun ks v => decide (f v ∈ ks)) c other
 
-/-- `KeyedCollection.DiffBy`, `diff_by.go:28-37`: `other.Values()` is read,
+/-- `KeyedCollection.DiffBy`, `diff_by.go:31-43`: `other.Values()` is read,
 and a pair is dropped when the key of its value is among them. -/
 def diffByKeyed [DecidableEq κ] (f : β → κ) (c other : Proc (ι × β)) : Proc (ι × β) :=
   setOp (fun ks v => f v :: ks) [] (fun ks p => decide (f p.2 ∉ ks)) c (values other)
 
-/-- `KeyedCollection.IntersectBy`, `intersect_by.go:23-35`. -/
+/-- `KeyedCollection.IntersectBy`, `intersect_by.go:26-41`. -/
 def intersectByKeyed [DecidableEq κ] (f : β → κ) (c other : Proc (ι × β)) : Proc (ι × β) :=
   setOp (fun ks p => f p.2 :: ks) [] (fun ks p => decide (f p.2 ∈ ks)) c other
 
-/-- `Collection.DiffFunc`, `diff_func.go:5-14`: `others := other.All()`, and a
+/-- `Collection.DiffFunc`, `diff_func.go:5-17`: `others := other.All()`, and a
 value is dropped when `eq(v, o)` holds for some `o`. `eq` takes the
 collection's value first. -/
 def diffFunc (eq : α → α → Bool) (c other : Proc α) : Proc α :=
   setOp (fun os v => os ++ [v]) [] (fun os v => !os.any (eq v)) c other
 
-/-- `Collection.IntersectFunc`, `intersect_func.go:6-15`. -/
+/-- `Collection.IntersectFunc`, `intersect_func.go:6-18`. -/
 def intersectFunc (eq : α → α → Bool) (c other : Proc α) : Proc α :=
   setOp (fun os v => os ++ [v]) [] (fun os v => os.any (eq v)) c other
 
-/-- `KeyedCollection.DiffFunc`, `diff_func.go:18-27`: `other.Values().All()`,
+/-- `KeyedCollection.DiffFunc`, `diff_func.go:21-33`: `other.Values().All()`,
 and `eq` of the pair's value. -/
 def diffFuncKeyed (eq : β → β → Bool) (c other : Proc (ι × β)) : Proc (ι × β) :=
   setOp (fun os v => os ++ [v]) [] (fun os p => !os.any (eq p.2)) c (values other)
 
-/-- `KeyedCollection.IntersectFunc`, `intersect_func.go:19-28`. -/
+/-- `KeyedCollection.IntersectFunc`, `intersect_func.go:22-34`. -/
 def intersectFuncKeyed (eq : β → β → Bool) (c other : Proc (ι × β)) : Proc (ι × β) :=
   setOp (fun os v => os ++ [v]) [] (fun os p => os.any (eq p.2)) c (values other)
 
-/-- `KeyedCollection.DiffKeys`, `diff_keys.go:5-17`. -/
+/-- `KeyedCollection.DiffKeys`, `diff_keys.go:5-20`. -/
 def diffKeys [DecidableEq κ] (c other : Proc (κ × β)) : Proc (κ × β) :=
   setOp (fun ks p => p.1 :: ks) [] (fun ks p => decide (p.1 ∉ ks)) c other
 
-/-- `KeyedCollection.IntersectKeys`, `intersect_keys.go:6-18`. -/
+/-- `KeyedCollection.IntersectKeys`, `intersect_keys.go:6-21`. -/
 def intersectKeys [DecidableEq κ] (c other : Proc (κ × β)) : Proc (κ × β) :=
   setOp (fun ks p => p.1 :: ks) [] (fun ks p => decide (p.1 ∈ ks)) c other
 
-/-- `KeyedCollection.DiffAssocBy`, `diff_assoc_by.go:7-22`: `theirs[k] =
+/-- `KeyedCollection.DiffAssocBy`, `diff_assoc_by.go:7-25`: `theirs[k] =
 f(v)`, so a key `other` has twice keeps the last, and a pair is dropped
 (`continue`) when `theirs` has its key with `f` of its value. -/
 def diffAssocBy [DecidableEq κ] [DecidableEq ε] (f : β → ε) (c other : Proc (κ × β)) :
@@ -87,7 +87,7 @@ def diffAssocBy [DecidableEq κ] [DecidableEq ε] (f : β → ε) (c other : Pro
   setOp (fun acc p => upsert acc p.1 (f p.2)) []
     (fun acc p => !decide (lookupKey acc p.1 = some (f p.2))) c other
 
-/-- `KeyedCollection.IntersectAssocBy`, `intersect_assoc_by.go:7-19`. -/
+/-- `KeyedCollection.IntersectAssocBy`, `intersect_assoc_by.go:7-22`. -/
 def intersectAssocBy [DecidableEq κ] [DecidableEq ε] (f : β → ε) (c other : Proc (κ × β)) :
     Proc (κ × β) :=
   setOp (fun acc p => upsert acc p.1 (f p.2)) []

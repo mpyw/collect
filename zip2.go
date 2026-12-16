@@ -8,7 +8,7 @@ import "iter"
 // always Tuple2[T, U], and Go infers it, as with [Collection.Chunk].
 // [Collection.Zip3], [Collection.Zip4] and [Collection.Zip5] zip more.
 func (c Collection[T]) Zip2[U any, Z interface{ Tuple2[T, U] }](other Collection[U]) Collection[Z] {
-	return Collection[Z]{seq: func(yield func(Z) bool) {
+	return func(yield func(Z) bool) {
 		nextT, stopT := iter.Pull(c.Seq())
 		defer stopT()
 		nextU, stopU := iter.Pull(other.Seq())
@@ -23,5 +23,5 @@ func (c Collection[T]) Zip2[U any, Z interface{ Tuple2[T, U] }](other Collection
 				return
 			}
 		}
-	}}
+	}
 }

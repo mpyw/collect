@@ -150,8 +150,8 @@ than yield the list. -/
 def readAllDo (after : List α → Proc β) (c : Proc α) : Proc β :=
   forRange readAllBody after c []
 
-/-- `Collection.CrossJoin`, `cross_join.go:7-22`: `others := other.All()`,
-`if len(others) == 0 { return }`, and then `for t := range c.Seq() { for _, u
+/-- `Collection.CrossJoin`, `cross_join.go:7-25`: `others := other.All()`,
+`if len(others) == 0 { return }`, and then `for t := range c { for _, u
 := range others { if !yield(Z{t, u}) { return } } }`. `other` is read whole
 before the first row, and `c` is not read at all if `other` is empty. -/
 def crossJoin (c : Proc α) (other : Proc β) : Proc (α × β) :=
@@ -173,7 +173,7 @@ which the last loop of `Union` and `Replace` yields (`!used[i]`):
 def unseen [DecidableEq κ] (acc : List (κ × α)) (seen : List κ) : List (κ × α) :=
   acc.filter (fun e => !seen.contains e.1)
 
-/-- `KeyedCollection.Union`, `union.go:7-38`: `other` whole into `ks` and
+/-- `KeyedCollection.Union`, `union.go:7-40`: `other` whole into `ks` and
 `vs`, then the collection's pairs as they come, and then the pairs of
 `other` whose key the collection did not have. -/
 def union [DecidableEq κ] (c other : Proc (κ × α)) : Proc (κ × α) :=
@@ -183,12 +183,12 @@ def union [DecidableEq κ] (c other : Proc (κ × α)) : Proc (κ × α) :=
         (fun seen => emitAll (unseen acc seen)) c [])
     other []
 
-/-- The value of `other` for a key, `replace.go:27-30`: `index[k]` and
+/-- The value of `other` for a key, `replace.go:25-32`: `index[k]` and
 `vs[i]`. -/
 def lookupKey [DecidableEq κ] (acc : List (κ × α)) (k : κ) : Option α :=
   (acc.find? (fun e => e.1 = k)).map (·.2)
 
-/-- `KeyedCollection.Replace`, `replace.go:7-38`: as `Union`, but a pair of
+/-- `KeyedCollection.Replace`, `replace.go:7-40`: as `Union`, but a pair of
 the collection whose key `other` has is yielded with `other`'s value. -/
 def replace [DecidableEq κ] (c other : Proc (κ × α)) : Proc (κ × α) :=
   forRange (fun acc p => Ctl.cont (upsert acc p.1 p.2))

@@ -11,8 +11,10 @@ func (c Collection[T]) ImplodeBy[S ~string](f func(T) S, sep string) string {
 // ImplodeBy joins the strings f returns for the pairs, with sep between them.
 func (c KeyedCollection[K, V]) ImplodeBy[S ~string](f func(K, V) S, sep string) string {
 	var parts []string
-	for k, v := range c.Seq() {
-		parts = append(parts, string(f(k, v)))
+	if c != nil {
+		for k, v := range c {
+			parts = append(parts, string(f(k, v)))
+		}
 	}
 	return strings.Join(parts, sep)
 }

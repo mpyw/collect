@@ -30,7 +30,7 @@ func ExampleCollection_FlatMap_flatten() {
 }
 
 func TestFlatMapOfNothing(t *testing.T) {
-	none := func(int) collect.Collection[string] { return collect.Collection[string]{} }
+	none := func(int) collect.Collection[string] { return nil }
 	assertEqual(t, collect.Of(1, 2).FlatMap(none).All(), nil)
 }
 

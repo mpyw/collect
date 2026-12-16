@@ -2,8 +2,14 @@ package collect_test
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"maps"
+	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mpyw/collect"
@@ -103,11 +109,92 @@ func TestFromMapReadsWithNoCopy(t *testing.T) {
 	}
 }
 
+// The zero value is a nil function. Every method checks for it before it
+// ranges over the receiver, since a range over a nil function panics.
 func TestZeroValues(t *testing.T) {
 	var c collect.Collection[int]
 	var k collect.KeyedCollection[string, int]
-	if c.Count() != 0 || k.Count() != 0 {
-		t.Error("a zero collection is not empty")
+	one, oneKeyed := collect.Of(1), collect.Of(1).KeyBy(strconv.Itoa)
+	isOne := func(v int) bool { return v == 1 }
+	keep := func(v int) (int, bool) { return v, true }
+	keyedIsOne := func(_ string, v int) bool { return v == 1 }
+	keyedKeep := func(_ string, v int) (int, bool) { return v, true }
+	eq := func(a, b int) bool { return a == b }
+	for name, n := range map[string]int{
+		"Count":                  c.Count(),
+		"Seq":                    collect.FromSeq(c.Seq()).Count(),
+		"CountBy":                c.CountBy(collect.Identity).Count(),
+		"CrossJoin":              c.CrossJoin(one).Count(),
+		"DiffBy":                 c.DiffBy(one, collect.Identity).Count(),
+		"DiffFunc":               c.DiffFunc(one, eq).Count(),
+		"DuplicatesBy":           c.DuplicatesBy(collect.Identity).Count(),
+		"Entries":                c.Entries().Count(),
+		"Filter":                 c.Filter(isOne).Count(),
+		"FilterMap":              c.FilterMap(keep).Count(),
+		"FlatMap":                c.FlatMap(func(int) collect.Collection[int] { return one }).Count(),
+		"GroupBy":                c.GroupBy(collect.Identity).Count(),
+		"IntersectBy":            c.IntersectBy(one, collect.Identity).Count(),
+		"IntersectFunc":          c.IntersectFunc(one, eq).Count(),
+		"KeyBy":                  c.KeyBy(collect.Identity).Count(),
+		"Keyed":                  c.Keyed().Count(),
+		"Map":                    c.Map(strconv.Itoa).Count(),
+		"MapToGroups":            c.MapToGroups(func(v int) (int, int) { return v, v }).Count(),
+		"MapWithKeys":            c.MapWithKeys(func(v int) (int, int) { return v, v }).Count(),
+		"ModeBy":                 c.ModeBy(collect.Identity).Count(),
+		"MustEnsure":             c.MustEnsure[int]().Count(),
+		"Remember":               c.Remember().Count(),
+		"Skip":                   c.Skip(1).Count(),
+		"SkipWhile":              c.SkipWhile(isOne).Count(),
+		"Sliding":                c.Sliding(2, 1).Count(),
+		"SortBy":                 c.SortBy(collect.Identity).Count(),
+		"SortByDesc":             c.SortByDesc(collect.Identity).Count(),
+		"Take":                   c.Take(1).Count(),
+		"Take(-1)":               c.Take(-1).Count(),
+		"TakeUntil":              c.TakeUntil(isOne).Count(),
+		"UniqueBy":               c.UniqueBy(collect.Identity).Count(),
+		"WhereInstanceOf":        c.WhereInstanceOf[int]().Count(),
+		"keyed Count":            k.Count(),
+		"keyed Seq":              collect.FromSeq2(k.Seq()).Count(),
+		"keyed CountBy":          k.CountBy(collect.Key).Count(),
+		"keyed DiffAssocBy":      k.DiffAssocBy(oneKeyed, collect.Identity).Count(),
+		"keyed DiffBy":           k.DiffBy(oneKeyed, collect.Identity).Count(),
+		"keyed DiffFunc":         k.DiffFunc(oneKeyed, eq).Count(),
+		"keyed DiffKeys":         k.DiffKeys(oneKeyed).Count(),
+		"keyed DuplicatesBy":     k.DuplicatesBy(collect.Value).Count(),
+		"keyed Entries":          k.Entries().Count(),
+		"keyed Filter":           k.Filter(keyedIsOne).Count(),
+		"keyed FilterMap":        k.FilterMap(keyedKeep).Count(),
+		"keyed FlatMap":          k.FlatMap(func(string, int) collect.KeyedCollection[string, int] { return oneKeyed }).Count(),
+		"keyed FlipBy":           k.FlipBy(collect.Identity).Count(),
+		"keyed GroupBy":          k.GroupBy(collect.Key).Count(),
+		"keyed IntersectAssocBy": k.IntersectAssocBy(oneKeyed, collect.Identity).Count(),
+		"keyed IntersectBy":      k.IntersectBy(oneKeyed, collect.Identity).Count(),
+		"keyed IntersectFunc":    k.IntersectFunc(oneKeyed, eq).Count(),
+		"keyed IntersectKeys":    k.IntersectKeys(oneKeyed).Count(),
+		"keyed KeyBy":            k.KeyBy(collect.Key).Count(),
+		"keyed Keys":             k.Keys().Count(),
+		"keyed Map":              k.Map(collect.Value).Count(),
+		"keyed MapToGroups":      k.MapToGroups(func(s string, v int) (string, int) { return s, v }).Count(),
+		"keyed MapWithKeys":      k.MapWithKeys(func(s string, v int) (string, int) { return s, v }).Count(),
+		"keyed ModeBy":           k.ModeBy(collect.Value).Count(),
+		"keyed MustEnsure":       k.MustEnsure[int]().Count(),
+		"keyed Only":             k.Only("1").Count(),
+		"keyed Remember":         k.Remember().Count(),
+		"keyed Skip":             k.Skip(1).Count(),
+		"keyed SkipWhile":        k.SkipWhile(keyedIsOne).Count(),
+		"keyed Sliding":          k.Sliding(2, 1).Count(),
+		"keyed SortBy":           k.SortBy(collect.Value).Count(),
+		"keyed SortByDesc":       k.SortByDesc(collect.Value).Count(),
+		"keyed Take":             k.Take(1).Count(),
+		"keyed Take(-1)":         k.Take(-1).Count(),
+		"keyed TakeUntil":        k.TakeUntil(keyedIsOne).Count(),
+		"keyed UniqueBy":         k.UniqueBy(collect.Value).Count(),
+		"keyed Values":           k.Values().Count(),
+		"keyed WhereInstanceOf":  k.WhereInstanceOf[int]().Count(),
+	} {
+		if n != 0 {
+			t.Errorf("%s of a zero collection has %d values, want 0", name, n)
+		}
 	}
 }
 
@@ -273,4 +360,136 @@ func TestTupleGetters(t *testing.T) {
 	assertEqual(t, []int{collect.TC(t3), collect.TC(t4), collect.TC(t5)}, []int{3, 3, 3})
 	assertEqual(t, []int{collect.TD(t4), collect.TD(t5)}, []int{4, 4})
 	assertEqual(t, []int{collect.TE(t5)}, []int{5})
+}
+
+// A chain of the small methods inlines into one loop, so it allocates
+// nothing. Coverage counters push the methods past the compiler's inlining
+// budget, so the test runs only without -cover, which CI does in a step of
+// its own.
+func TestChainsDoNotAllocate(t *testing.T) {
+	if testing.CoverMode() != "" {
+		t.Skip("coverage counters stop the inlining")
+	}
+	xs := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	odd := func(v int) bool { return v%2 == 1 }
+	double := func(v int) int { return v * 2 }
+	for name, chain := range map[string]func(){
+		"Filter.Map.Count": func() { _ = collect.FromSlice(xs).Filter(odd).Map(double).Count() },
+		"Filter.Map.First": func() { _, _ = collect.FromSlice(xs).Filter(odd).Map(double).First() },
+		"Filter.Map.SumBy": func() { _ = collect.FromSlice(xs).Filter(odd).Map(double).SumBy(collect.Identity) },
+		"Map.Reduce": func() {
+			_ = collect.FromSlice(xs).Map(double).Reduce(func(acc, v int) int { return acc + v }, 0)
+		},
+		"Keyed.Filter.Values.Count": func() {
+			_ = collect.FromSlice(xs).Keyed().Filter(func(_, v int) bool { return odd(v) }).Values().Count()
+		},
+	} {
+		if n := testing.AllocsPerRun(10, chain); n != 0 {
+			t.Errorf("%s allocates %v times, want 0", name, n)
+		}
+	}
+}
+
+// Every method ranges over its receiver only behind a nil check, since the
+// zero value is a nil function, and a range over one panics. Coverage does
+// not show a missing check, which has no branch to leave uncovered, so this
+// reads the source. A method does not range over its receiver's Seq() either,
+// which hides the function from the compiler's inlining.
+func TestRangesOverReceiverBehindNilCheck(t *testing.T) {
+	fset := token.NewFileSet()
+	names, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, name := range names {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv == nil || len(fn.Recv.List[0].Names) == 0 || fn.Body == nil {
+				continue
+			}
+			recv := fn.Recv.List[0].Names[0].Name
+			collectionTestWalkRanges(fn.Body, recv, nil, func(r *ast.RangeStmt, guarded bool) {
+				checked++
+				if !guarded {
+					t.Errorf("%s: %s ranges over %s with no nil check before", fset.Position(r.Pos()), fn.Name.Name, recv)
+				}
+			}, func(r *ast.RangeStmt) {
+				t.Errorf("%s: %s ranges over %s.Seq(); range over %s behind a nil check", fset.Position(r.Pos()), fn.Name.Name, recv, recv)
+			})
+		}
+	}
+	if checked < 100 {
+		t.Errorf("checked %d ranges over a receiver, want at least 100", checked)
+	}
+}
+
+// collectionTestWalkRanges calls found for each range over recv in n, with
+// whether a nil check guards it, and seq for each range over recv.Seq().
+// guarded is the stack of blocks that are inside if recv != nil.
+func collectionTestWalkRanges(n ast.Node, recv string, guarded []bool, found func(*ast.RangeStmt, bool), seq func(*ast.RangeStmt)) {
+	isRecv := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
+		return ok && id.Name == recv
+	}
+	nilCheck := func(s ast.Stmt, op token.Token) (*ast.IfStmt, bool) {
+		is, ok := s.(*ast.IfStmt)
+		if !ok || is.Init != nil {
+			return nil, false
+		}
+		b, ok := is.Cond.(*ast.BinaryExpr)
+		if !ok || b.Op != op || !isRecv(b.X) {
+			return nil, false
+		}
+		nilID, ok := b.Y.(*ast.Ident)
+		return is, ok && nilID.Name == "nil"
+	}
+	block, ok := n.(*ast.BlockStmt)
+	if !ok {
+		ast.Inspect(n, func(m ast.Node) bool {
+			if b, ok := m.(*ast.BlockStmt); ok {
+				collectionTestWalkRanges(b, recv, guarded, found, seq)
+				return false
+			}
+			return true
+		})
+		return
+	}
+	inGuard := len(guarded) > 0 && guarded[len(guarded)-1]
+	returned := false // An earlier if recv == nil { return } in this block.
+	for _, s := range block.List {
+		if is, ok := nilCheck(s, token.EQL); ok && len(is.Body.List) == 1 {
+			if _, ok := is.Body.List[0].(*ast.ReturnStmt); ok {
+				returned = true
+				continue
+			}
+		}
+		if is, ok := nilCheck(s, token.NEQ); ok {
+			collectionTestWalkRanges(is.Body, recv, append(guarded, true), found, seq)
+			if is.Else != nil {
+				collectionTestWalkRanges(is.Else, recv, append(guarded, false), found, seq)
+			}
+			continue
+		}
+		if r, ok := s.(*ast.RangeStmt); ok {
+			if isRecv(r.X) {
+				found(r, inGuard || returned)
+			}
+			if call, ok := r.X.(*ast.CallExpr); ok {
+				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Seq" && isRecv(sel.X) {
+					seq(r)
+				}
+			}
+		}
+		// A closure is a new body: an outer check guards it, as the
+		// receiver never changes.
+		collectionTestWalkRanges(s, recv, append(guarded, inGuard || returned), found, seq)
+	}
 }

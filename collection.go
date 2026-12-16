@@ -32,9 +32,12 @@ import (
 // The zero value is an empty collection. A collection is as reusable as the
 // sequence it reads: one from [Of] or [FromSlice] can be read any number of
 // times, one from [FromSeq] as many times as its sequence allows.
-type Collection[T any] struct {
-	seq iter.Seq[T]
-}
+//
+// It is a function type, as [iter.Seq] is, so that a method can range over
+// the collection itself. The compiler inlines a chain of methods into one
+// loop only when it can see which function each one holds, and it does not
+// look into a struct's field. A nil function is the zero value.
+type Collection[T any] func(yield func(T) bool)
 
 // KeyedCollection is a lazy sequence of values of type V, each with a key
 // of type K. [Collection.Keyed] and [Collection.KeyBy] return it, and
@@ -44,9 +47,10 @@ type Collection[T any] struct {
 //
 // It is a sequence of pairs, not a map: a key may come more than once.
 // Only [KeyedCollection.ToMap] collapses them, as a map does.
-type KeyedCollection[K comparable, V any] struct {
-	seq iter.Seq2[K, V]
-}
+//
+// It is a function type, as [iter.Seq2] is, for the reason [Collection]
+// gives. A nil function is the zero value, and is empty.
+type KeyedCollection[K comparable, V any] func(yield func(K, V) bool)
 
 // Of returns a collection of values. It copies values, so changing the
 // slice later does not change the collection. [FromSlice] reads a slice
@@ -58,37 +62,37 @@ func Of[T any](values ...T) Collection[T] {
 // FromSlice returns a collection that reads s, with no copy. Each read sees
 // s as it is then, as [slices.Values] does. [Of] copies instead.
 func FromSlice[T any](s []T) Collection[T] {
-	return Collection[T]{seq: slices.Values(s)}
+	return Collection[T](slices.Values(s))
 }
 
 // FromSeq returns a collection that reads seq. A nil seq is empty.
 func FromSeq[T any](seq iter.Seq[T]) Collection[T] {
-	return Collection[T]{seq: seq}
+	return Collection[T](seq)
 }
 
 // FromSeq2 returns a keyed collection that reads seq. A nil seq is empty.
 func FromSeq2[K comparable, V any](seq iter.Seq2[K, V]) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: seq}
+	return KeyedCollection[K, V](seq)
 }
 
 // FromEntries returns a keyed collection of the entries of c, each Key with
 // its Value. It undoes [KeyedCollection.Entries]: FromEntries(k.Entries())
 // reads the same pairs as k.
 func FromEntries[K comparable, V any](c Collection[Entry[K, V]]) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		for e := range c.Seq() {
 			if !yield(e.Key, e.Value) {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // FromMap returns a keyed collection that reads m, with no copy. As with
 // range over a map, the order of the pairs is not specified, and differs
 // from one read to the next.
 func FromMap[K comparable, V any](m map[K]V) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: maps.All(m)}
+	return KeyedCollection[K, V](maps.All(m))
 }
 
 // Identity returns v. Pass it where a method takes a key function and the
@@ -314,13 +318,13 @@ func pairsOf[K comparable, V any](c KeyedCollection[K, V]) ([]K, []V) {
 
 // keyedOf returns a keyed collection that reads ks and vs, with no copy.
 func keyedOf[K comparable, V any](ks []K, vs []V) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		for i, k := range ks {
 			if !yield(k, vs[i]) {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // groupsOf groups what each adds by key, in the order the keys first come.

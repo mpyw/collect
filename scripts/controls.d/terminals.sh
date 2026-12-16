@@ -6,13 +6,13 @@ terminals_test=(go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerm
 
 # What a method that stops early reads.
 control "terminals: First goes on after the first value" first.go \
-    's/for v := range c\.Seq\(\) \{\n\t\treturn v, true\n\t\}/var firstV T\n\tfound := false\n\tfor v := range c.Seq() {\n\t\tif !found {\n\t\t\tfirstV, found = v, true\n\t\t}\n\t}\n\tif found {\n\t\treturn firstV, true\n\t}/' \
+    's/for v := range c \{\n\t\t\treturn v, true\n\t\t\}/var firstV T\n\t\tfound := false\n\t\tfor v := range c {\n\t\t\tif !found {\n\t\t\t\tfirstV, found = v, true\n\t\t\t}\n\t\t}\n\t\tif found {\n\t\t\treturn firstV, true\n\t\t}/' \
     "${terminals_test[@]}"
 control "terminals: keyed First goes on after the first pair" first.go \
-    's/for k, v := range c\.Seq\(\) \{\n\t\treturn k, v, true\n\t\}/var (\n\t\tfirstK K\n\t\tfirstV V\n\t)\n\tfound := false\n\tfor k, v := range c.Seq() {\n\t\tif !found {\n\t\t\tfirstK, firstV, found = k, v, true\n\t\t}\n\t}\n\tif found {\n\t\treturn firstK, firstV, true\n\t}/' \
+    's/for k, v := range c \{\n\t\t\treturn k, v, true\n\t\t\}/var (\n\t\t\tfirstK K\n\t\t\tfirstV V\n\t\t)\n\t\tfound := false\n\t\tfor k, v := range c {\n\t\t\tif !found {\n\t\t\t\tfirstK, firstV, found = k, v, true\n\t\t\t}\n\t\t}\n\t\tif found {\n\t\t\treturn firstK, firstV, true\n\t\t}/' \
     "${terminals_test[@]}"
 control "terminals: IsEmpty goes on after the first value" is_empty.go \
-    's/for range c\.Seq\(\) \{\n\t\treturn false\n\t\}\n\treturn true/empty := true\n\tfor range c.Seq() {\n\t\tempty = false\n\t}\n\treturn empty/' \
+    's/if c != nil \{\n\t\tfor range c \{\n\t\t\treturn false\n\t\t\}\n\t\}\n\treturn true/empty := true\n\tfor range c.Seq() {\n\t\tempty = false\n\t}\n\treturn empty/' \
     "${terminals_test[@]}"
 control "terminals: IsNotEmpty reads every value" is_not_empty.go \
     's/return !c\.IsEmpty\(\)/return c.Count() > 0/' \
@@ -51,10 +51,10 @@ control "terminals: Search is off by one" search.go \
     's/k, _, ok := c\.Keyed\(\)\.FirstWhere\(func\(_ int, v T\) bool \{ return match\(v\) \}\)\n\treturn k, ok/k, _, ok := c.Keyed().FirstWhere(func(_ int, v T) bool { return match(v) })\n\treturn k + 1, ok/' \
     "${terminals_test[@]}"
 control "terminals: After returns the value that matched" after.go \
-    's/if found \{\n\t\t\treturn v, true\n\t\t\}\n\t\tfound = match\(v\)/found = match(v)\n\t\tif found {\n\t\t\treturn v, true\n\t\t}/' \
+    's/if found \{\n\t\t\t\treturn v, true\n\t\t\t\}\n\t\t\tfound = match\(v\)/found = match(v)\n\t\t\tif found {\n\t\t\t\treturn v, true\n\t\t\t}/' \
     "${terminals_test[@]}"
 control "terminals: keyed After returns the pair that matched" after.go \
-    's/if found \{\n\t\t\treturn k, v, true\n\t\t\}\n\t\tfound = match\(k, v\)/found = match(k, v)\n\t\tif found {\n\t\t\treturn k, v, true\n\t\t}/' \
+    's/if found \{\n\t\t\t\treturn k, v, true\n\t\t\t\}\n\t\t\tfound = match\(k, v\)/found = match(k, v)\n\t\t\tif found {\n\t\t\t\treturn k, v, true\n\t\t\t}/' \
     "${terminals_test[@]}"
 control "terminals: Before returns the value that matched" before.go \
     's/return previous, has/_, _ = previous, has\n\t\t\treturn v, true/' \
@@ -80,7 +80,7 @@ control "terminals: keyed Last returns the first pair" last.go \
     's/lastK, lastV, ok = k, v, true/if !ok {\n\t\t\tlastK, lastV, ok = k, v, true\n\t\t}/' \
     "${terminals_test[@]}"
 control "terminals: Count counts twice" count.go \
-    's/n := 0\n\tfor range c\.Seq\(\) \{\n\t\tn\+\+/n := 0\n\tfor range c.Seq() {\n\t\tn++\n\t\tn++/' \
+    's/n := 0\n\tif c != nil \{\n\t\tfor range c \{\n\t\t\tn\+\+/n := 0\n\tif c != nil {\n\t\tfor range c {\n\t\t\tn++\n\t\t\tn++/' \
     "${terminals_test[@]}"
 control "terminals: Reduce starts again from the initial value" reduce.go \
     's/result = f\(result, v\)/result = f(initial, v)/' \
@@ -128,7 +128,7 @@ control "terminals: ToMap keeps the first value of a key" to_map.go \
     's/return maps\.Collect\(c\.Seq\(\)\)/m := map[K]V{}\n\tfor k, v := range c.Seq() {\n\t\tif _, ok := m[k]; !ok {\n\t\t\tm[k] = v\n\t\t}\n\t}\n\treturn maps.Clone(m)/' \
     "${terminals_test[@]}"
 control "terminals: MarshalJSONTo goes on after a value that does not marshal" marshal_json_to.go \
-    's/if err := json\.MarshalEncode\(enc, v\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\}\n\treturn enc\.WriteToken\(jsontext\.EndArray\)/_ = json.MarshalEncode(enc, v)\n\t}\n\treturn enc.WriteToken(jsontext.EndArray)/' \
+    's/if err := json\.MarshalEncode\(enc, v\); err != nil \{\n\t\t\t\treturn err\n\t\t\t\}\n\t\t\}\n\t\}\n\treturn enc\.WriteToken\(jsontext\.EndArray\)/_ = json.MarshalEncode(enc, v)\n\t\t}\n\t}\n\treturn enc.WriteToken(jsontext.EndArray)/' \
     "${terminals_test[@]}"
 control "terminals: keyed MarshalJSONTo has no boolean names" marshal_json_to.go \
     's/case \x270\x27, \x27t\x27, \x27f\x27:/case \x270\x27:/' \

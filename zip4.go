@@ -7,7 +7,7 @@ import "iter"
 // goes on to the end of the longest of the four: a missing value is the
 // zero value. Z is always Tuple4[T, U, V, W], and Go infers it.
 func (c Collection[T]) Zip4[U, V, W any, Z interface{ Tuple4[T, U, V, W] }](us Collection[U], vs Collection[V], ws Collection[W]) Collection[Z] {
-	return Collection[Z]{seq: func(yield func(Z) bool) {
+	return func(yield func(Z) bool) {
 		nextT, stopT := iter.Pull(c.Seq())
 		defer stopT()
 		nextU, stopU := iter.Pull(us.Seq())
@@ -28,5 +28,5 @@ func (c Collection[T]) Zip4[U, V, W any, Z interface{ Tuple4[T, U, V, W] }](us C
 				return
 			}
 		}
-	}}
+	}
 }

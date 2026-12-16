@@ -7,7 +7,7 @@ func (c Collection[T]) SplitIn[C interface{ Collection[T] }](n int) Collection[C
 	if n < 1 {
 		invalidArgument("SplitIn needs at least 1 group, not %d", n)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		// Not c.Chunk: a method that calls a pinned method of its own
 		// receiver type is an instantiation cycle.
 		all := c.All()
@@ -17,7 +17,7 @@ func (c Collection[T]) SplitIn[C interface{ Collection[T] }](n int) Collection[C
 				return
 			}
 		}
-	}}
+	}
 }
 
 // SplitIn returns the pairs in n groups, each full but the last, as
@@ -27,7 +27,7 @@ func (c KeyedCollection[K, V]) SplitIn[C interface{ KeyedCollection[K, V] }](n i
 	if n < 1 {
 		invalidArgument("SplitIn needs at least 1 group, not %d", n)
 	}
-	return Collection[C]{seq: func(yield func(C) bool) {
+	return func(yield func(C) bool) {
 		ks, vs := pairsOf(c)
 		size := splitInSize(len(ks), n)
 		for start := 0; start < len(ks); start += size {
@@ -36,7 +36,7 @@ func (c KeyedCollection[K, V]) SplitIn[C interface{ KeyedCollection[K, V] }](n i
 				return
 			}
 		}
-	}}
+	}
 }
 
 // splitInSize returns the size of each group of count values in n groups,

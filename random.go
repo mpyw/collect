@@ -9,11 +9,13 @@ func (c Collection[T]) Random() (T, bool) {
 		chosen T
 		n      int
 	)
-	for v := range c.Seq() {
-		// Reservoir sampling: the nth value replaces the chosen one with
-		// probability 1/n, so each is chosen with probability 1/count.
-		if n++; rand.IntN(n) == 0 {
-			chosen = v
+	if c != nil {
+		for v := range c {
+			// Reservoir sampling: the nth value replaces the chosen one with
+			// probability 1/n, so each is chosen with probability 1/count.
+			if n++; rand.IntN(n) == 0 {
+				chosen = v
+			}
 		}
 	}
 	return chosen, n > 0
@@ -27,9 +29,11 @@ func (c KeyedCollection[K, V]) Random() (K, V, bool) {
 		chosenV V
 		n       int
 	)
-	for k, v := range c.Seq() {
-		if n++; rand.IntN(n) == 0 {
-			chosenK, chosenV = k, v
+	if c != nil {
+		for k, v := range c {
+			if n++; rand.IntN(n) == 0 {
+				chosenK, chosenV = k, v
+			}
 		}
 	}
 	return chosenK, chosenV, n > 0

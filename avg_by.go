@@ -7,9 +7,11 @@ func (c Collection[T]) AvgBy[N Number](f func(T) N) (float64, bool) {
 		sum float64
 		n   int
 	)
-	for v := range c.Seq() {
-		sum += float64(f(v))
-		n++
+	if c != nil {
+		for v := range c {
+			sum += float64(f(v))
+			n++
+		}
 	}
 	if n == 0 {
 		return 0, false
@@ -24,9 +26,11 @@ func (c KeyedCollection[K, V]) AvgBy[N Number](f func(K, V) N) (float64, bool) {
 		sum float64
 		n   int
 	)
-	for k, v := range c.Seq() {
-		sum += float64(f(k, v))
-		n++
+	if c != nil {
+		for k, v := range c {
+			sum += float64(f(k, v))
+			n++
+		}
 	}
 	if n == 0 {
 		return 0, false

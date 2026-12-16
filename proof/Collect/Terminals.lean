@@ -4,15 +4,15 @@ import Collect.Zip
 /-!
 # The terminal methods: a loop that consumes a source and returns a value
 
-A terminal method ranges over `c.Seq()` and returns a value, where every
-earlier method returns a sequence. It is the consumer of a process, so it
-is the one that answers each `yield`: with true while the loop goes on, and
+A terminal method ranges over `c`, after checking it for nil, and returns
+a value, where every earlier method returns a sequence. It is the consumer
+of a process, so it is the one that answers each `yield`: with true while the loop goes on, and
 with false when the loop returns or breaks. The source has to stop then, which
 `Wf` says (`afterBreak`: it reads what it reads and returns).
 
 | Piece | Go |
 | --- | --- |
-| `Loop` | `for v := range c.Seq() { body }` and then `return fin(state)`. `init` is the state before the first value, `body` is what the loop does with one value, and `fin` is what the method returns when the source returns and the loop did not |
+| `Loop` | `for v := range c { body }` and then `return fin(state)`. `init` is the state before the first value, `body` is what the loop does with one value, and `fin` is what the method returns when the source returns and the loop did not |
 | `Step.cont s` | the body ends, and the loop goes on with the state `s` |
 | `Step.ret r` | `return r` from inside the loop: the source's `yield` returns false |
 | `called` | the body called a function of the caller (`match`, `f`) with the value, which a test can see |
@@ -38,7 +38,7 @@ inductive Step (σ ρ : Type) where
   | cont : σ → Step σ ρ
   | ret : ρ → Step σ ρ
 
-/-- `for v := range c.Seq() { body }; return fin(state)`. -/
+/-- `for v := range c { body }; return fin(state)`. -/
 structure Loop (α σ ρ : Type) where
   init : σ
   body : σ → α → Bool × Step σ ρ

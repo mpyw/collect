@@ -11,9 +11,11 @@ func (c Collection[T]) MinBy[K cmp.Ordered](f func(T) K) (K, bool) {
 		least K
 		ok    bool
 	)
-	for v := range c.Seq() {
-		if k := f(v); !ok || cmp.Less(k, least) {
-			least, ok = k, true
+	if c != nil {
+		for v := range c {
+			if k := f(v); !ok || cmp.Less(k, least) {
+				least, ok = k, true
+			}
 		}
 	}
 	return least, ok
@@ -26,9 +28,11 @@ func (c KeyedCollection[K, V]) MinBy[O cmp.Ordered](f func(K, V) O) (O, bool) {
 		least O
 		ok    bool
 	)
-	for k, v := range c.Seq() {
-		if o := f(k, v); !ok || cmp.Less(o, least) {
-			least, ok = o, true
+	if c != nil {
+		for k, v := range c {
+			if o := f(k, v); !ok || cmp.Less(o, least) {
+				least, ok = o, true
+			}
 		}
 	}
 	return least, ok

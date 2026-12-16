@@ -9,13 +9,13 @@ import "fmt"
 func Combine[K comparable, V any](keys Collection[K], values Collection[V]) (KeyedCollection[K, V], error) {
 	ks, vs := keys.All(), values.All()
 	if len(ks) != len(vs) {
-		return KeyedCollection[K, V]{}, fmt.Errorf("%w: %d keys and %d values", ErrLengthMismatch, len(ks), len(vs))
+		return nil, fmt.Errorf("%w: %d keys and %d values", ErrLengthMismatch, len(ks), len(vs))
 	}
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		for i, k := range ks {
 			if !yield(k, vs[i]) {
 				return
 			}
 		}
-	}}, nil
+	}, nil
 }

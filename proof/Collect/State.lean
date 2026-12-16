@@ -29,7 +29,7 @@ namespace Proc
 /-! ## `Remember` -/
 
 /-- A run of `Remember` when `u` reads of the source are done, `remember.go:19-27`
-and `remember.go:63-93`. The loop yields the kept values first, and then
+and `remember.go:66-96`. The loop yields the kept values first, and then
 pulls the source on from where it was left. The source is a deterministic
 process, so the kept values and the values it would give again are the same,
 and what tells the two apart is the reads: the first `u` reads are done, and

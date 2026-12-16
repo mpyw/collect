@@ -60,7 +60,7 @@ control "oracle.php: the list source logs no read" internal/laraveloracle/oracle
 
 # collect must do what Laravel does.
 control "laravel: Skip skips one value more" skip.go \
-    's/(for v := range c\.Seq\(\) \{\n\t\t\tif i )< n/$1<= n/' \
+    's/(for v := range c \{\n\t\t\tif i )< n/$1<= n/' \
     "${oracle_test[@]}"
 control "laravel: SortByDesc sorts up" sort_by_desc.go \
     's/(\t\t\t\tadd\(v\)\n\t\t\t\}\n\t\t\}, f, )true\)/$1false)/' \

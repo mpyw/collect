@@ -6,12 +6,14 @@ package collect
 // there is no error. [Collection.MustEnsure] is lazy, and panics instead.
 func (c Collection[T]) Ensure[U any]() (Collection[U], error) {
 	var all []U
-	for v := range c.Seq() {
-		u, err := asType[T, U](v)
-		if err != nil {
-			return Collection[U]{}, err
+	if c != nil {
+		for v := range c {
+			u, err := asType[T, U](v)
+			if err != nil {
+				return nil, err
+			}
+			all = append(all, u)
 		}
-		all = append(all, u)
 	}
 	return FromSlice(all), nil
 }
@@ -24,12 +26,14 @@ func (c KeyedCollection[K, V]) Ensure[U any]() (KeyedCollection[K, U], error) {
 		ks []K
 		us []U
 	)
-	for k, v := range c.Seq() {
-		u, err := asType[V, U](v)
-		if err != nil {
-			return KeyedCollection[K, U]{}, err
+	if c != nil {
+		for k, v := range c {
+			u, err := asType[V, U](v)
+			if err != nil {
+				return nil, err
+			}
+			ks, us = append(ks, k), append(us, u)
 		}
-		ks, us = append(ks, k), append(us, u)
 	}
 	return keyedOf(ks, us), nil
 }

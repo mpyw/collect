@@ -22,8 +22,10 @@ func (c Collection[T]) MedianBy[N Number](f func(T) N) (float64, bool) {
 // mean of the two middle ones. It is false for an empty collection.
 func (c KeyedCollection[K, V]) MedianBy[N Number](f func(K, V) N) (float64, bool) {
 	var numbers []N
-	for k, v := range c.Seq() {
-		numbers = append(numbers, f(k, v))
+	if c != nil {
+		for k, v := range c {
+			numbers = append(numbers, f(k, v))
+		}
 	}
 	return FromSlice(numbers).MedianBy(Identity)
 }

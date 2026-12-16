@@ -10,9 +10,11 @@ func (c KeyedCollection[K, V]) Has(keys ...K) bool {
 	if len(missing) == 0 {
 		return true
 	}
-	for k := range c.Seq() {
-		if delete(missing, k); len(missing) == 0 {
-			return true
+	if c != nil {
+		for k := range c {
+			if delete(missing, k); len(missing) == 0 {
+				return true
+			}
 		}
 	}
 	return false

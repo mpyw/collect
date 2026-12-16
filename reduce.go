@@ -4,8 +4,10 @@ package collect
 // starting from initial. The arguments are in Laravel's order.
 func (c Collection[T]) Reduce[A any](f func(A, T) A, initial A) A {
 	result := initial
-	for v := range c.Seq() {
-		result = f(result, v)
+	if c != nil {
+		for v := range c {
+			result = f(result, v)
+		}
 	}
 	return result
 }
@@ -14,8 +16,10 @@ func (c Collection[T]) Reduce[A any](f func(A, T) A, initial A) A {
 // starting from initial. It is Laravel's reduceWithKeys.
 func (c KeyedCollection[K, V]) Reduce[A any](f func(A, K, V) A, initial A) A {
 	result := initial
-	for k, v := range c.Seq() {
-		result = f(result, k, v)
+	if c != nil {
+		for k, v := range c {
+			result = f(result, k, v)
+		}
 	}
 	return result
 }

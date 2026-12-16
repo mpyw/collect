@@ -13,14 +13,16 @@ func (c KeyedCollection[K, V]) Eager() KeyedCollection[K, V] {
 		ks []K
 		vs []V
 	)
-	for k, v := range c.Seq() {
-		ks, vs = append(ks, k), append(vs, v)
+	if c != nil {
+		for k, v := range c {
+			ks, vs = append(ks, k), append(vs, v)
+		}
 	}
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		for i, k := range ks {
 			if !yield(k, vs[i]) {
 				return
 			}
 		}
-	}}
+	}
 }

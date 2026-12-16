@@ -5,9 +5,12 @@ package collect
 // before it yields the first group. Laravel's mapToDictionary is the same
 // in Go.
 func (c Collection[T]) MapToGroups[K comparable, U any](f func(T) (K, U)) KeyedCollection[K, Collection[U]] {
-	return KeyedCollection[K, Collection[U]]{seq: func(yield func(K, Collection[U]) bool) {
+	return func(yield func(K, Collection[U]) bool) {
 		keys, groups := groupsOf(func(add func(K, U)) {
-			for v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for v := range c {
 				add(f(v))
 			}
 		})
@@ -16,15 +19,18 @@ func (c Collection[T]) MapToGroups[K comparable, U any](f func(T) (K, U)) KeyedC
 				return
 			}
 		}
-	}}
+	}
 }
 
 // MapToGroups groups the values f returns by the keys it returns with them,
 // as [Collection.MapToGroups] does.
 func (c KeyedCollection[K, V]) MapToGroups[G comparable, U any](f func(K, V) (G, U)) KeyedCollection[G, Collection[U]] {
-	return KeyedCollection[G, Collection[U]]{seq: func(yield func(G, Collection[U]) bool) {
+	return func(yield func(G, Collection[U]) bool) {
 		keys, groups := groupsOf(func(add func(G, U)) {
-			for k, v := range c.Seq() {
+			if c == nil {
+				return
+			}
+			for k, v := range c {
 				add(f(k, v))
 			}
 		})
@@ -33,5 +39,5 @@ func (c KeyedCollection[K, V]) MapToGroups[G comparable, U any](f func(K, V) (G,
 				return
 			}
 		}
-	}}
+	}
 }

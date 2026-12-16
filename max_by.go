@@ -11,9 +11,11 @@ func (c Collection[T]) MaxBy[K cmp.Ordered](f func(T) K) (K, bool) {
 		greatest K
 		ok       bool
 	)
-	for v := range c.Seq() {
-		if k := f(v); !ok || cmp.Less(greatest, k) {
-			greatest, ok = k, true
+	if c != nil {
+		for v := range c {
+			if k := f(v); !ok || cmp.Less(greatest, k) {
+				greatest, ok = k, true
+			}
 		}
 	}
 	return greatest, ok
@@ -26,9 +28,11 @@ func (c KeyedCollection[K, V]) MaxBy[O cmp.Ordered](f func(K, V) O) (O, bool) {
 		greatest O
 		ok       bool
 	)
-	for k, v := range c.Seq() {
-		if o := f(k, v); !ok || cmp.Less(greatest, o) {
-			greatest, ok = o, true
+	if c != nil {
+		for k, v := range c {
+			if o := f(k, v); !ok || cmp.Less(greatest, o) {
+				greatest, ok = o, true
+			}
 		}
 	}
 	return greatest, ok

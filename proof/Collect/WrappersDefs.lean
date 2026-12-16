@@ -42,7 +42,7 @@ def whereInByKV [DecidableEq ε] (f : κ → α → ε) (keys : List ε) (c : Pr
 def whereNotInBy [DecidableEq κ] (f : α → κ) (keys : List κ) (c : Proc α) : Proc α :=
   reject (fun v => decide (f v ∈ keys)) c
 
-/-- `KeyedCollection.WhereNotInBy`, `where_not_in_by.go:21-30`. -/
+/-- `KeyedCollection.WhereNotInBy`, `where_not_in_by.go:21-26`. -/
 def whereNotInByKV [DecidableEq ε] (f : κ → α → ε) (keys : List ε) (c : Proc (κ × α)) :
     Proc (κ × α) :=
   reject (fun p => decide (f p.1 p.2 ∈ keys)) c
@@ -52,7 +52,7 @@ def whereNotInByKV [DecidableEq ε] (f : κ → α → ε) (keys : List ε) (c :
 def whereBetweenBy (f : α → Int) (low high : Int) (c : Proc α) : Proc α :=
   filter (fun v => decide (low ≤ f v) && decide (f v ≤ high)) c
 
-/-- `KeyedCollection.WhereBetweenBy`, `where_between_by.go:19-24`. -/
+/-- `KeyedCollection.WhereBetweenBy`, `where_between_by.go:19-21`. -/
 def whereBetweenByKV (f : κ → α → Int) (low high : Int) (c : Proc (κ × α)) : Proc (κ × α) :=
   filterKV (fun k v => decide (low ≤ f k v) && decide (f k v ≤ high)) c
 
@@ -61,12 +61,12 @@ of the same test. -/
 def whereNotBetweenBy (f : α → Int) (low high : Int) (c : Proc α) : Proc α :=
   reject (fun v => decide (low ≤ f v) && decide (f v ≤ high)) c
 
-/-- `KeyedCollection.WhereNotBetweenBy`, `where_not_between_by.go:19-24`. -/
+/-- `KeyedCollection.WhereNotBetweenBy`, `where_not_between_by.go:19-21`. -/
 def whereNotBetweenByKV (f : κ → α → Int) (low high : Int) (c : Proc (κ × α)) :
     Proc (κ × α) :=
   reject (fun p => decide (low ≤ f p.1 p.2) && decide (f p.1 p.2 ≤ high)) c
 
-/-- `KeyedCollection.Except`, `except.go:5-14`: `Reject` of the pairs whose
+/-- `KeyedCollection.Except`, `except.go:5-13`: `Reject` of the pairs whose
 key is one of `keys`. -/
 def except [DecidableEq κ] (keys : List κ) (c : Proc (κ × α)) : Proc (κ × α) :=
   reject (fun p => decide (p.1 ∈ keys)) c
@@ -79,23 +79,23 @@ right before the `yield` of the value, so the calls are the values yielded
 (`tapEach_calls`). -/
 def tapEach (c : Proc α) : Proc α := map id c
 
-/-- `KeyedCollection.TapEach`, `tap_each.go:14-19`. -/
+/-- `KeyedCollection.TapEach`, `tap_each.go:14-17`. -/
 def tapEachKV (c : Proc (κ × α)) : Proc (κ × α) := mapKV (fun _ v => v) c
 
-/-- `KeyedCollection.FlipBy`, `flip_by.go:9-17`: the pair `(f(v), k)` for
+/-- `KeyedCollection.FlipBy`, `flip_by.go:12-17`: the pair `(f(v), k)` for
 each pair `(k, v)`. -/
 def flipBy (f : α → ε) (c : Proc (κ × α)) : Proc (ε × κ) := map (fun p => (f p.2, p.1)) c
 
-/-- `Collection.Entries`, `entries.go:8-17`: the index and the value, as the
+/-- `Collection.Entries`, `entries.go:8-20`: the index and the value, as the
 pair that `Entry[int, T]` is. The loop is `Keyed`'s. -/
 def entries (c : Proc α) : Proc (Nat × α) := forRange keyedBody (fun _ => .done) c 0
 
-/-- `KeyedCollection.Entries`, `entries.go:23-29`: each pair as an `Entry`. -/
+/-- `KeyedCollection.Entries`, `entries.go:26-35`: each pair as an `Entry`. -/
 def entriesKV (c : Proc (κ × α)) : Proc (κ × α) := map id c
 
 /-! ## `WhereInstanceOf` and `FlatMap` -/
 
-/-- The body of `Collection.WhereInstanceOf`'s loop, `where_instance_of.go:9-14`.
+/-- The body of `Collection.WhereInstanceOf`'s loop, `where_instance_of.go:12-17`.
 `as v` is `some u` when `v` is a `U`: `if u, ok := any(v).(U); ok &&
 !yield(u) { return }`. -/
 def whereInstanceOfBody (as : α → Option β) (v : α) : Ctl β Unit :=
@@ -103,34 +103,34 @@ def whereInstanceOfBody (as : α → Option β) (v : α) : Ctl β Unit :=
   | some u => Ctl.yieldThen u ()
   | none => .cont ()
 
-/-- `Collection.WhereInstanceOf`, `where_instance_of.go:7-17`. -/
+/-- `Collection.WhereInstanceOf`, `where_instance_of.go:7-20`. -/
 def whereInstanceOf (as : α → Option β) (c : Proc α) : Proc β :=
   forRange (fun _ v => whereInstanceOfBody as v) (fun _ => .done) c ()
 
 /-- The body of `KeyedCollection.WhereInstanceOf`'s loop,
-`where_instance_of.go:25-30`: the pair keeps its key. -/
+`where_instance_of.go:31-32`: the pair keeps its key. -/
 def whereInstanceOfBodyKV (as : α → Option β) (p : κ × α) : Ctl (κ × β) Unit :=
   match as p.2 with
   | some u => Ctl.yieldThen (p.1, u) ()
   | none => .cont ()
 
-/-- `KeyedCollection.WhereInstanceOf`, `where_instance_of.go:22-33`. -/
+/-- `KeyedCollection.WhereInstanceOf`, `where_instance_of.go:28-32`. -/
 def whereInstanceOfKV (as : α → Option β) (c : Proc (κ × α)) : Proc (κ × β) :=
   forRange (fun _ p => whereInstanceOfBodyKV as p) (fun _ => .done) c ()
 
-/-- `Collection.FlatMap`, `flat_map.go:7-16`: `for v := range c.Seq() { for u
+/-- `Collection.FlatMap`, `flat_map.go:7-19`: `for v := range c { for u
 := range f(v).Seq() { if !yield(u) { return } } }`, where `f(v)` is a
 collection over a slice, so that no read of the source is made inside it. -/
 def flatMap (f : α → List β) (c : Proc α) : Proc β :=
   forRange (fun _ v => Ctl.yieldAll (f v) ()) (fun _ => .done) c ()
 
-/-- `KeyedCollection.FlatMap`, `flat_map.go:23-33`. -/
+/-- `KeyedCollection.FlatMap`, `flat_map.go:29-36`. -/
 def flatMapKV (f : κ → α → List (ε × β)) (c : Proc (κ × α)) : Proc (ε × β) :=
   forRange (fun _ p => Ctl.yieldAll (f p.1 p.2) ()) (fun _ => .done) c ()
 
 /-! ## `Only`, `DuplicatesBy`, `Nth` and `Sliding` -/
 
-/-- The body of `Only`'s loop, `only.go:21-32`. The state is Go's `wanted`,
+/-- The body of `Only`'s loop, `only.go:24-35`. The state is Go's `wanted`,
 the keys not yet found: `if k not in wanted { continue }; if !yield(k, v) {
 return }; if delete(wanted, k); len(wanted) == 0 { return }`. -/
 def onlyBody [DecidableEq κ] (wanted : List κ) (p : κ × α) : Ctl (κ × α) (List κ) :=
@@ -147,25 +147,25 @@ it, and no keys is a return before the first read. -/
 def only [DecidableEq κ] (keys : List κ) (c : Proc (κ × α)) : Proc (κ × α) :=
   if keys = [] then .done else forRange onlyBody (fun _ => .done) c keys
 
-/-- The body of `Collection.DuplicatesBy`'s loop, `duplicates_by.go:9-18`. The
+/-- The body of `Collection.DuplicatesBy`'s loop, `duplicates_by.go:9-21`. The
 state is Go's `seen`: `if k not in seen { seen[k] = {}; continue }; if
 !yield(k) { return }`. -/
 def duplicatesByBody [DecidableEq κ] (f : α → κ) (seen : List κ) (v : α) :
     Ctl κ (List κ) :=
   if f v ∈ seen then Ctl.yieldThen (f v) seen else .cont (f v :: seen)
 
-/-- `Collection.DuplicatesBy`, `duplicates_by.go:7-21`. -/
+/-- `Collection.DuplicatesBy`, `duplicates_by.go:7-24`. -/
 def duplicatesBy [DecidableEq κ] (f : α → κ) (c : Proc α) : Proc κ :=
   forRange (duplicatesByBody f) (fun _ => .done) c []
 
 /-- The body of `KeyedCollection.DuplicatesBy`'s loop,
-`duplicates_by.go:30-39`: the pair's own key goes with `f`'s. -/
+`duplicates_by.go:36-45`: the pair's own key goes with `f`'s. -/
 def duplicatesByBodyKV [DecidableEq ε] (f : κ → α → ε) (seen : List ε) (p : κ × α) :
     Ctl (κ × ε) (List ε) :=
   if f p.1 p.2 ∈ seen then Ctl.yieldThen (p.1, f p.1 p.2) seen
   else .cont (f p.1 p.2 :: seen)
 
-/-- `KeyedCollection.DuplicatesBy`, `duplicates_by.go:27-43`. -/
+/-- `KeyedCollection.DuplicatesBy`, `duplicates_by.go:30-45`. -/
 def duplicatesByKV [DecidableEq ε] (f : κ → α → ε) (c : Proc (κ × α)) : Proc (κ × ε) :=
   forRange (duplicatesByBodyKV f) (fun _ => .done) c []
 
@@ -179,12 +179,12 @@ def nthSource (offset : Int) (c : Proc α) : Proc α :=
 def nth (step : Nat) (offset : Int) (c : Proc α) : Proc α :=
   values (filterKV (fun i _ => decide (i % step = 0)) (keyed (nthSource offset c)))
 
-/-- The body of `KeyedCollection.Nth`'s loop, `nth.go:33-39`. The state is
+/-- The body of `KeyedCollection.Nth`'s loop, `nth.go:33-37`. The state is
 Go's `i`: `if i%step == 0 && !yield(k, v) { return }; i++`. -/
 def nthBodyKV (step : Nat) (i : Nat) (p : κ × α) : Ctl (κ × α) Nat :=
   if i % step = 0 then Ctl.yieldThen p (i + 1) else .cont (i + 1)
 
-/-- `KeyedCollection.Nth`, `nth.go:22-41`, for `step >= 1`. -/
+/-- `KeyedCollection.Nth`, `nth.go:22-37`, for `step >= 1`. -/
 def nthKV (step : Nat) (offset : Int) (c : Proc (κ × α)) : Proc (κ × α) :=
   forRange (nthBodyKV step) (fun _ => .done) (nthSource offset c) 0
 
@@ -197,7 +197,7 @@ def nthCall (step : Int) (offset : Int) (c : Proc α) : Option (Proc α) :=
 def nthCallKV (step : Int) (offset : Int) (c : Proc (κ × α)) : Option (Proc (κ × α)) :=
   if step < 1 then none else some (nthKV step.toNat offset c)
 
-/-- The body of `Sliding`'s loop, `sliding.go:15-32`. The state is Go's
+/-- The body of `Sliding`'s loop, `sliding.go:15-35`. The state is Go's
 `window` and `skip`: a value is skipped while `skip > 0`; otherwise it joins
 the window, and a full window is yielded, after which `step >= size` empties
 the window and skips `step - size` values, and a smaller `step` drops its
@@ -209,18 +209,18 @@ def slidingBody (size step : Nat) (s : List α × Nat) (v : α) : Ctl (List α) 
     if b then (if size ≤ step then .cont ([], step - size) else .cont ((s.1 ++ [v]).drop step, 0))
     else .brk)
 
-/-- `Collection.Sliding`, `sliding.go:11-37`, for `size >= 1` and `step >= 1`.
+/-- `Collection.Sliding`, `sliding.go:11-40`, for `size >= 1` and `step >= 1`.
 A window is a collection over a copy of the values, so it does not change
 when the loop goes on. -/
 def sliding (size step : Nat) (c : Proc α) : Proc (List α) :=
   forRange (slidingBody size step) (fun _ => .done) c ([], 0)
 
-/-- `KeyedCollection.Sliding`, `sliding.go:44-72`: the same loop over pairs, in
+/-- `KeyedCollection.Sliding`, `sliding.go:47-73`: the same loop over pairs, in
 two slices that are cloned for each window. -/
 def slidingKV (size step : Nat) (c : Proc (κ × α)) : Proc (List (κ × α)) := sliding size step c
 
 /-- `Sliding` with a size or step under 1 panics when it is called
-(`sliding.go:12-14`, `sliding.go:45-47`): `none` is that panic. -/
+(`sliding.go:12-14`, `sliding.go:48-50`): `none` is that panic. -/
 def slidingCall (size step : Int) (c : Proc α) : Option (Proc (List α)) :=
   if size < 1 ∨ step < 1 then none else some (sliding size.toNat step.toNat c)
 

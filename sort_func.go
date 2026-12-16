@@ -6,7 +6,7 @@ import "slices"
 // number, zero or a positive number, as [cmp.Compare] does. Equal values
 // keep their order. It reads every value before the first.
 func (c Collection[T]) SortFunc(cmp func(a, b T) int) Collection[T] {
-	return Collection[T]{seq: func(yield func(T) bool) {
+	return func(yield func(T) bool) {
 		all := c.All()
 		slices.SortStableFunc(all, cmp)
 		for _, v := range all {
@@ -14,16 +14,18 @@ func (c Collection[T]) SortFunc(cmp func(a, b T) int) Collection[T] {
 				return
 			}
 		}
-	}}
+	}
 }
 
 // SortFunc returns the pairs sorted by cmp, with their keys, as
 // [Collection.SortFunc] sorts values.
 func (c KeyedCollection[K, V]) SortFunc(cmp func(ak K, av V, bk K, bv V) int) KeyedCollection[K, V] {
-	return KeyedCollection[K, V]{seq: func(yield func(K, V) bool) {
+	return func(yield func(K, V) bool) {
 		var pairs []Entry[K, V]
-		for k, v := range c.Seq() {
-			pairs = append(pairs, Entry[K, V]{k, v})
+		if c != nil {
+			for k, v := range c {
+				pairs = append(pairs, Entry[K, V]{k, v})
+			}
 		}
 		slices.SortStableFunc(pairs, func(a, b Entry[K, V]) int { return cmp(a.Key, a.Value, b.Key, b.Value) })
 		for _, p := range pairs {
@@ -31,5 +33,5 @@ func (c KeyedCollection[K, V]) SortFunc(cmp func(ak K, av V, bk K, bv V) int) Ke
 				return
 			}
 		}
-	}}
+	}
 }

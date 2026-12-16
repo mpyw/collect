@@ -3,8 +3,10 @@ import Collect.Proc
 /-!
 # A range loop over a sequence
 
-Every method of this slice is one `for v := range c.Seq() { ... }` loop,
-or is built from one. `forRange` is that loop as a function on a process:
+Every method of this slice is one `for v := range c { ... }` loop, or is
+built from one. The loop comes after `if c == nil { return }`, since the
+zero value is a nil function: the model takes `Coll.seq`, which is `.done`
+for it, so the check is no step of its own. `forRange` is that loop as a function on a process:
 it runs the body at each value the source emits, and the body decides what
 the loop does, as Go's body does, with the three things it can do.
 
