@@ -10,9 +10,12 @@ import (
 
 func ExampleRangeStep() {
 	fmt.Println(collect.RangeStep(0, 10, 3).All())
-	fmt.Println(collect.RangeStep(0, 1, 0.25).All())
+	fmt.Println(collect.RangeStep(10, 0, 4).All())
+	// A float range is an integer range, mapped.
+	fmt.Println(collect.Range(0, 4).Map(func(i int) float64 { return float64(i) / 4 }).All())
 	// Output:
 	// [0 3 6 9]
+	// [10 6 2]
 	// [0 0.25 0.5 0.75 1]
 }
 
@@ -24,46 +27,25 @@ func TestRangeStep(t *testing.T) {
 	assertPanicsWith(t, collect.ErrInvalidArgument, func() { collect.RangeStep(0, 1, 0) })
 }
 
-// A float range computes each number from from, as PHP's range does, so
-// that it ends on its last number exactly.
-func TestRangeStepFloat(t *testing.T) {
-	assertEqual(t, collect.RangeStep(0, 1, 0.1).All(), []float64{0, 0.1, 0.2, 0.30000000000000004, 0.4, 0.5, 0.6000000000000001, 0.7000000000000001, 0.8, 0.9, 1})
-	assertEqual(t, collect.RangeStep(1, 0, 0.1).All(), []float64{1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3999999999999999, 0.29999999999999993, 0.19999999999999996, 0.09999999999999998, 0})
-	assertEqual(t, collect.RangeStep(0.9, 1, 0.1).All(), []float64{0.9, 1})
-	assertEqual(t, collect.RangeStep(1, 0.9, 0.1).All(), []float64{1, 0.9})
-	// 0.1 + 3*0.2 is 0.7000000000000001, past 0.7, in PHP too.
-	assertEqual(t, collect.RangeStep(0.1, 0.7, 0.2).All(), []float64{0.1, 0.30000000000000004, 0.5})
-	assertEqual(t, collect.RangeStep(0, 1, 0.3).All(), []float64{0, 0.3, 0.6, 0.8999999999999999})
-	assertEqual(t, collect.RangeStep(1, 0, 0.3).All(), []float64{1, 0.7, 0.4, 0.10000000000000009})
-	assertEqual(t, collect.RangeStep(0.9, 1, 0.05).All(), []float64{0.9, 0.9500000000000001, 1})
-	inf := math.Inf(1)
-	assertEqual(t, collect.RangeStep(0, inf, inf).All(), []float64{0, inf})
-	assertEqual(t, collect.RangeStep(0, -inf, inf).All(), []float64{0, -inf})
-	assertEqual(t, collect.RangeStep(0, 1, inf).All(), []float64{0})
-	// Inf - Inf is NaN, which ends the range. Take keeps a failure from
-	// going on without end.
-	assertEqual(t, collect.RangeStep(inf, 0, inf).Take(3).All(), []float64{inf})
-	assertEqual(t, collect.RangeStep(-inf, 1, inf).Take(3).All(), []float64{-inf})
-	if n := collect.RangeStep(0.0, 1, 0.1).Count(); n != 11 {
-		t.Errorf("RangeStep(0, 1, 0.1) has %d numbers, want 11", n)
-	}
+// A float range is an integer range, mapped. Each number is rounded once, so
+// it reaches to, where adding 0.1 three times passes 0.3.
+func TestRangeStepFloatByMap(t *testing.T) {
+	tenths := func(i int) float64 { return float64(i) / 10 }
+	assertEqual(t, collect.Range(0, 3).Map(tenths).All(), []float64{0, 0.1, 0.2, 0.3})
+	assertEqual(t, collect.Range(0, 10).Map(tenths).All(), []float64{0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1})
 }
 
-// A step that changes nothing ends the range, and a NaN gives none.
-func TestRangeStepEnds(t *testing.T) {
-	assertEqual(t, collect.RangeStep(1.0, 10, 1e-300).All(), []float64{1})
-	assertEqual(t, collect.RangeStep(1e300, 2e300, 1).All(), []float64{1e300})
-	nan := math.NaN()
-	for _, c := range []collect.Collection[float64]{
-		collect.RangeStep(0, 1, nan),
-		collect.Range(nan, 1),
-		collect.Range(0, nan),
-	} {
-		assertEqual(t, c.All(), nil)
-	}
+// It yields to only if step divides the distance.
+func TestRangeStepTo(t *testing.T) {
+	assertEqual(t, collect.RangeStep(0, 9, 3).All(), []int{0, 3, 6, 9})
+	assertEqual(t, collect.RangeStep(0, 10, 3).All(), []int{0, 3, 6, 9})
+	assertEqual(t, collect.RangeStep(0, 11, 3).All(), []int{0, 3, 6, 9})
+	assertEqual(t, collect.RangeStep(5, 5, 3).All(), []int{5})
+	assertEqual(t, collect.RangeStep(0, math.MaxInt, math.MaxInt).All(), []int{0, math.MaxInt})
+	assertEqual(t, collect.RangeStep(0, math.MinInt, math.MinInt).All(), []int{0, math.MinInt})
 }
 
 func TestRangeStepStopsEarly(t *testing.T) {
 	assertStopsEarly(t, collect.RangeStep(0, 100, 3).Seq())
-	assertStopsEarly(t, collect.RangeStep(0, 10, 0.5).Seq())
+	assertStopsEarly(t, collect.RangeStep(math.MaxInt-200, math.MaxInt, 3).Seq())
 }

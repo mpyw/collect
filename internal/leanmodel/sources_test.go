@@ -2,9 +2,9 @@
 
 // The sources: Of, FromSlice, FromSeq, FromSeq2, Empty, EmptyKeyed,
 // FromEntries, FromMap, Seq, Range, RangeStep and Times. They are the world sources of the Lean model.
-// A range is a loop over a machine integer or a float, so the test runs it
-// for every type of Number, at the edges of the type, and holds Go to the
-// model's `rangeSeq` and `floatSeq` value for value.
+// A range is a loop over a machine integer, so the test runs it for every
+// type of Integer, at the edges of the type, and holds Go to the model's
+// `rangeSeq` value for value.
 //declscope:namespace lean
 
 package leanmodel
@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"iter"
-	"math"
 	"math/big"
 	"math/rand/v2"
 	"slices"
@@ -48,8 +47,7 @@ type leanSourcesRequest struct {
 	// FromSeq, FromSeq2 and FromEntries: the sequence they read.
 	Source *leanSource `json:"source,omitempty"`
 
-	// Range and RangeStep: the type, and the numbers as decimals (a float as
-	// the bits of its value). Limit is how many numbers the run may yield
+	// Range and RangeStep: the type, and the numbers as decimals. Limit is how many numbers the run may yield
 	// before the test cuts it, as it does an endless source.
 	Ty    string `json:"ty,omitempty"`
 	From  string `json:"from,omitempty"`
@@ -96,7 +94,7 @@ func leanSourcesBounds(ty string) (lo, hi *big.Int, signed bool) {
 	return new(big.Int).Neg(half), new(big.Int).Sub(half, one), true
 }
 
-func leanSourcesParse[N collect.Number](s string) N {
+func leanSourcesParse[N collect.Integer](s string) N {
 	var zero N
 	if zero-1 < zero {
 		v, err := strconv.ParseInt(s, 10, 64)
@@ -222,7 +220,7 @@ func leanSourcesGoMap(run *leanRun, req leanSourcesRequest) {
 	})
 }
 
-func leanSourcesIntRun[N collect.Number](run *leanRun, req leanSourcesRequest) {
+func leanSourcesIntRun[N collect.Integer](run *leanRun, req leanSourcesRequest) {
 	from, to := leanSourcesParse[N](req.From), leanSourcesParse[N](req.To)
 	c, ok := leanCall(run, func() collect.Collection[N] {
 		if req.Method == "range" {
@@ -234,28 +232,6 @@ func leanSourcesIntRun[N collect.Number](run *leanRun, req leanSourcesRequest) {
 		return
 	}
 	leanSourcesConsume(run, c.Seq(), func(v N) string { return fmt.Sprint(v) }, req.Stop, req.Limit)
-}
-
-func leanSourcesFloatRun[F float32 | float64](run *leanRun, req leanSourcesRequest,
-	fromBits func(uint64) F, toBits func(F) uint64) {
-	bits := func(s string) F {
-		n, err := strconv.ParseUint(s, 10, 64)
-		if err != nil {
-			panic(err)
-		}
-		return fromBits(n)
-	}
-	from, to := bits(req.From), bits(req.To)
-	c, ok := leanCall(run, func() collect.Collection[F] {
-		if req.Method == "range" {
-			return collect.Range(from, to)
-		}
-		return collect.RangeStep(from, to, bits(req.Step))
-	})
-	if !ok {
-		return
-	}
-	leanSourcesConsume(run, c.Seq(), func(v F) string { return strconv.FormatUint(toBits(v), 10) }, req.Stop, req.Limit)
 }
 
 func leanSourcesGoRange(run *leanRun, req leanSourcesRequest) {
@@ -282,12 +258,6 @@ func leanSourcesGoRange(run *leanRun, req leanSourcesRequest) {
 		leanSourcesIntRun[uint64](run, req)
 	case "uintptr":
 		leanSourcesIntRun[uintptr](run, req)
-	case "float64":
-		leanSourcesFloatRun(run, req, math.Float64frombits, math.Float64bits)
-	case "float32":
-		leanSourcesFloatRun(run, req,
-			func(n uint64) float32 { return math.Float32frombits(uint32(n)) },
-			func(v float32) uint64 { return uint64(math.Float32bits(v)) })
 	default:
 		panic("unknown type " + req.Ty)
 	}
@@ -489,78 +459,6 @@ func leanSourcesIntShapes(req leanSourcesRequest, lo, hi *big.Int, signed bool, 
 	return leanSourcesCase{req, tags}
 }
 
-var leanSourcesFloats = []float64{
-	0, math.Copysign(0, -1), 1, -1, 0.1, -0.1, 0.25, 0.3, 0.5, 2, 3, -2.5, 7.5, 10, 100,
-	1e-9, 5e-324, 1e15, 1e16, 9007199254740992, 1e300, math.MaxFloat64, -math.MaxFloat64,
-	math.Inf(1), math.Inf(-1), math.NaN(), math.SmallestNonzeroFloat32, math.MaxFloat32,
-}
-
-func leanSourcesFloatBits(ty string, v float64) string {
-	if ty == "float32" {
-		return strconv.FormatUint(uint64(math.Float32bits(float32(v))), 10)
-	}
-	return strconv.FormatUint(math.Float64bits(v), 10)
-}
-
-func leanSourcesFloatCase(r *rand.Rand, ty, method string) leanSourcesCase {
-	pick := func() float64 {
-		if r.IntN(3) == 0 {
-			return float64(r.IntN(41)-20) / float64(1+r.IntN(10))
-		}
-		return leanSourcesFloats[r.IntN(len(leanSourcesFloats))]
-	}
-	from, to, step := pick(), pick(), pick()
-	tags := []string{"m:" + method, "range:" + ty, method + ":" + ty}
-	switch r.IntN(4) {
-	case 0:
-		// Whole decimals: the rounding that adding would build up.
-		from, to, step = 0, float64(1+r.IntN(5)), []float64{0.1, 0.2, 0.25, 0.3, 0.7}[r.IntN(5)]
-		tags = append(tags, "float:decimal steps")
-	case 1:
-		// A step too small to change from.
-		from, to, step = 1e16, 1e16+float64(r.IntN(40)), float64(1+r.IntN(3))
-		if ty == "float32" {
-			from, to = 1<<24, 1<<24+float64(r.IntN(40))
-		}
-		tags = append(tags, "float:step too small")
-	}
-	limit := 1 + r.IntN(30)
-	req := leanSourcesRequest{
-		Fn: "run", World: "sources", Method: method, Ty: ty, Limit: limit,
-		From: leanSourcesFloatBits(ty, from), To: leanSourcesFloatBits(ty, to), Step: leanSourcesFloatBits(ty, step),
-	}
-	if method == "range" {
-		req.Step = ""
-		step = 1
-	}
-	if r.IntN(4) == 0 {
-		s := r.IntN(limit + 2)
-		req.Stop = &s
-		tags = append(tags, "range:stop")
-	}
-	switch {
-	case math.IsNaN(from) || math.IsNaN(to) || math.IsNaN(step):
-		tags = append(tags, "float:nan")
-	case step == 0:
-		tags = append(tags, "float:step zero")
-	}
-	if math.IsInf(from, 0) || math.IsInf(to, 0) || math.IsInf(step, 0) {
-		tags = append(tags, "float:infinite")
-	}
-	if step < 0 {
-		tags = append(tags, "float:negative step")
-	}
-	if from > to {
-		tags = append(tags, "float:down")
-	} else {
-		tags = append(tags, "float:up")
-	}
-	if from == 0 && math.Signbit(from) || to == 0 && math.Signbit(to) {
-		tags = append(tags, "float:negative zero")
-	}
-	return leanSourcesCase{req, tags}
-}
-
 func leanSourcesSliceCase(r *rand.Rand, method string) leanSourcesCase {
 	n := leanIntArg(r, 0, 1, 2, 3, 4, 6)
 	items := make([]int, n)
@@ -702,14 +600,6 @@ func leanSourcesGen(r *rand.Rand) []leanSourcesCase {
 			cases = append(cases, leanSourcesIntCase(r, ty, "range"))
 		}
 	}
-	for _, ty := range []string{"float64", "float32"} {
-		for range 1200 {
-			cases = append(cases, leanSourcesFloatCase(r, ty, "rangeStep"))
-		}
-		for range 200 {
-			cases = append(cases, leanSourcesFloatCase(r, ty, "range"))
-		}
-	}
 	for range 500 {
 		cases = append(cases, leanSourcesSliceCase(r, "of"), leanSourcesSliceCase(r, "fromSlice"))
 	}
@@ -740,17 +630,10 @@ func leanSourcesFloors() map[string]int {
 		"range:one number": 200, "range:negative step": 600, "range:least step": 60, "range:step one": 600,
 		"range:exact": 1500, "range:past to": 800, "range:cut": 600, "range:wraps at the edge": 300,
 		"range:to at the edge": 400,
-		"float:nan":            60, "float:step zero": 40, "float:infinite": 100, "float:negative step": 200,
-		"float:down": 400, "float:up": 400, "float:negative zero": 40, "float:decimal steps": 400,
-		"float:step too small": 400,
 	}
 	for _, ty := range leanSourcesIntTypes {
 		floors["range:"+ty] = 400
 		floors["rangeStep:"+ty] = 400
-	}
-	for _, ty := range []string{"float64", "float32"} {
-		floors["range:"+ty] = 1000
-		floors["rangeStep:"+ty] = 1000
 	}
 	for _, kind := range []string{"id", "add", "mul", "neg", "rem"} {
 		floors["times:fn:"+kind] = 20
@@ -773,12 +656,10 @@ func leanSourcesAnswerShapes(req leanSourcesRequest, want leanAnswer) map[string
 		shapes["range:call panics"] = true
 	case leanSourcesIsRange(req.Method) && want.Outcome == "diverged":
 		shapes["range:cut"] = true
-	case leanSourcesIsRange(req.Method) && len(yielded) == 0:
-		shapes["range:no numbers"] = true
 	case leanSourcesIsRange(req.Method) && len(yielded) == 1 && want.Outcome == "returned" && req.Stop == nil:
 		shapes["range:one number returned"] = true
 	}
-	if leanSourcesIsRange(req.Method) && !strings.HasPrefix(req.Ty, "float") && want.Outcome == "returned" &&
+	if leanSourcesIsRange(req.Method) && want.Outcome == "returned" &&
 		len(yielded) > 0 && req.Stop == nil {
 		lo, hi, _ := leanSourcesBounds(req.Ty)
 		last := strings.Split(yielded[len(yielded)-1], ":")[1]
@@ -821,7 +702,7 @@ func leanSourcesAnswerShapes(req leanSourcesRequest, want leanAnswer) map[string
 
 func leanSourcesAnswerFloors() map[string]int {
 	return map[string]int{
-		"range:call panics": 150, "range:cut": 600, "range:no numbers": 50, "range:one number returned": 300,
+		"range:call panics": 150, "range:cut": 600, "range:one number returned": 300,
 		"range:ends at the edge of the type": 300, "range:several numbers returned": 800,
 		"fromSlice:sees a write": 200, "of:ignores the writes": 200,
 		"times:empty": 100, "times:cut": 100, "times:values": 100, "fromSeqNil:empty": 300, "empty:empty": 300,

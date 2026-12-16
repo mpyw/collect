@@ -26,7 +26,6 @@ nothing and runs nothing, and a range has no source: its process has no
 | --- | --- |
 | `RangeStep(from, to, step)` of an integer type | `rangeStep T fuel a b step` |
 | `Range(from, to)` | `range T fuel a b` |
-| `RangeStep` of a float | `rangeStepFloat fuel a b step`, over Lean's `Float` |
 | `Times(n, f)` | `times fuel n f` |
 -/
 
@@ -58,7 +57,7 @@ def unsigned (bits : Nat) : IntTy := ⟨0, 2 ^ bits - 1⟩
 /-- `int` is `int64` on the 64-bit machines that the test runs on. -/
 def int : IntTy := signed 64
 
-/-- The step `RangeStep` uses, `range_step.go:20-22`: `if step < 0 { step =
+/-- The step `RangeStep` uses, `range_step.go:19-21`: `if step < 0 { step =
 -step }`. `-step` wraps, so the least value of a signed type stays negative. -/
 def step (T : IntTy) (s : Int) : Int := if s < 0 then T.wrap (-s) else s
 
@@ -81,7 +80,7 @@ namespace Proc
 
 /-! ## A loop that yields `g 0, g 1, ...` until `stop` -/
 
-/-- The shape that both loops of `RangeStep` have: it yields `g i` for `i = 0,
+/-- The shape of the loop of `RangeStep`: it yields `g i` for `i = 0,
 1, ...`, and returns at the first `i` for which `stop i` holds, before it
 yields `g i`. `fuel` is the number of values it may yield: with no fuel left
 it returns if it would stop, and otherwise it is cut (`diverge`), as an
@@ -94,13 +93,13 @@ def unfoldUntil (g : Nat → α) (stop : Nat → Bool) : Nat → Nat → Proc α
 
 /-! ## The loop of an integer `RangeStep` -/
 
-/-- The guard of `range_step.go:39`: `if up && (next <= n || next > to) ||
+/-- The guard of `range_step.go:29`: `if up && (next <= n || next > to) ||
 !up && (next >= n || next < to) { return }`. -/
 def rangeStops (up : Bool) (b n next : Int) : Bool :=
   (up && (decide (next ≤ n) || decide (b < next))) ||
     (!up && (decide (n ≤ next) || decide (next < b)))
 
-/-- The loop of `range_step.go:34-43`: `for n := from; yield(n); { next := n
+/-- The loop of `range_step.go:24-33`: `for n := from; yield(n); { next := n
 - step; if up { next = n + step }; if <guard> { return }; n = next }`. `m` is
 the step after `-step`, and `next` is a sum of the type, which wraps. -/
 def rangeLoop (T : IntTy) (up : Bool) (b m : Int) : Nat → Int → Proc Int
@@ -113,12 +112,12 @@ def rangeLoop (T : IntTy) (up : Bool) (b m : Int) : Nat → Int → Proc Int
       else .done)
 
 /-- The collection that `RangeStep` makes of an integer type, for a step
-that is not 0: `range_step.go:20-44`. `up := from <= to`, and a negative step
+that is not 0: `range_step.go:19-34`. `up := from <= to`, and a negative step
 is taken as `-step`. -/
 def rangeSeq (T : IntTy) (fuel : Nat) (a b s : Int) : Proc Int :=
   rangeLoop T (decide (a ≤ b)) b (T.step s) fuel a
 
-/-- `RangeStep` of an integer type, `range_step.go:15-44`. A step of 0
+/-- `RangeStep` of an integer type, `range_step.go:15-35`. A step of 0
 panics when called, with `ErrInvalidArgument`, before the sequence is built,
 so the call returns none, as `Chunk(0)` does. -/
 def rangeStep (T : IntTy) (fuel : Nat) (a b s : Int) : Option (Proc Int) :=
@@ -522,6 +521,42 @@ theorem rangeSeq_run {T : IntTy} (h : T.Valid) {a b s : Int} (ha1 : T.lo ≤ a) 
   rw [e]
   simpa using this
 
+/-- **The last number of `RangeStep`.** With fuel for every number, the run
+ends at the number `(to - from) / |step|` steps from `from`: the last that
+does not pass `to`. `RangeStep(0, 10, 3)` ends at 9. -/
+theorem rangeSeq_last {T : IntTy} (h : T.Valid) {a b s : Int} (ha1 : T.lo ≤ a) (ha2 : a ≤ T.hi)
+    (hb1 : T.lo ≤ b) (hb2 : b ≤ T.hi) (hs1 : T.lo ≤ s) (hs2 : s ≤ T.hi) (hs0 : s ≠ 0)
+    {fuel : Nat} (hfuel : rangeCount a b s ≤ fuel) :
+    (rangeSeq T fuel a b s).out.getLast? =
+      some (rangeVal a b s ((b - a).natAbs / s.natAbs)) := by
+  rw [(rangeSeq_run h ha1 ha2 hb1 hb2 hs1 hs2 hs0 fuel).1, Nat.min_eq_right hfuel]
+  simp [rangeCount, List.range_succ]
+
+/-- **When `RangeStep` yields `to`.** With fuel for every number, `to` is
+among them exactly when `|step|` divides the distance from `from`:
+`RangeStep(0, 9, 3)` yields 9, and `RangeStep(0, 10, 3)` does not yield 10.
+This is why a float range is not offered: whether `3 * 0.1` reaches `0.3`
+is rounding's, not the distance's. -/
+theorem rangeSeq_mem_to {T : IntTy} (h : T.Valid) {a b s : Int} (ha1 : T.lo ≤ a) (ha2 : a ≤ T.hi)
+    (hb1 : T.lo ≤ b) (hb2 : b ≤ T.hi) (hs1 : T.lo ≤ s) (hs2 : s ≤ T.hi) (hs0 : s ≠ 0)
+    {fuel : Nat} (hfuel : rangeCount a b s ≤ fuel) :
+    b ∈ (rangeSeq T fuel a b s).out ↔ s.natAbs ∣ (b - a).natAbs := by
+  rw [(rangeSeq_run h ha1 ha2 hb1 hb2 hs1 hs2 hs0 fuel).1, Nat.min_eq_right hfuel]
+  simp only [List.mem_map, List.mem_range]
+  have hpos : 0 < s.natAbs := by omega
+  constructor
+  · rintro ⟨i, -, hi⟩
+    refine ⟨i, ?_⟩
+    have h2 : ((s.natAbs * i : Nat) : Int) = (i : Int) * (s.natAbs : Int) := by
+      simp [Int.mul_comm]
+    by_cases hup : a ≤ b <;> simp only [rangeVal, hup, ↓reduceIte] at hi <;> omega
+  · rintro ⟨q, hq⟩
+    refine ⟨q, ?_, ?_⟩
+    · simp [rangeCount, hq, Nat.mul_div_cancel_left _ hpos]
+    · have h2 : ((s.natAbs * q : Nat) : Int) = (q : Int) * (s.natAbs : Int) := by
+        simp [Int.mul_comm]
+      by_cases hup : a ≤ b <;> simp only [rangeVal, hup, ↓reduceIte] <;> omega
+
 /-! ## It stops, and reads nothing, whatever the type and the step -/
 
 theorem rangeLoop_wf (T : IntTy) (up : Bool) (b m : Int) :
@@ -758,5 +793,20 @@ theorem rangeStep_unsigned_edges :
     (rangeSeq (IntTy.unsigned 8) 4 3 0 2).out = [3, 1] ∧
     (rangeSeq (IntTy.unsigned 8) 4 0 255 255).out = [0, 255] := by
   decide
+
+/-- The instances: `RangeStep(0, 9, 3)` yields 9, and `RangeStep(0, 10, 3)`
+ends at 9 without 10, through the theorems. -/
+theorem rangeSeq_mem_to_instances :
+    (9 ∈ (rangeSeq IntTy.int 4 0 9 3).out) ∧ ¬ (10 ∈ (rangeSeq IntTy.int 4 0 10 3).out) ∧
+      (rangeSeq IntTy.int 4 0 10 3).out.getLast? = some 9 := by
+  refine ⟨?_, ?_, ?_⟩
+  · exact (rangeSeq_mem_to int_valid (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide)).2 ⟨3, rfl⟩
+  · rw [rangeSeq_mem_to int_valid (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide)]
+    decide
+  · rw [rangeSeq_last int_valid (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide)]
+    decide
 
 end Collect

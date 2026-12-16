@@ -640,20 +640,6 @@ def intTyOf : String → Except String IntTy
   | "uint8" => pure (IntTy.unsigned 8)
   | other => throw s!"unknown integer type {other}"
 
-/-- `Range` and `RangeStep` of a float: the numbers are written as the bits of
-the float, since a decimal does not carry a NaN or the sign of a zero. -/
-def floatRange {F : Type} (O : Proc.FOps F) (ofBits : Nat → F) (bits : F → Nat) (j : Json)
-    (a : Nat → Bool) : Except String Json := do
-  let fuel ← j.getObjValAs? Nat "limit"
-  let x ← pure (ofBits (← bigOf j "from").toNat)
-  let y ← pure (ofBits (← bigOf j "to").toNat)
-  let step ← match (← j.getObjValAs? String "method") with
-    | "range" => pure (O.ofNat 1)
-    | _ => pure (ofBits (← bigOf j "step").toNat)
-  match Proc.floatStep O fuel x y step with
-  | none => pure (callPanicked 0)
-  | some p => pure (answer (fun v => toString (bits v)) (p.trace a) 0)
-
 def runSources (j : Json) (a : Nat → Bool) : Except String Json := do
   let method ← j.getObjValAs? String "method"
   match method with
@@ -685,21 +671,14 @@ def runSources (j : Json) (a : Nat → Bool) : Except String Json := do
     let stops ← stopsOf j
     pure (runsAnswer showPair (stops.map fun c => (Proc.fromMap pairs).trace c))
   | "range" | "rangeStep" =>
-    let ty ← j.getObjValAs? String "ty"
-    match ty with
-    | "float64" =>
-      floatRange Proc.FOps.f64 (fun n => Float.ofBits (UInt64.ofNat n)) (fun x => x.toBits.toNat) j a
-    | "float32" =>
-      floatRange Proc.FOps.f32 (fun n => Float32.ofBits (UInt32.ofNat n)) (fun x => x.toBits.toNat) j a
-    | _ =>
-      let T ← intTyOf ty
-      let fuel ← j.getObjValAs? Nat "limit"
-      let x ← bigOf j "from"
-      let y ← bigOf j "to"
-      let step ← if method = "range" then pure 1 else bigOf j "step"
-      match Proc.rangeStep T fuel x y step with
-      | none => pure (callPanicked 0)
-      | some p => pure (answer toString (p.trace a) 0)
+    let T ← intTyOf (← j.getObjValAs? String "ty")
+    let fuel ← j.getObjValAs? Nat "limit"
+    let x ← bigOf j "from"
+    let y ← bigOf j "to"
+    let step ← if method = "range" then pure 1 else bigOf j "step"
+    match Proc.rangeStep T fuel x y step with
+    | none => pure (callPanicked 0)
+    | some p => pure (answer toString (p.trace a) 0)
   | "times" =>
     let n ← bigOf j "n"
     let f ← fnOf (← j.getObjVal? "fun")

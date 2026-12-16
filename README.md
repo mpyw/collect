@@ -64,7 +64,7 @@ squares := collect.FromSeq(naturals).
 | [`FromSlice(s)`](https://pkg.go.dev/github.com/mpyw/collect#FromSlice) | `s`, with no copy |
 | [`FromSeq(seq)`](https://pkg.go.dev/github.com/mpyw/collect#FromSeq) | An [`iter.Seq[T]`](https://pkg.go.dev/iter#Seq) |
 | [`FromSeq2(seq)`](https://pkg.go.dev/github.com/mpyw/collect#FromSeq2), [`FromMap(m)`](https://pkg.go.dev/github.com/mpyw/collect#FromMap) | An [`iter.Seq2[K, V]`](https://pkg.go.dev/iter#Seq2) or a map, as a keyed collection |
-| [`Range(from, to)`](https://pkg.go.dev/github.com/mpyw/collect#Range), [`RangeStep(from, to, step)`](https://pkg.go.dev/github.com/mpyw/collect#RangeStep) | Numbers, counting up or down |
+| [`Range(from, to)`](https://pkg.go.dev/github.com/mpyw/collect#Range), [`RangeStep(from, to, step)`](https://pkg.go.dev/github.com/mpyw/collect#RangeStep) | Integers, counting up or down |
 | [`Times(n, f)`](https://pkg.go.dev/github.com/mpyw/collect#Times) | What `f` returns for 1 to `n` |
 | [`Empty()`](https://pkg.go.dev/github.com/mpyw/collect#Empty), [`EmptyKeyed()`](https://pkg.go.dev/github.com/mpyw/collect#EmptyKeyed) | Nothing |
 | [`Combine(keys, values)`](https://pkg.go.dev/github.com/mpyw/collect#Combine) | Two collections, as the keys and the values of a keyed collection. It reads both when it is called |
@@ -1164,17 +1164,19 @@ LazyCollection::range(0, 1, 0.1)->last();
 </td>
 <td>
 
-[`RangeStep`](https://pkg.go.dev/github.com/mpyw/collect#RangeStep)
+[`Range`](https://pkg.go.dev/github.com/mpyw/collect#Range), [`Map`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Map)
 
 ```go
-collect.RangeStep(0, 1, 0.1).MustLast()
+collect.Range(0, 10).
+	Map(func(i int) float64 { return float64(i) / 10 }).
+	MustLast()
 // 1
 ```
 
 </td>
 <td>
 
-A float range computes from + i * step, as PHP's own range and Laravel's eager `Collection::range` do. Laravel's lazy range adds the step, and rounding builds up
+`Range` and `RangeStep` take integers only. Laravel's lazy range adds a float step, and rounding builds up. Computing each number from the start is not enough either: 3 * 0.1 is 0.30000000000000004, so a range from 0 to 0.3 would end at 0.2. Map an integer range instead, which rounds each number once
 
 </td>
 </tr>
