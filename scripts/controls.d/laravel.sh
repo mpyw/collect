@@ -8,12 +8,14 @@ oracle_test=(go test -tags laraveloracle -count=1 ./internal/laraveloracle/)
 
 # A check that fails with no bug seeded would "catch" every bug below. So the
 # oracle must pass first, which also needs COLLECT_PHP and COLLECT_LARAVEL.
-if [ -z "${CONTROLS_ONLY:-}" ] || [ "$CONTROLS_ONLY" = laravel ]; then
+# control runs this before the first control below that it runs.
+laravel_baseline() {
     if ! "${oracle_test[@]}" >/dev/null 2>&1; then
         echo "BROKEN laravel: the oracle fails with no bug seeded, so no control below can show it catches a bug"
         failed=1
     fi
-fi
+}
+slice_setup=laravel_baseline
 
 # The port of Laravel must be Laravel.
 control --lean "laravel port: take yields one value past the limit" proof/Collect/Laravel.lean \

@@ -135,6 +135,8 @@ jobs:
   # six jobs: one job ran them in about 23 minutes, and with the sources and
   # the state controls three jobs ran each past 20 minutes. Four jobs then ran
   # 21 to 23 minutes each, and one on a slow runner passed the 30-minute limit.
+  # The controls on Go files now run in parallel, one for each CPU, through
+  # -overlay, and the Lean and PHP ones one at a time.
   controls:
     name: controls (${{ matrix.shard }})
     runs-on: ubuntu-24.04
