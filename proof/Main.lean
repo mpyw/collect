@@ -36,11 +36,13 @@ what it returns, where that is a `Collection[int]` or a
 `KeyedCollection[int, int]`.
 
 A run of `{"world": "groups", ...}` is one of the group methods, `Shuffle`,
-`Eager`, `Ensure`, `MustEnsure` or `RandomN` (`method`), on a `Collection[int]`
+`Eager`, `Partition`, `Ensure`, `MustEnsure` or `RandomN` (`method`), on a `Collection[int]`
 or, with `keyed`, a `KeyedCollection[int, int]`. `key` and `val` are the
 functions of the generator, `sel` what a keyed function reads of the pair,
 `n` the count of `RandomN`, and `strFrom` the position from which an endless
-source of `Ensure` gives strings (a list gives them as JSON strings). Its
+source of `Ensure` gives strings (a list gives them as JSON strings). `Partition`
+takes `pred`, and `which` says which of its two results the consumer reads
+(true is the values that match). Its
 answer has a `result` as well: the values of the source that `Shuffle` and
 `RandomN` choose from, which the Go side checks what it yields against.
 
@@ -435,7 +437,7 @@ def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
       ((chain (← opsOf pairOp j) (Proc.intersectAssocBy (← keyFnOf j) c o)).trace a) 0)
   | other => throw s!"unknown method {other}"
 
-/-! ## The group methods, `Shuffle`, `Eager`, `Ensure`, `MustEnsure` and `RandomN`
+/-! ## The group methods, `Shuffle`, `Eager`, `Partition`, `Ensure`, `MustEnsure` and `RandomN`
 
 `Shuffle` and `RandomN` are random in Go. The model takes the identity order
 for `Shuffle` and the first `n` positions for `RandomN`, so the reads, the
@@ -492,6 +494,9 @@ def callAnswer (fmt : α → String) (call : Call α) (a : Nat → Bool) (result
       ("outcome", Json.str "callerror"),
       ("built", Json.num call.reads),
       ("result", Json.str result)]
+
+/-- The result of `Partition` that the consumer reads. -/
+def pickHalf (which : Bool) (r : Call α × Call α) : Call α := if which then r.1 else r.2
 
 def runGroups (j : Json) (a : Nat → Bool) : Except String Json := do
   let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
@@ -558,6 +563,13 @@ def runGroups (j : Json) (a : Nat → Bool) : Except String Json := do
   | "eager" =>
     if keyed then pure (callAnswer showPair (eager (← pairSrc ())) a "")
     else pure (callAnswer toString (eager (← intSrc ())) a "")
+  | "partition" =>
+    let p ← predOf (← j.getObjVal? "pred")
+    let which := (j.getObjValAs? Bool "which").toOption.getD true
+    if keyed then
+      let sl ← selOf j
+      pure (callAnswer showPair (pickHalf which (partition (fun x => p.eval (sl x)) (← pairSrc ()))) a "")
+    else pure (callAnswer toString (pickHalf which (partition p.eval (← intSrc ()))) a "")
   | "ensure" =>
     if keyed then pure (callAnswer showPair (ensure (valueAs asInt) (← strPairSrc ())) a "")
     else pure (callAnswer toString (ensure asInt (← strSrc ())) a "")
@@ -695,15 +707,13 @@ def runSources (j : Json) (a : Nat → Bool) : Except String Json := do
 
 /-! ## The world `state` -/
 
-/-- A run of a collection that keeps state: which of the two results it reads,
-for `Partition`, and where its consumer stops. -/
-def stateRunsOf (j : Json) : Except String (List (Bool × (Nat → Bool))) := do
+/-- A run of a collection that keeps state: where its consumer stops. -/
+def stateRunsOf (j : Json) : Except String (List (Nat → Bool)) := do
   (← j.getObjValAs? (Array Json) "runs").toList.mapM fun r => do
-    let stop ← match r.getObjVal? "stop" with
-      | .ok .null => pure Proc.allTrue
-      | .ok v => do pure (Proc.stopAt (← v.getNat?))
-      | .error _ => pure Proc.allTrue
-    pure ((r.getObjValAs? Bool "which").toOption.getD true, stop)
+    match r.getObjVal? "stop" with
+    | .ok .null => pure Proc.allTrue
+    | .ok v => do pure (Proc.stopAt (← v.getNat?))
+    | .error _ => pure Proc.allTrue
 
 def runState (j : Json) : Except String Json := do
   let keyed := (j.getObjValAs? Bool "keyed").toOption.getD false
@@ -712,23 +722,12 @@ def runState (j : Json) : Except String Json := do
   let s ← j.getObjVal? "source"
   match (← j.getObjValAs? String "method") with
   | "remember" =>
-    let as := runs.map (·.2)
     if keyed then
       let src ← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson
-      pure (runsAnswer showPair (Proc.rememberRuns (closeIf closing src) 0 as))
+      pure (runsAnswer showPair (Proc.rememberRuns (closeIf closing src) 0 runs))
     else
       let src ← sourceFrom 0 s (fun _ v => v) (·.getInt?)
-      pure (runsAnswer toString (Proc.rememberRuns (closeIf closing src) 0 as))
-  | "partition" =>
-    let p ← predOf (← j.getObjVal? "pred")
-    if keyed then
-      let sl ← selOf j
-      let src ← sourceFrom 0 s (fun i v => ((i : Int) % 3, v)) pairOfJson
-      pure (runsAnswer showPair
-        (Proc.partitionRuns (fun x => p.eval (sl x)) (closeIf closing src) false runs))
-    else
-      let src ← sourceFrom 0 s (fun _ v => v) (·.getInt?)
-      pure (runsAnswer toString (Proc.partitionRuns p.eval (closeIf closing src) false runs))
+      pure (runsAnswer toString (Proc.rememberRuns (closeIf closing src) 0 runs))
   | other => throw s!"unknown method {other}"
 
 

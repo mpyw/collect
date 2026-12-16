@@ -1,5 +1,5 @@
-# The controls of the group methods, Shuffle, Eager, Ensure, MustEnsure and
-# RandomN. Sourced by scripts/controls.sh, which has control. The test of the
+# The controls of the group methods, Shuffle, Eager, Partition, Ensure,
+# MustEnsure and RandomN. Sourced by scripts/controls.sh, which has control. The test of the
 # world groups is run alone, so that a control is caught by it.
 groups_test=(go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/)
 
@@ -116,6 +116,23 @@ control "groups: Eager reads only the first value" eager.go \
     "${groups_test[@]}"
 control "groups: keyed Eager reads only the first pair" eager.go \
     's/for k, v := range c\.Seq\(\) \{\n(\t+)ks, vs = append/for k, v := range c.Take(1).Seq() {\n$1ks, vs = append/' \
+    "${groups_test[@]}"
+
+# Partition reads every value when it is called, into two halves.
+control "groups: Partition reads again when a result is read" partition.go \
+    's/return FromSlice\(in\), FromSlice\(out\)/return Collection[T]{seq: func(yield func(T) bool) { for v := range c.Seq() { if match(v) \&\& !yield(v) { return } } }}, FromSlice(out)/' \
+    "${groups_test[@]}"
+control "groups: Partition swaps the halves" partition.go \
+    's/return FromSlice\(in\), FromSlice\(out\)/return FromSlice(out), FromSlice(in)/' \
+    "${groups_test[@]}"
+control "groups: Partition stops keeping the values that fail match after two" partition.go \
+    's/\t\t\tout = append\(out, v\)/\t\t\tif len(out) < 2 {\n\t\t\t\tout = append(out, v)\n\t\t\t}/' \
+    "${groups_test[@]}"
+control "groups: keyed Partition puts a matched pair on the other side" partition.go \
+    's/return keyedOf\(inKeys, inVals\), keyedOf\(outKeys, outVals\)/return keyedOf(outKeys, outVals), keyedOf(inKeys, inVals)/' \
+    "${groups_test[@]}"
+control "groups: keyed Partition reads only the first pair" partition.go \
+    's/for k, v := range c\.Seq\(\) \{\n(\t+)if match\(k, v\)/for k, v := range c.Take(1).Seq() {\n$1if match(k, v)/' \
     "${groups_test[@]}"
 
 # Ensure reads up to the first value that is not a U and returns the error.

@@ -2,7 +2,7 @@
 
 // The group methods, and the methods that read every value before their
 // first value or when they are called: GroupBy, MapToGroups, CountBy, ModeBy,
-// Shuffle, Eager, Ensure, MustEnsure and RandomN, each on Collection and on
+// Shuffle, Eager, Partition, Ensure, MustEnsure and RandomN, each on Collection and on
 // KeyedCollection. They are the world groups of the Lean model. Their test is
 // its own because Shuffle and RandomN are random: Lean says what they read,
 // how many values they yield and how they end, and what the values may be.
@@ -26,7 +26,7 @@ import (
 )
 
 var leanGroupsMethods = []string{
-	"groupBy", "mapToGroups", "countBy", "modeBy", "shuffle", "eager", "ensure", "mustEnsure", "randomN",
+	"groupBy", "mapToGroups", "countBy", "modeBy", "shuffle", "eager", "partition", "ensure", "mustEnsure", "randomN",
 }
 
 // leanGroupsRequest is one run of a method of the world groups. The source
@@ -43,12 +43,15 @@ type leanGroupsRequest struct {
 	StrFrom *int `json:"strFrom,omitempty"`
 	// Closing is a source that reads once more after yield returned false.
 	Closing bool           `json:"closing,omitempty"`
-	Key     map[string]any `json:"key,omitempty"` // GroupBy, MapToGroups, CountBy, ModeBy
-	Val     map[string]any `json:"val,omitempty"` // MapToGroups
-	Sel     string         `json:"sel,omitempty"` // what a keyed function reads of the pair
-	N       int            `json:"n"`             // RandomN
+	Key     map[string]any `json:"key,omitempty"`  // GroupBy, MapToGroups, CountBy, ModeBy
+	Val     map[string]any `json:"val,omitempty"`  // MapToGroups
+	Sel     string         `json:"sel,omitempty"`  // what a keyed function reads of the pair
+	N       int            `json:"n"`              // RandomN
+	Pred    map[string]any `json:"pred,omitempty"` // Partition
+	Which   bool           `json:"which"`          // Partition: the consumer reads the values that match
 	Stop    *int           `json:"stop"`
 
+	pred         leanPred
 	keyFn, valFn leanFn
 	strs         []bool // for a list: which values are strings
 }
@@ -290,6 +293,16 @@ func leanGroupsGoSeq(run *leanRun, req leanGroupsRequest) {
 		if leanGroupsCalled(run, completed, nil, nil) {
 			leanGroupsConsume(run, out.Seq(), strconv.Itoa, req.Stop)
 		}
+	case "partition":
+		var in, others collect.Collection[int]
+		completed = leanGroupsCall(run, func() { in, others = c.Partition(req.pred.fn()) })
+		if leanGroupsCalled(run, completed, nil, nil) {
+			out = others
+			if req.Which {
+				out = in
+			}
+			leanGroupsConsume(run, out.Seq(), strconv.Itoa, req.Stop)
+		}
 	case "ensure":
 		anys := collect.FromSeq(leanGroupsAny(run, &req))
 		completed = leanGroupsCall(run, func() { out, err = anys.Ensure[int]() })
@@ -343,6 +356,19 @@ func leanGroupsGoKeyed(run *leanRun, req leanGroupsRequest) {
 	case "eager":
 		completed = leanGroupsCall(run, func() { out = c.Eager() })
 		if leanGroupsCalled(run, completed, nil, nil) {
+			leanGroupsConsume2(run, out.Seq(), leanGroupsPair, req.Stop)
+		}
+	case "partition":
+		match := req.pred.fn()
+		var in, others collect.KeyedCollection[int, int]
+		completed = leanGroupsCall(run, func() {
+			in, others = c.Partition(func(k, v int) bool { return match(sel(k, v)) })
+		})
+		if leanGroupsCalled(run, completed, nil, nil) {
+			out = others
+			if req.Which {
+				out = in
+			}
 			leanGroupsConsume2(run, out.Seq(), leanGroupsPair, req.Stop)
 		}
 	case "ensure":
@@ -667,6 +693,12 @@ func leanGroupsGen(r *rand.Rand, round int) []leanGroupsCase {
 		}
 		tags = append(tags, leanGroupsShapeTags(req)...)
 	}
+	if method == "partition" {
+		req.pred = leanGenPred(r, 1)
+		req.Pred = req.pred.spec()
+		req.Which = r.IntN(2) == 0
+		tags = append(tags, "partition:"+map[bool]string{true: "match", false: "no match"}[req.Which])
+	}
 	if leanGroupsTypes(method) {
 		tags = append(tags, leanGroupsStrings(r, &req)...)
 	}
@@ -705,7 +737,8 @@ func leanGroupsFloors() map[string]int {
 		"strs:none": 100, "strs:first": 50, "strs:middle": 50, "strs:last": 50, "strs:all": 20,
 		"strs:endless clean": 20, "strs:endless string": 20, "strs:endless string first": 10,
 		"strs:endless string past the limit": 10,
-		"randomN:zero":                       50, "randomN:negative": 30, "randomN:min int": 30, "randomN:max int": 30,
+		"partition:match":                    200, "partition:no match": 200,
+		"randomN:zero": 50, "randomN:negative": 30, "randomN:min int": 30, "randomN:max int": 30,
 		"randomN:within": 100, "randomN:all": 50, "randomN:past the end": 150,
 	}
 	for _, method := range leanGroupsMethods {
@@ -733,6 +766,9 @@ func leanGroupsAnswerFloors() map[string]int {
 		"shuffle:stopped at the first value, all read":     30,
 		"eager:reads when called":                          50,
 		"eager:reads when called, a source cut":            10,
+		"partition:reads when called":                      50,
+		"partition:reads when called, a source cut":        10,
+		"partition:the other half is empty":                30,
 		"ensure:error, source not read to its end":         30,
 		"ensure:error, closing source closed":              20,
 		"ensure:returns, all read":                         30,
@@ -778,6 +814,12 @@ func leanGroupsAnswerShapes(req leanGroupsRequest, want leanAnswer) map[string]b
 	case "eager":
 		shapes["eager:reads when called"] = want.Built > 0 && want.Outcome == "returned"
 		shapes["eager:reads when called, a source cut"] = want.Outcome == "diverged" && want.Built > 0
+	case "partition":
+		shapes["partition:reads when called"] = want.Built > 0 && want.Outcome == "returned"
+		shapes["partition:reads when called, a source cut"] = want.Outcome == "diverged" && want.Built > 0
+		// The consumer's half has no value though the source has some.
+		shapes["partition:the other half is empty"] = want.Outcome == "returned" && yields == 0 && want.Built > 0 &&
+			req.Source.Kind == "list" && n > 0
 	case "ensure":
 		shapes["ensure:error, source not read to its end"] = want.Outcome == "callerror" && want.Built < n &&
 			req.Source.Kind == "list" && !req.Closing

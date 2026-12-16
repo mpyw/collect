@@ -43,7 +43,7 @@ go get github.com/mpyw/collect
 
 A [`Collection[T]`](https://pkg.go.dev/github.com/mpyw/collect#Collection) wraps an [`iter.Seq[T]`](https://pkg.go.dev/iter#Seq).
 A method builds a new sequence and runs nothing.
-Only [`Eager`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Eager), [`Ensure`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Ensure), [`Combine`](https://pkg.go.dev/github.com/mpyw/collect#Combine) and [`RandomN`](https://pkg.go.dev/github.com/mpyw/collect#Collection.RandomN) read when they are called, as each returns a result that needs every value.
+Only [`Eager`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Eager), [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition), [`Ensure`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Ensure), [`Combine`](https://pkg.go.dev/github.com/mpyw/collect#Combine) and [`RandomN`](https://pkg.go.dev/github.com/mpyw/collect#Collection.RandomN) read when they are called, as each returns a result that needs every value ([`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) returns two).
 The values flow only when a terminal method, such as [`All()`](https://pkg.go.dev/github.com/mpyw/collect#Collection.All), reads them.
 So an endless sequence is fine, as long as something ends it:
 
@@ -135,7 +135,6 @@ They are still lazy: they read when the result is read, not when they are called
 | --- | --- |
 | [`SortBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortBy), [`SortByDesc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortByDesc), [`SortFunc`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SortFunc), [`SortKeysBy`](https://pkg.go.dev/github.com/mpyw/collect#KeyedCollection.SortKeysBy) and the like, [`Reverse`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Reverse), [`Shuffle`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Shuffle) | The first value is known only at the end |
 | [`GroupBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.GroupBy), [`CountBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.CountBy), [`ModeBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.ModeBy), [`MapToGroups`](https://pkg.go.dev/github.com/mpyw/collect#Collection.MapToGroups) | A group is complete only at the end |
-| [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) | It reads once for both of its results, and keeps them |
 | [`Take(-n)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Take), [`Slice`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Slice) with a negative value, [`Pad(-n, v)`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Pad), [`Split`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Split), [`SplitIn`](https://pkg.go.dev/github.com/mpyw/collect#Collection.SplitIn) | They count from the end, or need the total count |
 | [`DiffBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.DiffBy), [`IntersectBy`](https://pkg.go.dev/github.com/mpyw/collect#Collection.IntersectBy) and the like | They read the other collection whole |
 
@@ -373,18 +372,8 @@ ok, failed := collect.FromSlice(ids).
 	Partition(func(r collect.Tuple2[User, error]) bool {
 		return r.B == nil
 	})
-
-users := ok.
-	Map(func(r collect.Tuple2[User, error]) User {
-		return r.A
-	}).
-	All()
-
-err := errors.Join(failed.
-	Map(func(r collect.Tuple2[User, error]) error {
-		return r.B
-	}).
-	All()...)
+users := ok.Map(collect.TA).All()
+err := errors.Join(failed.Map(collect.TB).All()...)
 ```
 
 </td>
@@ -411,8 +400,9 @@ for page, err := range pages {
 </table>
 
 > [!WARNING]
-> Split the results with [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition), which reads the source once for both.
+> [`Partition`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Partition) reads the source once, when it is called.
 > Reading the mapped collection twice, once for the values and once for the errors, calls `findUser` twice for each ID.
+> Call [`Remember()`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Remember) first if you must read a collection twice.
 
 ## Keys when you want them
 
@@ -469,6 +459,7 @@ quads.MustFirst().MustFirst().All() // [1 2]
 > The compiler reports an "instantiation cycle" ([golang/go#80172](https://github.com/golang/go/issues/80172)).
 > The type parameter `C` avoids that, and the result is the same type.
 > [`Zip2`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Zip2) and [`CrossJoin`](https://pkg.go.dev/github.com/mpyw/collect#Collection.CrossJoin) return [`Tuple2`](https://pkg.go.dev/github.com/mpyw/collect#Tuple2) values the same way.
+> [`TA`](https://pkg.go.dev/github.com/mpyw/collect#TA) to [`TE`](https://pkg.go.dev/github.com/mpyw/collect#TE) take one field of a tuple, and pass to [`Map`](https://pkg.go.dev/github.com/mpyw/collect#Collection.Map) with no type arguments: `Of(1, 2).Zip2(Of("a", "b")).Map(collect.TA)`.
 
 ## JSON
 
@@ -629,6 +620,7 @@ collect.Entry[string, int]{"a", 1}
 ```go
 collect.E("a", 1)
 collect.T2(1, "a")
+collect.TA(collect.T2(1, "a")) // 1
 ```
 
 </td>

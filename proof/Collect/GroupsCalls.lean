@@ -2,17 +2,18 @@ import Collect.GroupsLaws
 import Collect.Combine
 
 /-!
-# `Shuffle`, `Eager`, `Ensure`, `MustEnsure` and `RandomN`
+# `Shuffle`, `Eager`, `Partition`, `Ensure`, `MustEnsure` and `RandomN`
 
 | Method | Reads | Yields |
 | --- | --- | --- |
 | `Shuffle` | every value, before the first `yield` (`readAllThen`) | a permutation of them |
 | `Eager` | every value, when it is called | what it read, in order, from a source that reads nothing of the original |
+| `Partition` | every value, when it is called | the two halves of what it read, `match` and not `match`, from sources that read nothing of the original |
 | `Ensure` | every value, when it is called, or up to and including the first that is not a `U` | the values as `U`, or an error |
 | `MustEnsure` | as it goes, one value for each it yields | the values as `U`, until a value that is not a `U`, where it panics |
 | `RandomN(n)` | every value, when it is called | `n` of them, in source order, or an error when there are fewer |
 
-`Eager`, `Ensure` and `RandomN` read when they are called, as `Combine` does,
+`Eager`, `Partition`, `Ensure` and `RandomN` read when they are called, as `Combine` does,
 so they are `Call`s (`Chain.lean`): the reads come before any consumer
 exists, and a call can read for ever, panic in the source, or return an
 error.
@@ -298,5 +299,154 @@ theorem eager_take_witness :
   · rw [eager_reads, ofList_nreads]; rfl
   · rw [(ofList_source 0 [1, 2, 3]).nreads_takeNat, ofList_nreads]; rfl
   · decide
+
+/-! ## `Partition`
+
+`Partition` reads every value when it is called, as Laravel's does
+(`Traits/EnumeratesValues.php:543`), and returns two collections over slices,
+which read nothing of the source. -/
+
+namespace Proc
+
+/-- The values of one result of `Partition`: those that `match` says `sel` of,
+in the order of the source. -/
+def half (m : α → Bool) (sel : Bool) (l : List α) : List α := l.filter (fun v => m v == sel)
+
+end Proc
+
+/-- The call of `Collection.Partition`, `partition.go:9-19`, seen through one
+of its two results: `for v := range c.Seq() { if match(v) { in = append(in, v)
+} else { out = append(out, v) } }`, and then `FromSlice(in), FromSlice(out)`.
+The keyed `Partition`, `partition.go:25-37`, does the same with a key and a
+value of each pair, which is `α` a pair. It reads every value, and returns a
+collection of one half, which reads nothing of the source. A source that does
+not return makes the call read for ever, and a panic of the source or of
+`match` is a panic of the call. -/
+def partitionHalf (m : α → Bool) (sel : Bool) (c : Proc α) : Call α :=
+  Call.readAll c [] (fun all => .ret (emitAll (Proc.half m sel all)))
+
+/-- `Partition`: the two results, `in` first. They are of one call: it is one
+read of the source, so both have the same events, and the reads of the call
+are the reads of either. -/
+def partition (m : α → Bool) (c : Proc α) : Call α × Call α :=
+  (partitionHalf m true c, partitionHalf m false c)
+
+theorem partition_events (m : α → Bool) (c : Proc α) :
+    (partition m c).1.events = (c.tags.map Event.read : List (Event α)) ∧
+      (partition m c).2.events = (c.tags.map Event.read : List (Event α)) := by
+  unfold partition partitionHalf
+  refine ⟨?_, ?_⟩ <;>
+  · rw [Call.events_readAll]
+    split <;> simp [Call.events]
+
+/-- **It reads every value when it is called**: the reads of its source, for
+either result. -/
+theorem partition_reads (m : α → Bool) (c : Proc α) :
+    (partition m c).1.reads = c.nreads ∧ (partition m c).2.reads = c.nreads := by
+  unfold partition partitionHalf
+  refine ⟨?_, ?_⟩ <;>
+  · rw [Call.reads_readAll, nreads_eq_tags]
+    split <;> simp [Call.reads]
+
+/-- A source that returns makes the call return the two halves of what it
+yielded, in order. -/
+theorem partition_final (m : α → Bool) (c : Proc α) (hc : c.fin = .returned) :
+    (partition m c).1.final = .returned (emitAll (Proc.half m true c.out)) ∧
+      (partition m c).2.final = .returned (emitAll (Proc.half m false c.out)) := by
+  unfold partition partitionHalf
+  refine ⟨?_, ?_⟩ <;>
+  · rw [Call.final_readAll_returned _ _ _ hc]
+    simp [Call.final]
+
+/-- A source that never returns makes the call read for ever. -/
+theorem partition_diverges (m : α → Bool) (c : Proc α) (hc : c.fin = .diverged) :
+    (partition m c).1.final = .diverged ∧ (partition m c).2.final = .diverged :=
+  ⟨Call.final_readAll_diverged _ _ _ hc, Call.final_readAll_diverged _ _ _ hc⟩
+
+/-- A source that panics makes the call panic, with no result. -/
+theorem partition_panics (m : α → Bool) (c : Proc α) (hc : c.fin = .panicked) :
+    (partition m c).1.final = .panicked ∧ (partition m c).2.final = .panicked :=
+  ⟨Call.final_readAll_panicked _ _ _ hc, Call.final_readAll_panicked _ _ _ hc⟩
+
+/-- A source that closes when it is stopped is never stopped by `Partition`. -/
+theorem partition_closeWith (m : α → Bool) (t : Nat) (c : Proc α) :
+    partition m (closeWith t c) = partition m c := by
+  unfold partition partitionHalf
+  rw [Call.readAll_closeWith, Call.readAll_closeWith]
+
+/-- What the two results do: they stop, read nothing of the source, and yield
+the halves. -/
+theorem partition_results (m : α → Bool) (sel : Bool) (l : List α) :
+    Wf (emitAll (Proc.half m sel l)) ∧ (emitAll (Proc.half m sel l)).nreads = 0 ∧
+      (emitAll (Proc.half m sel l)).out = Proc.half m sel l :=
+  eager_collection _
+
+/-- **The two results are the values `match` says yes to, and no to**, in the
+order of the source: `Filter(match)` and `Reject(match)` in values. -/
+theorem partition_values_filter {m : α → Bool} {c : Proc α} :
+    (emitAll (Proc.half m true c.out)).out = (filter m c).out ∧
+      (emitAll (Proc.half m false c.out)).out = (reject m c).out := by
+  refine ⟨?_, ?_⟩
+  · rw [out_emitAll, out_filter]
+    exact List.filter_congr (fun v _ => by cases m v <;> rfl)
+  · rw [out_emitAll, reject, out_filter]
+    exact List.filter_congr (fun v _ => by cases m v <;> rfl)
+
+/-- The two halves are the source: a permutation of it. -/
+theorem partition_covers (m : α → Bool) (l : List α) :
+    (Proc.half m true l ++ Proc.half m false l).Perm l := by
+  unfold Proc.half
+  have : (l.filter (fun v => m v == false)) = l.filter (fun v => !(m v == true)) := by
+    apply List.filter_congr
+    intro v _
+    cases m v <;> rfl
+  rw [this]
+  exact List.filter_append_perm _ _
+
+/-- And no value is in both. -/
+theorem partition_disjoint (m : α → Bool) (l : List α) (v : α) :
+    ¬ (v ∈ Proc.half m true l ∧ v ∈ Proc.half m false l) := by
+  intro ⟨h1, h2⟩
+  simp [Proc.half] at h1 h2
+  rw [h1.2] at h2
+  simp at h2
+
+/-- Each half is the source's values in order: it is a sublist of the source. -/
+theorem partition_sublist (m : α → Bool) (sel : Bool) (l : List α) :
+    (Proc.half m sel l).Sublist l :=
+  List.filter_sublist
+
+/-- **`Partition` reads the source once, and `Filter` and `Reject` read it
+twice.** To read both results whole, `Partition` reads the source when it is
+called, and its results read nothing more. `Filter(match)` and `Reject(match)`
+each read it whole when they are read. -/
+theorem partition_reads_once (m : α → Bool) (c : Proc α) :
+    (partition m c).1.reads + (emitAll (Proc.half m true c.out)).nreads +
+        (emitAll (Proc.half m false c.out)).nreads = c.nreads ∧
+      (filter m c).nreads + (reject m c).nreads = 2 * c.nreads := by
+  refine ⟨?_, ?_⟩
+  · rw [(partition_reads m c).1, nreads_emitAll, nreads_emitAll]; rfl
+  · rw [nreads_filter, reject, nreads_filter]
+    omega
+
+/-- The counterexample to "`Partition` is `Filter` and `Reject`": over four
+values, one call of `Partition` reads four, and `Filter` and `Reject` together
+read eight. -/
+theorem partition_not_filter_reject :
+    let c : Proc Nat := ofList 0 [1, 2, 3, 4]
+    let m : Nat → Bool := fun v => v % 2 == 0
+    (partition m c).1.reads = 4 ∧ (filter m c).nreads + (reject m c).nreads = 8 := by
+  decide
+
+/-- A source that does not return is not partitioned: the call reads as far as
+it goes, and there is no result, however `match` answers. A `Partition` that
+kept what it had read would give a collection from a part of the values. -/
+theorem partition_cut_witness :
+    let c : Proc Nat := endless 0 id 3
+    let m : Nat → Bool := fun v => v % 2 == 0
+    (partition m c).1.reads = 3 ∧ (partition m c).1.final = .diverged := by
+  intro c m
+  exact ⟨by decide, rfl⟩
+
 
 end Collect

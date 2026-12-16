@@ -218,6 +218,31 @@ func ExampleE() {
 	// Output: {a 1}
 }
 
+func ExampleTA() {
+	fmt.Println(collect.Of(1, 2).Zip2(collect.Of("a", "b")).Map(collect.TA).All())
+	// Output: [1 2]
+}
+
+func ExampleTB() {
+	fmt.Println(collect.Of(1, 2).Zip2(collect.Of("a", "b")).Map(collect.TB).All())
+	// Output: [a b]
+}
+
+func ExampleTC() {
+	fmt.Println(collect.Of(1, 2).Zip3(collect.Of("a", "b"), collect.Of(true, false)).Map(collect.TC).All())
+	// Output: [true false]
+}
+
+func ExampleTD() {
+	fmt.Println(collect.Of(1, 2).Zip4(collect.Of("a", "b"), collect.Of(true, false), collect.Of(1.5, 2.5)).Map(collect.TD).All())
+	// Output: [1.5 2.5]
+}
+
+func ExampleTE() {
+	fmt.Println(collect.Of(1, 2).Zip5(collect.Of("a", "b"), collect.Of(true, false), collect.Of(1.5, 2.5), collect.Of(3, 4)).Map(collect.TE).All())
+	// Output: [3 4]
+}
+
 func ExampleT2() {
 	fmt.Println(collect.Of(collect.T2(1, "a"), collect.T2(2, "b")).All())
 	// Output: [{1 a} {2 b}]
@@ -237,4 +262,15 @@ func ExampleT5() {
 	t := collect.T5(1, "a", true, 1.5, 'x')
 	fmt.Println(t.A, t.B, t.C, t.D, string(t.E))
 	// Output: 1 a true 1.5 x
+}
+
+// Each getter works on every tuple that has its field.
+func TestTupleGetters(t *testing.T) {
+	t2, t3 := collect.T2(1, 2), collect.T3(1, 2, 3)
+	t4, t5 := collect.T4(1, 2, 3, 4), collect.T5(1, 2, 3, 4, 5)
+	assertEqual(t, []int{collect.TA(t2), collect.TA(t3), collect.TA(t4), collect.TA(t5)}, []int{1, 1, 1, 1})
+	assertEqual(t, []int{collect.TB(t2), collect.TB(t3), collect.TB(t4), collect.TB(t5)}, []int{2, 2, 2, 2})
+	assertEqual(t, []int{collect.TC(t3), collect.TC(t4), collect.TC(t5)}, []int{3, 3, 3})
+	assertEqual(t, []int{collect.TD(t4), collect.TD(t5)}, []int{4, 4})
+	assertEqual(t, []int{collect.TE(t5)}, []int{5})
 }

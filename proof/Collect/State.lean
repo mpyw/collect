@@ -2,25 +2,24 @@ import Collect.GroupsCalls
 import Collect.Sets
 
 /-!
-# `Remember` and `Partition`: state that outlives a run
+# `Remember`: state that outlives a run
 
 Every proof before this one is about a run against a consumer. `Remember`
-and `Partition` keep state in the collection, so what they promise is about
-a session: the runs, one after another, of one collection, each against its
-own consumer. "The source is read once, however many times the result is
-read" is a claim about a session, and no claim about one run can say it. So
-the model of a stateful collection is a state, the process a run is for that
-state, and the state after the run, which the events of the run decide.
+keeps state in the collection, so what it promises is about a session: the
+runs, one after another, of one collection, each against its own consumer.
+"The source is read once, however many times the result is read" is a claim
+about a session, and no claim about one run can say it. So the model is a
+state (how many reads of the source are done), the process a run is for that
+state (`remRun`: the source without those reads), and the state after the run,
+which the events of the run decide.
 
-| Go | State | A run |
-| --- | --- | --- |
-| `Remember` (`remember.go`) | how many reads of the source are done | `remRun`: the source without those reads |
-| `Partition` (`partition.go`) | whether the split has ended | `partitionRun`: `emitAll` of a half, or `readAllThen` |
+`Partition` was a session too, while it read the source at the first read of
+either result. It reads when it is called now, and is a `Call` in
+`GroupsCalls.lean`.
 
-Outside the model, and in `INVARIANTS.md` as hypotheses: the mutex of
-`Partition`, which is for concurrent reads, and the `runtime.AddCleanup` of
-`Remember`, which stops a source that no reader is left for when the
-collection is garbage collected.
+Outside the model, and in `INVARIANTS.md` as a hypothesis: the
+`runtime.AddCleanup` of `Remember`, which stops a source that no reader is
+left for when the collection is garbage collected.
 -/
 
 namespace Collect
@@ -328,221 +327,6 @@ once for each value: each reads what the ones before did not. -/
 theorem remember_stop_positions :
     (rememberRuns (ofList 0 [1, 2, 3, 4]) 0 [stopAt 1, stopAt 3, stopAt 2, allTrue]).map
       (fun r => reads r.1) = [2, 2, 0, 0] := by
-  decide
-
-/-! ## `Partition` -/
-
-namespace Proc
-
-/-- The values of one half of the split: those that `match` says `sel` of. -/
-def half (m : α → Bool) (sel : Bool) (l : List α) : List α := l.filter (fun v => m v == sel)
-
-/-- A run of either result of `Partition`, `partition.go:11-28` and
-`partition.go:72-85`: `split()` and then a loop over the kept half. When the
-split has ended, it is the loop; if not, it reads the whole source first, and
-keeps the halves only when the source returned. The loop is over a half of
-what the source yielded, so it is `readAllThen` of the half. -/
-def partitionRun (m : α → Bool) (done : Bool) (sel : Bool) (c : Proc α) : Proc α :=
-  if done then emitAll (half m sel c.out) else readAllThen (half m sel) c
-
-/-- Whether the split has ended after a run: it has if it had, or if the
-source returned. The run's consumer is not in it: the split ends before the
-first value is yielded. -/
-def partitionNext (done : Bool) (c : Proc α) : Bool := done || decide (c.fin = .returned)
-
-/-- The runs of a session over the two results, each of one result (`true` is
-the values that match) against its own consumer, over one state. -/
-def partitionRuns (m : α → Bool) (c : Proc α) :
-    Bool → List (Bool × (Nat → Bool)) → List (List (Event α) × Outcome)
-  | _, [] => []
-  | d, (sel, a) :: rs => (partitionRun m d sel c).trace a :: partitionRuns m c (partitionNext d c) rs
-
-end Proc
-
-open Proc
-
-theorem partitionRun_wf (m : α → Bool) (d sel : Bool) {c : Proc α} (h : Wf c) :
-    Wf (partitionRun m d sel c) := by
-  unfold partitionRun
-  split
-  · exact emitAll_wf _
-  · exact readAllThen_wf _ h
-
-theorem partitionRun_stops (m : α → Bool) (d sel : Bool) {c : Proc α} (h : Wf c) :
-    Stops (partitionRun m d sel c) :=
-  (partitionRun_wf m d sel h).stops
-
-/-- **The two results are the values `match` says yes to, and no to**, in the
-order of the source, for every state, when the source returns. -/
-theorem out_partitionRun (m : α → Bool) (d sel : Bool) {c : Proc α} (hc : c.fin = .returned) :
-    (partitionRun m d sel c).out = c.out.filter (fun v => m v == sel) := by
-  unfold partitionRun
-  split
-  · simp [half, out_emitAll]
-  · rw [out_readAllThen _ c hc]; rfl
-
-/-- The two halves are disjoint, and together the source: a value is in the
-one that its answer says, and in no other. -/
-theorem partition_covers (m : α → Bool) (l : List α) :
-    (half m true l ++ half m false l).Perm l := by
-  unfold half
-  have : (l.filter (fun v => m v == false)) = l.filter (fun v => !(m v == true)) := by
-    apply List.filter_congr
-    intro v _
-    cases m v <;> rfl
-  rw [this]
-  exact List.filter_append_perm _ _
-
-theorem partition_disjoint (m : α → Bool) (l : List α) (v : α) :
-    ¬ (v ∈ half m true l ∧ v ∈ half m false l) := by
-  intro ⟨h1, h2⟩
-  simp [half] at h1 h2
-  rw [h1.2] at h2
-  simp at h2
-
-/-- Each half is the source's values in order: it is a sublist of the source. -/
-theorem partition_sublist (m : α → Bool) (sel : Bool) (l : List α) : (half m sel l).Sublist l :=
-  List.filter_sublist
-
-/-- Calling `Partition` reads nothing: the split is the first run's. -/
-theorem partition_call_reads_nothing (m : α → Bool) (c : Proc α) :
-    (Call.ret (partitionRun m false true c)).reads = 0 := rfl
-
-/-- **The first run reads the whole source, whatever its consumer does**, when
-the source returns: a consumer that stops at the first value of a half has
-the split behind it already. -/
-theorem partition_first_run_reads {m : α → Bool} {c : Proc α} (h : Wf c) (hc : c.fin = .returned)
-    (sel : Bool) (a : Nat → Bool) :
-    reads ((partitionRun m false sel c).trace a).1 = c.nreads := by
-  simp only [partitionRun, Bool.false_eq_true, ↓reduceIte]
-  exact readAllThen_reads_all _ h hc a
-
-/-- **Later runs read nothing**: either result, against any consumer. -/
-theorem partition_done_reads_nothing (m : α → Bool) (c : Proc α) (sel : Bool) (a : Nat → Bool) :
-    reads ((partitionRun m true sel c).trace a).1 = 0 := by
-  have hw : Wf (partitionRun m true sel c) := by
-    simp only [partitionRun, ↓reduceIte]
-    exact emitAll_wf _
-  have := hw.reads_le a
-  simpa [partitionRun, nreads_emitAll] using this
-
-/-- The state after a run of a source that returned: the split has ended. -/
-theorem partitionNext_returned (d : Bool) {c : Proc α} (hc : c.fin = .returned) :
-    partitionNext d c = true := by
-  simp [partitionNext, hc]
-
-/-- A source that does not return keeps nothing: the split has not ended. -/
-theorem partitionNext_not_returned {c : Proc α} (hc : c.fin ≠ .returned) :
-    partitionNext false c = false := by
-  simp [partitionNext, hc]
-
-/-- **The source is read once, over any session of either result**: the first
-run reads it all, and every run after reads nothing. -/
-theorem partition_session_reads {m : α → Bool} {c : Proc α} (h : Wf c) (hc : c.fin = .returned)
-    (rs : List (Bool × (Nat → Bool))) :
-    ((partitionRuns m c false rs).map (fun r => reads r.1)).sum =
-      if rs = [] then 0 else c.nreads := by
-  have rest : ∀ rs : List (Bool × (Nat → Bool)),
-      ((partitionRuns m c true rs).map (fun r => reads r.1)).sum = 0 := by
-    intro rs
-    induction rs with
-    | nil => rfl
-    | cons r rs ih =>
-      obtain ⟨sel, a⟩ := r
-      simp only [partitionRuns, List.map_cons, List.sum_cons, partition_done_reads_nothing]
-      have : partitionNext true c = true := by simp [partitionNext]
-      rw [this, ih]
-  cases rs with
-  | nil => rfl
-  | cons r rs =>
-    obtain ⟨sel, a⟩ := r
-    simp only [partitionRuns, List.map_cons, List.sum_cons, partition_first_run_reads h hc,
-      partitionNext_returned false hc, rest]
-    simp
-
-/-- And the first run is the only one that reads, so reading the second result
-after the first costs no read. -/
-theorem partition_second_result_free {m : α → Bool} {c : Proc α} (h : Wf c)
-    (hc : c.fin = .returned) (a b : Nat → Bool) :
-    (partitionRuns m c false [(true, a), (false, b)]).map (fun r => reads r.1) = [c.nreads, 0] := by
-  simp only [partitionRuns, List.map_cons, List.map_nil, partition_first_run_reads h hc,
-    partitionNext_returned false hc, partition_done_reads_nothing]
-
-/-- A consumer that stops at the first value of the first result still leaves
-both halves kept: the second result's run yields all of its half. -/
-theorem partition_stop_first_keeps_both {m : α → Bool} {c : Proc α} (h : Wf c)
-    (hc : c.fin = .returned) (j : Nat) :
-    yields ((partitionRuns m c false [(true, stopAt 0), (false, stopAt j)]).getD 1 ([], .returned)).1 =
-      (half m false c.out).take (j + 1) := by
-  simp only [partitionRuns, partitionNext_returned false hc, partitionRun, ↓reduceIte,
-    List.getD_cons_succ, List.getD_cons_zero]
-  rw [(emitAll_wf _).yields_stopAt, out_emitAll]
-
-/-- A source that does not return keeps nothing: every run of either result
-reads it again, as far as it goes, and yields nothing. -/
-theorem partition_cut_rereads {m : α → Bool} {c : Proc α} (h : Wf c) (hc : c.fin = .diverged)
-    (sel : Bool) (a : Nat → Bool) :
-    reads ((partitionRun m false sel c).trace a).1 = c.nreads ∧
-      yields ((partitionRun m false sel c).trace a).1 = [] ∧
-      ((partitionRun m false sel c).trace a).2 = .diverged := by
-  have hne : c.fin ≠ .returned := by rw [hc]; decide
-  simp only [partitionRun, Bool.false_eq_true, ↓reduceIte]
-  have h1 := readAllThen_diverges (half m sel) h hc a
-  refine ⟨?_, h1.1, h1.2⟩
-  have := (readAllThen_wf (half m sel) h).run_eq a 0
-  simp only [trace, this, evs_readAllThen, hne, ↓reduceIte, List.append_nil]
-  have e := cutEvs_map_read a c.tags 0 ([] : List (Event α))
-  simp only [List.append_nil, cutEvs] at e
-  rw [e, reads_map_read, nreads_eq_tags]
-
-/-! ### `Partition` is `Filter` and `Reject`, in values, and not in reads -/
-
-/-- The first result is `Filter(match)` in values, and the second `Reject(match)`,
-for a source that returns. -/
-theorem partition_values_filter {m : α → Bool} {c : Proc α} (hc : c.fin = .returned) (d : Bool) :
-    (partitionRun m d true c).out = (filter m c).out ∧
-      (partitionRun m d false c).out = (reject m c).out := by
-  refine ⟨?_, ?_⟩
-  · rw [out_partitionRun m d true hc, out_filter]
-    exact List.filter_congr (fun v _ => by cases m v <;> rfl)
-  · rw [out_partitionRun m d false hc, reject, out_filter]
-    exact List.filter_congr (fun v _ => by cases m v <;> rfl)
-
-/-- And not in reads: a session that reads both results of `Partition` reads
-the source once, and one that reads `Filter(match)` and `Reject(match)` reads it
-twice. -/
-theorem partition_reads_less_than_filters {m : α → Bool} {c : Proc α} (h : Wf c)
-    (hc : c.fin = .returned) (hpos : 0 < c.nreads) :
-    ((partitionRuns m c false [(true, allTrue), (false, allTrue)]).map (fun r => reads r.1)).sum <
-      reads ((filter m c).trace allTrue).1 + reads ((reject m c).trace allTrue).1 := by
-  rw [partition_session_reads h hc]
-  have e1 : reads ((filter m c).trace allTrue).1 = c.nreads := by
-    rw [trace, run_allTrue]; exact nreads_filter m c
-  have e2 : reads ((reject m c).trace allTrue).1 = c.nreads := by
-    rw [trace, run_allTrue]; exact nreads_filter _ c
-  rw [e1, e2]
-  simp
-  omega
-
-/-! ### The guard: the split ends only when the source returned -/
-
-/-- `Partition` with the split marked as ended before the source is read, as
-a latch set at the start of `split` would. A source cut by its limit then
-keeps what it had read, and the next read yields it as if it were all. -/
-def partitionRunsEarly (m : α → Bool) (c : Proc α) :
-    Bool → List (Bool × (Nat → Bool)) → List (List (Event α) × Outcome)
-  | _, [] => []
-  | d, (sel, a) :: rs => (partitionRun m d sel c).trace a :: partitionRunsEarly m c true rs
-
-theorem partition_ends_after_read_needed :
-    let c : Proc Nat := endless 0 id 3
-    let m : Nat → Bool := fun v => v % 2 == 0
-    (partitionRuns m c false [(true, allTrue), (true, allTrue)]).map
-        (fun r => (reads r.1, yields r.1, r.2)) =
-        [(3, [], .diverged), (3, [], .diverged)] ∧
-      (partitionRunsEarly m c false [(true, allTrue), (true, allTrue)]).map
-        (fun r => (reads r.1, yields r.1, r.2)) =
-        [(3, [], .diverged), (0, [0, 2], .returned)] := by
   decide
 
 end Collect

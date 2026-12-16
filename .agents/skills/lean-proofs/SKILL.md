@@ -95,7 +95,9 @@ A `Call` that is cut by a consumer's break needs `Call.afterBreak`, as a `Proc` 
 
 ## State that outlives a run is a session
 
-A claim of `Remember` or `Partition` is about the runs of one collection, one after another, each against its own consumer, so a model of one run cannot state it. Model the state (`Remember`: how many reads of the source are done; `Partition`: whether the split has ended), the process a run is for that state (`remRun`, `partitionRun`), and the state after the run, which the run's events decide (`partitionNext`). "The source is read once" is then a theorem over every list of consumers (`remember_reads_once`), and each bug that keeps the wrong state has a run that shows it (`remember_keeps`, `partition_ends_after_read_needed`).
+A claim of `Remember` is about the runs of one collection, one after another, each against its own consumer, so a model of one run cannot state it. Model the state (how many reads of the source are done), the process a run is for that state (`remRun`), and the state after the run, which the run's events decide. "The source is read once" is then a theorem over every list of consumers (`remember_reads_once`), and each bug that keeps the wrong state has a run that shows it (`remember_keeps`).
+
+`Partition` is not a session: it reads every value when it is called, and its results are slices. It is a `Call`, as `Eager` is (`partition`, in `GroupsCalls.lean`), and "reads once" is the law that its call reads the source and `Filter` with `Reject` read it twice (`partition_reads_once`, `partition_not_filter_reject`).
 
 ## Check a guard against the true sum, not against `Int`
 
