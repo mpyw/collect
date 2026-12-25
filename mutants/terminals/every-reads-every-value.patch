@@ -3,6 +3,7 @@ terminals: Every reads every value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/every.go b/every.go
+index a20930b0b54a..389cc7104465 100644
 --- a/every.go
 +++ b/every.go
 @@ -3,7 +3,7 @@

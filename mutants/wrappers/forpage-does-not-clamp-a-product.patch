@@ -3,6 +3,7 @@ wrappers: ForPage does not clamp a product
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/for_page.go b/for_page.go
+index e131989f5116..d0a5bcffd16c 100644
 --- a/for_page.go
 +++ b/for_page.go
 @@ -38,8 +38,5 @@

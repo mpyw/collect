@@ -5,6 +5,7 @@ A method that reads ahead reads what the law says, and cuts where it says.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/chunk_by.go b/chunk_by.go
+index 403d75276314..a0a4bf7d73be 100644
 --- a/chunk_by.go
 +++ b/chunk_by.go
 @@ -13,7 +13,7 @@

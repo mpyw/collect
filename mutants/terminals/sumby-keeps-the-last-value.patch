@@ -3,6 +3,7 @@ terminals: SumBy keeps the last value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/sum_by.go b/sum_by.go
+index 579eaf400ce5..92376ea26bb3 100644
 --- a/sum_by.go
 +++ b/sum_by.go
 @@ -6,7 +6,7 @@

@@ -3,6 +3,7 @@ terminals: MustSole does not panic for none
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/must_sole.go b/must_sole.go
+index 8eac2aca77e8..b8d06c8025ae 100644
 --- a/must_sole.go
 +++ b/must_sole.go
 @@ -5,7 +5,7 @@

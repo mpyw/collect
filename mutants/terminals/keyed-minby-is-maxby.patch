@@ -3,6 +3,7 @@ terminals: keyed MinBy is MaxBy
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/min_by.go b/min_by.go
+index f9b43aab554b..9b86e7ca8b05 100644
 --- a/min_by.go
 +++ b/min_by.go
 @@ -30,7 +30,7 @@

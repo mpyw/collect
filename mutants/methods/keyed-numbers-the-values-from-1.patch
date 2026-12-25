@@ -3,6 +3,7 @@ Keyed numbers the values from 1
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/keyed.go b/keyed.go
+index 58cb8d642772..e9ed7d27b9ab 100644
 --- a/keyed.go
 +++ b/keyed.go
 @@ -3,7 +3,7 @@

@@ -3,6 +3,7 @@ wrappers: keyed ForPage starts a page late
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/for_page.go b/for_page.go
+index e131989f5116..9d43ef55368b 100644
 --- a/for_page.go
 +++ b/for_page.go
 @@ -13,7 +13,7 @@

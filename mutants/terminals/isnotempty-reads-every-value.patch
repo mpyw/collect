@@ -3,6 +3,7 @@ terminals: IsNotEmpty reads every value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/is_not_empty.go b/is_not_empty.go
+index af125d82af30..448f04125252 100644
 --- a/is_not_empty.go
 +++ b/is_not_empty.go
 @@ -4,7 +4,7 @@

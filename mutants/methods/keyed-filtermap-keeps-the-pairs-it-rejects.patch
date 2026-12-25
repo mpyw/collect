@@ -3,6 +3,7 @@ keyed FilterMap keeps the pairs it rejects
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/filter_map.go b/filter_map.go
+index fde7bc92a058..9af84d5d392b 100644
 --- a/filter_map.go
 +++ b/filter_map.go
 @@ -25,7 +25,7 @@

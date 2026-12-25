@@ -3,6 +3,7 @@ wrappers: FlipBy goes on after yield returns false
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/flip_by.go b/flip_by.go
+index 1b1943104d3b..b12da9c16763 100644
 --- a/flip_by.go
 +++ b/flip_by.go
 @@ -9,9 +9,7 @@

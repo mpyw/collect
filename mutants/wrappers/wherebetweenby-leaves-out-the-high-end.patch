@@ -3,6 +3,7 @@ wrappers: WhereBetweenBy leaves out the high end
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/where_between_by.go b/where_between_by.go
+index 34b725b66288..6b068e562062 100644
 --- a/where_between_by.go
 +++ b/where_between_by.go
 @@ -7,7 +7,7 @@

@@ -3,6 +3,7 @@ terminals: Search is off by one
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/search.go b/search.go
+index c79d3bd8e612..2a506f8d9edc 100644
 --- a/search.go
 +++ b/search.go
 @@ -5,7 +5,7 @@

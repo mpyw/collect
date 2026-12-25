@@ -3,6 +3,7 @@ terminals: MarshalJSONTo goes on after a value that does not marshal
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/marshal_json_to.go b/marshal_json_to.go
+index 782ffc5cfe48..deb5f06cc6d4 100644
 --- a/marshal_json_to.go
 +++ b/marshal_json_to.go
 @@ -15,9 +15,7 @@

@@ -5,6 +5,7 @@ After yield returns false, a method must return.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
 
 diff --git a/must_ensure.go b/must_ensure.go
+index 10812fcb7bf5..52148150b4ef 100644
 --- a/must_ensure.go
 +++ b/must_ensure.go
 @@ -14,9 +14,7 @@

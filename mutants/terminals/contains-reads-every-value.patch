@@ -3,6 +3,7 @@ terminals: Contains reads every value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/contains.go b/contains.go
+index 3a89b5dfbc46..5005ce96bfdc 100644
 --- a/contains.go
 +++ b/contains.go
 @@ -3,8 +3,7 @@

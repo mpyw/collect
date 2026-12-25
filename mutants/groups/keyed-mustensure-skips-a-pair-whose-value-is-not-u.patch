@@ -5,6 +5,7 @@ MustEnsure is lazy, and panics at the first value that is not a U.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
 
 diff --git a/must_ensure.go b/must_ensure.go
+index 10812fcb7bf5..f39830658e40 100644
 --- a/must_ensure.go
 +++ b/must_ensure.go
 @@ -32,7 +32,7 @@

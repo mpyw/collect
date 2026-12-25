@@ -3,6 +3,7 @@ terminals: Percentage clamps the precision a place too soon
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/percentage.go b/percentage.go
+index 98bf7c08637c..f10b40aadbf4 100644
 --- a/percentage.go
 +++ b/percentage.go
 @@ -39,6 +39,6 @@

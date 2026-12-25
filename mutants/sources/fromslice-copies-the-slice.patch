@@ -5,6 +5,7 @@ Of copies its arguments, FromSlice does not.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
 
 diff --git a/collection.go b/collection.go
+index 448dbfcd444a..ffe7adc0139c 100644
 --- a/collection.go
 +++ b/collection.go
 @@ -62,7 +62,7 @@

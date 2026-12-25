@@ -3,6 +3,7 @@ wrappers: WhereNotInBy keeps what is in the keys
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/where_not_in_by.go b/where_not_in_by.go
+index 4e3c36451edd..ba3f92322565 100644
 --- a/where_not_in_by.go
 +++ b/where_not_in_by.go
 @@ -7,7 +7,7 @@

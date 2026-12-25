@@ -5,6 +5,7 @@ After yield returns false, a method must return.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/filter_map.go b/filter_map.go
+index fde7bc92a058..9f0db3b51585 100644
 --- a/filter_map.go
 +++ b/filter_map.go
 @@ -10,8 +10,8 @@

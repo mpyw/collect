@@ -5,6 +5,7 @@ Times calls f for 1 to n.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
 
 diff --git a/times.go b/times.go
+index 325df4bfb244..5a21d8f0a95b 100644
 --- a/times.go
 +++ b/times.go
 @@ -4,5 +4,5 @@

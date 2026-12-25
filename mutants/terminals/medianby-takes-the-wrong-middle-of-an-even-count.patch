@@ -3,6 +3,7 @@ terminals: MedianBy takes the wrong middle of an even count
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/median_by.go b/median_by.go
+index 6fb0006f9463..e33e015fdbde 100644
 --- a/median_by.go
 +++ b/median_by.go
 @@ -14,7 +14,7 @@

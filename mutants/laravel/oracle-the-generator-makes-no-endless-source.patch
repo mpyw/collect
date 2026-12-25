@@ -5,6 +5,7 @@ The generator must make each shape, and the comparison must compare.
 Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
 
 diff --git a/internal/laraveloracle/oracle_test.go b/internal/laraveloracle/oracle_test.go
+index 7a13dfd78a1b..9c2843fb5004 100644
 --- a/internal/laraveloracle/oracle_test.go
 +++ b/internal/laraveloracle/oracle_test.go
 @@ -549,7 +549,7 @@

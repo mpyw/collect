@@ -5,6 +5,7 @@ RandomN reads every value when it is called, and returns n of them in order.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
 
 diff --git a/random_n.go b/random_n.go
+index c3ee91024a59..b57880dd75a4 100644
 --- a/random_n.go
 +++ b/random_n.go
 @@ -37,7 +37,7 @@

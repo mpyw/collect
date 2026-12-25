@@ -3,6 +3,7 @@ wrappers: Sliding yields a window one value long too soon
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/sliding.go b/sliding.go
+index 5e0d5c3a2e0d..a5cf0be86ba4 100644
 --- a/sliding.go
 +++ b/sliding.go
 @@ -21,7 +21,7 @@

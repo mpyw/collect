@@ -5,6 +5,7 @@ A method reads nothing until it is read.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/map.go b/map.go
+index 08e54c94ccb6..a99b1663f75f 100644
 --- a/map.go
 +++ b/map.go
 @@ -2,6 +2,9 @@

@@ -3,6 +3,7 @@ UniqueBy drops only a key that came just before
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/unique_by.go b/unique_by.go
+index 2eff6ba23a4b..1c95b6d8193d 100644
 --- a/unique_by.go
 +++ b/unique_by.go
 @@ -13,6 +13,7 @@

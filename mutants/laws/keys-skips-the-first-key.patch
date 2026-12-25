@@ -3,6 +3,7 @@ laws: Keys skips the first key
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
 
 diff --git a/keys.go b/keys.go
+index 983102a9c8d2..336b7982398d 100644
 --- a/keys.go
 +++ b/keys.go
 @@ -7,7 +7,11 @@

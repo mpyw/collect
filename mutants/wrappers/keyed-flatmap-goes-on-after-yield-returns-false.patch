@@ -3,6 +3,7 @@ wrappers: keyed FlatMap goes on after yield returns false
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/flat_map.go b/flat_map.go
+index d4ec9d9ace6a..c6f786dc4b94 100644
 --- a/flat_map.go
 +++ b/flat_map.go
 @@ -28,7 +28,7 @@

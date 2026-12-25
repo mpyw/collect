@@ -3,6 +3,7 @@ terminals: ImplodeBy reverses the values
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/implode_by.go b/implode_by.go
+index 2a87cce5dde4..4587b4efaee4 100644
 --- a/implode_by.go
 +++ b/implode_by.go
 @@ -5,7 +5,7 @@

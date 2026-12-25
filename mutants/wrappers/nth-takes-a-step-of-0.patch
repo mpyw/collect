@@ -3,6 +3,7 @@ wrappers: Nth takes a step of 0
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/nth.go b/nth.go
+index ce6a4893aab0..40887adeb035 100644
 --- a/nth.go
 +++ b/nth.go
 @@ -3,7 +3,7 @@

@@ -5,6 +5,7 @@ eq(v, o) has the collection's value first.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/diff_func.go b/diff_func.go
+index 96c9c739f613..01538a40f706 100644
 --- a/diff_func.go
 +++ b/diff_func.go
 @@ -9,7 +9,7 @@

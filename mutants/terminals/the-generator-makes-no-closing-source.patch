@@ -5,6 +5,7 @@ The generator has to make every shape. Its floors fail when one is missing.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/internal/leanmodel/terminals_test.go b/internal/leanmodel/terminals_test.go
+index cfe563ebea85..662535775498 100644
 --- a/internal/leanmodel/terminals_test.go
 +++ b/internal/leanmodel/terminals_test.go
 @@ -434,7 +434,7 @@

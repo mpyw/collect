@@ -3,6 +3,7 @@ groups: groupsOf puts a value at the front of its group
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
 
 diff --git a/collection.go b/collection.go
+index 448dbfcd444a..5bc18d3a25ce 100644
 --- a/collection.go
 +++ b/collection.go
 @@ -344,7 +344,7 @@

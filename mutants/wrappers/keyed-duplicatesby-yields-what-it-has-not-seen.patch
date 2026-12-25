@@ -5,6 +5,7 @@ DuplicatesBy yields from the second time of a key.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/duplicates_by.go b/duplicates_by.go
+index 501868079093..fa1b76cf381e 100644
 --- a/duplicates_by.go
 +++ b/duplicates_by.go
 @@ -33,7 +33,7 @@

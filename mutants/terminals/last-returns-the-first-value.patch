@@ -3,6 +3,7 @@ terminals: Last returns the first value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/last.go b/last.go
+index 3c7cf2028468..eae5faf20d73 100644
 --- a/last.go
 +++ b/last.go
 @@ -9,8 +9,10 @@

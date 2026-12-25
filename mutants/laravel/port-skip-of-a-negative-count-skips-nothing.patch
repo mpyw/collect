@@ -7,6 +7,7 @@ in collect makes collect differ.
 Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
 
 diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..6ea45c56bf05 100644
 --- a/proof/Collect/Laravel.lean
 +++ b/proof/Collect/Laravel.lean
 @@ -101,7 +101,7 @@

@@ -3,6 +3,7 @@ wrappers: Entries counts from one
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/entries.go b/entries.go
+index cccd14f5e987..25ea3059e2c4 100644
 --- a/entries.go
 +++ b/entries.go
 @@ -5,7 +5,7 @@

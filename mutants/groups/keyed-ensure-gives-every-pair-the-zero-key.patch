@@ -5,6 +5,7 @@ Ensure reads up to the first value that is not a U and returns the error.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
 
 diff --git a/ensure.go b/ensure.go
+index d553f684e83c..ad9ddfc02bb8 100644
 --- a/ensure.go
 +++ b/ensure.go
 @@ -32,7 +32,9 @@

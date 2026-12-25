@@ -3,6 +3,7 @@ state: Remember reads the source again after its end
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanState$' ./internal/leanmodel/
 
 diff --git a/remember.go b/remember.go
+index 1888f0888e7a..53fcb93a753c 100644
 --- a/remember.go
 +++ b/remember.go
 @@ -81,7 +81,7 @@

@@ -3,6 +3,7 @@ wrappers: ForPage does not clamp the page after math.MinInt
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/for_page.go b/for_page.go
+index e131989f5116..fa2ed351864c 100644
 --- a/for_page.go
 +++ b/for_page.go
 @@ -31,7 +31,7 @@

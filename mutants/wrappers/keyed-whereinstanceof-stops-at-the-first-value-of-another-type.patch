@@ -3,6 +3,7 @@ wrappers: keyed WhereInstanceOf stops at the first value of another type
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/where_instance_of.go b/where_instance_of.go
+index d35f975bf4cd..eeb00a852e0e 100644
 --- a/where_instance_of.go
 +++ b/where_instance_of.go
 @@ -24,7 +24,7 @@

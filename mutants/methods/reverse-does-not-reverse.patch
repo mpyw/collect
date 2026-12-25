@@ -6,6 +6,7 @@ the law says.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/reverse.go b/reverse.go
+index a96eb4f59246..38f31962cc37 100644
 --- a/reverse.go
 +++ b/reverse.go
 @@ -7,7 +7,7 @@

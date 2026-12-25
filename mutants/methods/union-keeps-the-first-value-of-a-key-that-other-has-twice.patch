@@ -6,6 +6,7 @@ laws say, and returns when yield returns false.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/union.go b/union.go
+index 54e24dbb9277..1c7a6a771c77 100644
 --- a/union.go
 +++ b/union.go
 @@ -16,7 +16,7 @@

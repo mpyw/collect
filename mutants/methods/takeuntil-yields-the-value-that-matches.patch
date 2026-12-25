@@ -3,6 +3,7 @@ TakeUntil yields the value that matches
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/take_until.go b/take_until.go
+index 9d500344a369..9b24f54956b5 100644
 --- a/take_until.go
 +++ b/take_until.go
 @@ -8,7 +8,7 @@

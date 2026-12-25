@@ -3,6 +3,7 @@ wrappers: Nth does not take the last values for a negative offset
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/nth.go b/nth.go
+index ce6a4893aab0..721f28fe44f4 100644
 --- a/nth.go
 +++ b/nth.go
 @@ -8,7 +8,7 @@

@@ -7,6 +7,7 @@ in collect makes collect differ.
 Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
 
 diff --git a/avg_by.go b/avg_by.go
+index bfb405dc08bc..2a2f8fd09182 100644
 --- a/avg_by.go
 +++ b/avg_by.go
 @@ -16,7 +16,7 @@

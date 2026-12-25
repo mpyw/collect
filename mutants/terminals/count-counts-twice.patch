@@ -3,6 +3,7 @@ terminals: Count counts twice
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/count.go b/count.go
+index 0d31b3667ef5..2c1fff0bb74e 100644
 --- a/count.go
 +++ b/count.go
 @@ -6,6 +6,7 @@

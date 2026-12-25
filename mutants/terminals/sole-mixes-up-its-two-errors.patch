@@ -3,6 +3,7 @@ terminals: Sole mixes up its two errors
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/sole.go b/sole.go
+index 84775de4ccd5..dc798dd1a0ee 100644
 --- a/sole.go
 +++ b/sole.go
 @@ -8,7 +8,7 @@

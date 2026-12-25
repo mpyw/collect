@@ -3,6 +3,7 @@ terminals: IsEmpty goes on after the first value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/is_empty.go b/is_empty.go
+index 9b3bda73cb02..5c0e11dce0b5 100644
 --- a/is_empty.go
 +++ b/is_empty.go
 @@ -7,12 +7,11 @@

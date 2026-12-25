@@ -5,6 +5,7 @@ Only stops as soon as it has every key, and reads nothing for no keys.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/only.go b/only.go
+index 9eaaa7ff2154..191613e08863 100644
 --- a/only.go
 +++ b/only.go
 @@ -11,7 +11,7 @@

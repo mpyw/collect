@@ -3,6 +3,7 @@ wrappers: ForPage clamps every negative size of a page before the first
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/for_page.go b/for_page.go
+index e131989f5116..ef84edf5ce72 100644
 --- a/for_page.go
 +++ b/for_page.go
 @@ -34,7 +34,7 @@

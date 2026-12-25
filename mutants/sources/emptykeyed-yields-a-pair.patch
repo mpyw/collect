@@ -5,6 +5,7 @@ Empty and EmptyKeyed yield nothing.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
 
 diff --git a/empty.go b/empty.go
+index f2625703f4de..9c1a4a6843cf 100644
 --- a/empty.go
 +++ b/empty.go
 @@ -10,5 +10,5 @@

@@ -5,6 +5,7 @@ When, Unless, PipeThrough and Pipe apply what they are given.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/unless.go b/unless.go
+index 19b229f37250..c76569cdbdc5 100644
 --- a/unless.go
 +++ b/unless.go
 @@ -9,5 +9,5 @@

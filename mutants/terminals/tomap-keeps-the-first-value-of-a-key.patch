@@ -3,6 +3,7 @@ terminals: ToMap keeps the first value of a key
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/to_map.go b/to_map.go
+index 6331a2f8ef34..69b3e5ed6c44 100644
 --- a/to_map.go
 +++ b/to_map.go
 @@ -7,5 +7,11 @@

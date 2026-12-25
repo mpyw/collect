@@ -3,6 +3,7 @@ terminals: Before returns the value that matched
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/before.go b/before.go
+index 21aa427f7a59..04b44b92332a 100644
 --- a/before.go
 +++ b/before.go
 @@ -10,7 +10,8 @@

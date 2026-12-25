@@ -5,6 +5,7 @@ FromMap yields every pair of the map.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
 
 diff --git a/collection.go b/collection.go
+index 448dbfcd444a..3230b0517ce3 100644
 --- a/collection.go
 +++ b/collection.go
 @@ -92,7 +92,18 @@

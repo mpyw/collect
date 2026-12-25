@@ -3,6 +3,7 @@ terminals: Percentage rounds down
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/percentage.go b/percentage.go
+index 98bf7c08637c..d645b8978e3c 100644
 --- a/percentage.go
 +++ b/percentage.go
 @@ -40,5 +40,5 @@

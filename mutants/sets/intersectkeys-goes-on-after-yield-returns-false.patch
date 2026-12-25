@@ -5,6 +5,7 @@ After yield returns false, a method must return.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/intersect_keys.go b/intersect_keys.go
+index 8ec18fa8a2fd..caceccdc04e1 100644
 --- a/intersect_keys.go
 +++ b/intersect_keys.go
 @@ -13,8 +13,8 @@

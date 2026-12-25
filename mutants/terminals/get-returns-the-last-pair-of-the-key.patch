@@ -3,6 +3,7 @@ terminals: Get returns the last pair of the key
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/get.go b/get.go
+index c8fbe8deffb4..9142fdbed718 100644
 --- a/get.go
 +++ b/get.go
 @@ -4,6 +4,6 @@

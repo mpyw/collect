@@ -3,6 +3,7 @@ laws: Reject keeps what it should drop
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
 
 diff --git a/reject.go b/reject.go
+index 306c331fac6d..206422636194 100644
 --- a/reject.go
 +++ b/reject.go
 @@ -2,7 +2,7 @@

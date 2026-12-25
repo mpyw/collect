@@ -6,6 +6,7 @@ a difference from the Go side.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..35793cb69da9 100644
 --- a/proof/Main.lean
 +++ b/proof/Main.lean
 @@ -772,7 +772,7 @@

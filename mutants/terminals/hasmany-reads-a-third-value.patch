@@ -3,6 +3,7 @@ terminals: HasMany reads a third value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/has_many.go b/has_many.go
+index f7e8122fcf19..42f4c775d6ea 100644
 --- a/has_many.go
 +++ b/has_many.go
 @@ -4,7 +4,7 @@

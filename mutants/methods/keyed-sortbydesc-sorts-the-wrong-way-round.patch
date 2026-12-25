@@ -6,6 +6,7 @@ the law says.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/sort_by_desc.go b/sort_by_desc.go
+index d926725e6936..ab4218ba7c12 100644
 --- a/sort_by_desc.go
 +++ b/sort_by_desc.go
 @@ -29,7 +29,7 @@

@@ -5,6 +5,7 @@ The set is of other, whole, and it is read before the collection.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/intersect_keys.go b/intersect_keys.go
+index 8ec18fa8a2fd..b12c2f14c262 100644
 --- a/intersect_keys.go
 +++ b/intersect_keys.go
 @@ -5,6 +5,8 @@

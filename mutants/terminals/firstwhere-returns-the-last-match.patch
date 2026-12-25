@@ -3,6 +3,7 @@ terminals: FirstWhere returns the last match
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/first_where.go b/first_where.go
+index 95824556ce92..402c4be76bb4 100644
 --- a/first_where.go
 +++ b/first_where.go
 @@ -3,7 +3,7 @@

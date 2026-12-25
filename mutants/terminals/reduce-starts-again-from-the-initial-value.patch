@@ -3,6 +3,7 @@ terminals: Reduce starts again from the initial value
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/reduce.go b/reduce.go
+index 75dd4a1d829f..6aaff8aa26e4 100644
 --- a/reduce.go
 +++ b/reduce.go
 @@ -6,7 +6,7 @@

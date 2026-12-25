@@ -5,6 +5,7 @@ A check of a law fails on a law that is false of Go.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
 
 diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+index e625fc2b41d6..e58f6698d242 100644
 --- a/internal/leanmodel/laws_test.go
 +++ b/internal/leanmodel/laws_test.go
 @@ -423,7 +423,7 @@

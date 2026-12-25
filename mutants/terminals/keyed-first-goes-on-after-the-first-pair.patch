@@ -3,6 +3,7 @@ terminals: keyed First goes on after the first pair
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
 
 diff --git a/first.go b/first.go
+index 95b8c8be869e..b16e4896137f 100644
 --- a/first.go
 +++ b/first.go
 @@ -16,9 +16,19 @@

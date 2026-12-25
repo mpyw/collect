@@ -3,6 +3,7 @@ wrappers: keyed Nth counts from one
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
 
 diff --git a/nth.go b/nth.go
+index ce6a4893aab0..2b2dc0a83172 100644
 --- a/nth.go
 +++ b/nth.go
 @@ -26,7 +26,7 @@

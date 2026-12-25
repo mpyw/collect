@@ -3,6 +3,7 @@ laws: Concat drops its last source
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
 
 diff --git a/concat.go b/concat.go
+index ee2c148f3db6..13cb1ae67935 100644
 --- a/concat.go
 +++ b/concat.go
 @@ -8,7 +8,7 @@

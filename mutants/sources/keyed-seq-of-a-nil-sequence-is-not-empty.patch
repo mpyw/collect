@@ -5,6 +5,7 @@ A nil sequence is empty.
 Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
 
 diff --git a/seq.go b/seq.go
+index 423fd0e25be3..9bb19fd136d5 100644
 --- a/seq.go
 +++ b/seq.go
 @@ -20,7 +20,7 @@

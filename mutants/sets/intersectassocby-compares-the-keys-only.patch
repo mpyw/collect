@@ -6,6 +6,7 @@ value is not that one.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/intersect_assoc_by.go b/intersect_assoc_by.go
+index 286b5c1be0dd..01c3fd8ba8a9 100644
 --- a/intersect_assoc_by.go
 +++ b/intersect_assoc_by.go
 @@ -14,7 +14,7 @@

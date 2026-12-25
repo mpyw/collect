@@ -3,6 +3,7 @@ IntersectFunc keeps the values that equal none
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/intersect_func.go b/intersect_func.go
+index d444ad57fb7d..a7268b40fcc3 100644
 --- a/intersect_func.go
 +++ b/intersect_func.go
 @@ -10,7 +10,7 @@
