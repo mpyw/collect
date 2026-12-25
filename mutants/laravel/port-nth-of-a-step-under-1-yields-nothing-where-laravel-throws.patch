@@ -1,0 +1,20 @@
+laravel port: nth of a step under 1 yields nothing, where Laravel throws
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -192,7 +192,7 @@
+ /-- `LazyCollection::nth`, LazyCollection.php:920-937. A `$step` under 1
+ throws when it is called. The loop ranges over `$this->slice($offset)`. -/
+ def nth (step offset : Int) (c : Proc KV) : Option (Proc KV) :=
+-  if step < 1 then none
++  if step < 1 then some .done
+   else some (forRange (nthBody step) (fun _ => .done) (slice offset none c) (0, 0))
+ 
+ /-- `Collection::multiply`, Collection.php:923-932:

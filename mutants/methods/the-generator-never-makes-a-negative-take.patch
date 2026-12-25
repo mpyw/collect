@@ -1,0 +1,18 @@
+the generator never makes a negative Take
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -429,7 +429,7 @@
+ 	}
+ 	switch name {
+ 	case "take":
+-		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, 5, -1, -2, -3, -length-1, math.MinInt, math.MaxInt)
++		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, 5, math.MaxInt)
+ 	case "skip":
+ 		op.n = leanIntArg(r, 0, 1, 2, 3, length, length+1, -1, -2, math.MinInt, math.MaxInt)
+ 	case "map", "sortBy", "sortByDesc", "uniqueBy":

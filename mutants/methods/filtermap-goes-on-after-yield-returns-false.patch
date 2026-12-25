@@ -1,0 +1,20 @@
+FilterMap goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/filter_map.go b/filter_map.go
+--- a/filter_map.go
++++ b/filter_map.go
+@@ -10,8 +10,8 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if u, ok := f(v); ok && !yield(u) {
+-				return
++			if u, ok := f(v); ok {
++				yield(u)
+ 			}
+ 		}
+ 	}

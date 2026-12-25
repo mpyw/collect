@@ -1,0 +1,20 @@
+groups: keyed Ensure gives every pair the zero key
+
+Ensure reads up to the first value that is not a U and returns the error.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/ensure.go b/ensure.go
+--- a/ensure.go
++++ b/ensure.go
+@@ -32,7 +32,9 @@
+ 			if err != nil {
+ 				return nil, err
+ 			}
+-			ks, us = append(ks, k), append(us, u)
++			var zero K
++		_ = k
++		ks, us = append(ks, zero), append(us, u)
+ 		}
+ 	}
+ 	return keyedOf(ks, us), nil

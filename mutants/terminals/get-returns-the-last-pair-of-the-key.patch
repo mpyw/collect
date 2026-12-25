@@ -1,0 +1,15 @@
+terminals: Get returns the last pair of the key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/get.go b/get.go
+--- a/get.go
++++ b/get.go
+@@ -4,6 +4,6 @@
+ // is none. It reads no pair past that one. Note that [KeyedCollection.ToMap]
+ // keeps the last value of a key instead.
+ func (c KeyedCollection[K, V]) Get(k K) (V, bool) {
+-	_, v, ok := c.FirstWhere(func(key K, _ V) bool { return key == k })
++	_, v, ok := c.Filter(func(key K, _ V) bool { return key == k }).Last()
+ 	return v, ok
+ }

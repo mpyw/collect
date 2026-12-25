@@ -1,0 +1,18 @@
+groups: the generator never makes an endless source
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -498,7 +498,7 @@
+ 	case 5:
+ 		src, tags = leanGenList(r, world, 3+r.IntN(5))
+ 	case 6:
+-		src, tags = leanGenEndless(r)
++		src, tags = leanGenList(r, world, 3)
+ 	case 7:
+ 		src, tags = leanGenList(r, world, 8+r.IntN(3))
+ 		for i := range src.ints {

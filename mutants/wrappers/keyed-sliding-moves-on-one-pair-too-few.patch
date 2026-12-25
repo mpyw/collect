@@ -1,0 +1,16 @@
+wrappers: keyed Sliding moves on one pair too few
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sliding.go b/sliding.go
+--- a/sliding.go
++++ b/sliding.go
+@@ -67,7 +67,7 @@
+ 				ks, vs, skip = ks[:0], vs[:0], step-size
+ 				continue
+ 			}
+-			ks, vs = append(ks[:0], ks[step:]...), append(vs[:0], vs[step:]...)
++			ks, vs = append(ks[:0], ks[step:]...), append(vs[:0], vs[step-1:]...)
+ 		}
+ 	}
+ }

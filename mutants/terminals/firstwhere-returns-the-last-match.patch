@@ -1,0 +1,16 @@
+terminals: FirstWhere returns the last match
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/first_where.go b/first_where.go
+--- a/first_where.go
++++ b/first_where.go
+@@ -3,7 +3,7 @@
+ // FirstWhere returns the first value for which match returns true. It is
+ // false if there is none. It reads no value past that one.
+ func (c Collection[T]) FirstWhere(match func(T) bool) (T, bool) {
+-	return c.Filter(match).First()
++	return c.Filter(match).Last()
+ }
+ 
+ // FirstWhere returns the first pair for which match returns true. It is

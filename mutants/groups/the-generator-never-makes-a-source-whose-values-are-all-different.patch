@@ -1,0 +1,22 @@
+groups: the generator never makes a source whose values are all different
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -502,10 +502,10 @@
+ 	case 7:
+ 		src, tags = leanGenList(r, world, 8+r.IntN(3))
+ 		for i := range src.ints {
+-			src.ints[i] = i - 2
++			src.ints[i] = 7
+ 		}
+ 		for i := range src.pairs {
+-			src.pairs[i][1] = i - 2
++			src.pairs[i][1] = 7
+ 		}
+ 	default:
+ 		src, tags = leanGenList(r, world, 4+r.IntN(3))

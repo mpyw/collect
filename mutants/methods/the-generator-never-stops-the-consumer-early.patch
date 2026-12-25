@@ -1,0 +1,18 @@
+the generator never stops the consumer early
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -633,7 +633,7 @@
+ 		// Every position of an early stop, and one past the end. A method
+ 		// that repeats or pads yields more than its source has, and the
+ 		// positions go as far as that.
+-		for stop := -1; stop <= leanStopBound(ops, src.length())+1; stop++ {
++		for stop := -1; stop < 0; stop++ {
+ 			c := req
+ 			stopTags := append([]string(nil), tags...)
+ 			if stop < 0 {

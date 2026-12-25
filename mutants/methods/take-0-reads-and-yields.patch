@@ -1,0 +1,19 @@
+Take(0) reads and yields
+
+Take(n) reads at most n values.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/take.go b/take.go
+--- a/take.go
++++ b/take.go
+@@ -19,9 +19,6 @@
+ 		}
+ 	}
+ 	return func(yield func(T) bool) {
+-		if n == 0 {
+-			return
+-		}
+ 		i := 0
+ 		if c == nil {
+ 			return

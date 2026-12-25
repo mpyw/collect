@@ -1,0 +1,20 @@
+DiffAssocBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_assoc_by.go b/diff_assoc_by.go
+--- a/diff_assoc_by.go
++++ b/diff_assoc_by.go
+@@ -17,9 +17,7 @@
+ 			if e, ok := theirs[k]; ok && e == f(v) {
+ 				continue
+ 			}
+-			if !yield(k, v) {
+-				return
+-			}
++			yield(k, v)
+ 		}
+ 	}
+ }

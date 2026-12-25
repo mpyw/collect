@@ -1,0 +1,19 @@
+Pad adds one value too many
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/pad.go b/pad.go
+--- a/pad.go
++++ b/pad.go
+@@ -35,7 +35,7 @@
+ 				n++
+ 			}
+ 		}
+-		for ; n < size; n++ {
++		for ; n <= size; n++ {
+ 			if !yield(v) {
+ 				return
+ 			}

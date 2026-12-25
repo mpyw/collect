@@ -1,0 +1,18 @@
+sources: FromSlice copies the slice
+
+Of copies its arguments, FromSlice does not.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/collection.go b/collection.go
+--- a/collection.go
++++ b/collection.go
+@@ -62,7 +62,7 @@
+ // FromSlice returns a collection that reads s, with no copy. Each read sees
+ // s as it is then, as [slices.Values] does. [Of] copies instead.
+ func FromSlice[T any](s []T) Collection[T] {
+-	return Collection[T](slices.Values(s))
++	return Collection[T](slices.Values(slices.Clone(s)))
+ }
+ 
+ // FromSeq returns a collection that reads seq. A nil seq is empty.

@@ -1,0 +1,18 @@
+groups: Ensure drops the values that are not U
+
+Ensure reads up to the first value that is not a U and returns the error.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/ensure.go b/ensure.go
+--- a/ensure.go
++++ b/ensure.go
+@@ -10,7 +10,7 @@
+ 		for v := range c {
+ 			u, err := asType[T, U](v)
+ 			if err != nil {
+-				return nil, err
++				continue
+ 			}
+ 			all = append(all, u)
+ 		}

@@ -1,0 +1,16 @@
+wrappers: Entries counts from one
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/entries.go b/entries.go
+--- a/entries.go
++++ b/entries.go
+@@ -5,7 +5,7 @@
+ // Go infers it, as with [Collection.Chunk].
+ func (c Collection[T]) Entries[E interface{ Entry[int, T] }]() Collection[E] {
+ 	return func(yield func(E) bool) {
+-		i := 0
++		i := 1
+ 		if c == nil {
+ 			return
+ 		}

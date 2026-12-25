@@ -1,0 +1,19 @@
+Multiply reads the source again for each copy
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/multiply.go b/multiply.go
+--- a/multiply.go
++++ b/multiply.go
+@@ -21,7 +21,7 @@
+ 			return
+ 		}
+ 		for range n - 1 {
+-			for _, v := range read {
++			for v := range c.Seq() {
+ 				if !yield(v) {
+ 					return
+ 				}

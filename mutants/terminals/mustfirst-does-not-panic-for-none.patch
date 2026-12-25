@@ -1,0 +1,19 @@
+terminals: MustFirst does not panic for none
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/must_first.go b/must_first.go
+--- a/must_first.go
++++ b/must_first.go
+@@ -4,10 +4,7 @@
+ // there is none, as Laravel's firstOrFail throws. It reads at most one.
+ // [Collection.First] reports the absence instead.
+ func (c Collection[T]) MustFirst() T {
+-	v, ok := c.First()
+-	if !ok {
+-		panic(ErrItemNotFound)
+-	}
++	v, _ := c.First()
+ 	return v
+ }
+ 

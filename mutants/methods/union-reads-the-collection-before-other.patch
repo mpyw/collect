@@ -1,0 +1,19 @@
+Union reads the collection before other
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/union.go b/union.go
+--- a/union.go
++++ b/union.go
+@@ -8,6 +8,8 @@
+ 	return func(yield func(K, V) bool) {
+ 		// A pair of other is found by its position, not by looking its key
+ 		// up again, so a NaN key keeps its value.
++		for range c.Seq() {
++		}
+ 		index := map[K]int{}
+ 		var (
+ 			ks   []K

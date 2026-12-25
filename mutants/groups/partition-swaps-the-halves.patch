@@ -1,0 +1,18 @@
+groups: Partition swaps the halves
+
+Partition reads every value when it is called, into two halves.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/partition.go b/partition.go
+--- a/partition.go
++++ b/partition.go
+@@ -16,7 +16,7 @@
+ 			}
+ 		}
+ 	}
+-	return FromSlice(in), FromSlice(out)
++	return FromSlice(out), FromSlice(in)
+ }
+ 
+ // Partition returns the pairs for which match returns true, and those for

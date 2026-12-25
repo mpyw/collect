@@ -1,0 +1,18 @@
+groups: Shuffle drops its last value
+
+Shuffle yields what it read, each value once.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/shuffle.go b/shuffle.go
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -8,7 +8,7 @@
+ 	return func(yield func(T) bool) {
+ 		all := c.All()
+ 		rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
+-		for _, v := range all {
++		for _, v := range all[:max(len(all)-1, 0)] {
+ 			if !yield(v) {
+ 				return
+ 			}

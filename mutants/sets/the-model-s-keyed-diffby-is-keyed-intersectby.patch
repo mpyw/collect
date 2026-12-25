@@ -1,0 +1,19 @@
+the model's keyed DiffBy is keyed IntersectBy
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -410,7 +410,7 @@
+     pure (answer toString ((chain (← opsOf intOp j) (Proc.intersectFunc (← eqOf j) c o)).trace a) 0)
+   | "diffByKeyed" =>
+     let (c, o) ← two (← pairs)
+-    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffByKeyed (← keyFnOf j) c o)).trace a) 0)
++    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.intersectByKeyed (← keyFnOf j) c o)).trace a) 0)
+   | "intersectByKeyed" =>
+     let (c, o) ← two (← pairs)
+     pure (answer showPair

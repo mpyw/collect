@@ -1,0 +1,18 @@
+laravel oracle: the generator makes no endless source
+
+The generator must make each shape, and the comparison must compare.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/internal/laraveloracle/oracle_test.go b/internal/laraveloracle/oracle_test.go
+--- a/internal/laraveloracle/oracle_test.go
++++ b/internal/laraveloracle/oracle_test.go
+@@ -549,7 +549,7 @@
+ }
+ 
+ func (g gen) source() source {
+-	if g.r.IntN(5) == 0 {
++	if g.r.IntN(5) < 0 {
+ 		return source{Kind: "endless", Start: g.between(-3, 3), Step: g.between(-2, 3), Limit: 30}
+ 	}
+ 	n := g.r.IntN(9)

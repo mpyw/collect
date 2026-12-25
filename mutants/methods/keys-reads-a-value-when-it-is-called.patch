@@ -1,0 +1,19 @@
+Keys reads a value when it is called
+
+A method reads nothing until it is read.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/keys.go b/keys.go
+--- a/keys.go
++++ b/keys.go
+@@ -3,6 +3,9 @@
+ // Keys returns the keys without their values. A key that comes more than
+ // once is there each time.
+ func (c KeyedCollection[K, V]) Keys() Collection[K] {
++	for range c.Seq() {
++		break
++	}
+ 	return func(yield func(K) bool) {
+ 		if c == nil {
+ 			return

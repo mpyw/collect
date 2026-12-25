@@ -1,0 +1,19 @@
+the model reads the equality of DiffFunc the wrong way round
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -349,7 +349,7 @@
+   match (← j.getObjValAs? String "eq") with
+   | "eq" => pure fun a b => decide (a = b)
+   | "sameParity" => pure fun a b => Int.tmod a 2 == Int.tmod b 2
+-  | "lt" => pure fun a b => decide (a < b)
++  | "lt" => pure fun a b => decide (b < a)
+   | "always" => pure fun _ _ => true
+   | "never" => pure fun _ _ => false
+   | other => throw s!"unknown equality {other}"

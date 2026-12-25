@@ -1,0 +1,20 @@
+laravel: Skip skips one value more
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/skip.go b/skip.go
+--- a/skip.go
++++ b/skip.go
+@@ -9,7 +9,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if i < n {
++			if i <= n {
+ 				i++
+ 				continue
+ 			}

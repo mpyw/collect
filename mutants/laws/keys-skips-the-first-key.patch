@@ -1,0 +1,19 @@
+laws: Keys skips the first key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/keys.go b/keys.go
+--- a/keys.go
++++ b/keys.go
+@@ -7,7 +7,11 @@
+ 		if c == nil {
+ 			return
+ 		}
++		i := 0
+ 		for k := range c {
++			if i++; i == 1 {
++				continue
++			}
+ 			if !yield(k) {
+ 				return
+ 			}

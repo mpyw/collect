@@ -1,0 +1,16 @@
+wrappers: Nth keeps the values before the offset step
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/nth.go b/nth.go
+--- a/nth.go
++++ b/nth.go
+@@ -11,7 +11,7 @@
+ 		from = c.Take(offset)
+ 	}
+ 	return from.Keyed().
+-		Filter(func(i int, _ T) bool { return i%step == 0 }).
++		Filter(func(i int, _ T) bool { return i%step == step-1 }).
+ 		Values()
+ }
+ 

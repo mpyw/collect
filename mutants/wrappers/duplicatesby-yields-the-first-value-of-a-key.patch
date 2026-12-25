@@ -1,0 +1,17 @@
+wrappers: DuplicatesBy yields the first value of a key
+
+DuplicatesBy yields from the second time of a key.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/duplicates_by.go b/duplicates_by.go
+--- a/duplicates_by.go
++++ b/duplicates_by.go
+@@ -13,7 +13,6 @@
+ 			k := f(v)
+ 			if _, ok := seen[k]; !ok {
+ 				seen[k] = struct{}{}
+-				continue
+ 			}
+ 			if !yield(k) {
+ 				return

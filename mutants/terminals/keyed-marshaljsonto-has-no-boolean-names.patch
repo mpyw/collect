@@ -1,0 +1,16 @@
+terminals: keyed MarshalJSONTo has no boolean names
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/marshal_json_to.go b/marshal_json_to.go
+--- a/marshal_json_to.go
++++ b/marshal_json_to.go
+@@ -63,7 +63,7 @@
+ 	switch name := jsontext.Value(raw); name.Kind() {
+ 	case '"':
+ 		return name, nil
+-	case '0', 't', 'f':
++	case '0':
+ 		return jsontext.Value(`"` + string(raw) + `"`), nil
+ 	default:
+ 		return nil, fmt.Errorf("%w: a key of type %T is not a JSON string, number or boolean: %s", ErrUnsupportedKey, k, raw)

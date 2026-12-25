@@ -1,0 +1,17 @@
+groups: keyed Shuffle moves the values and not the keys
+
+Shuffle yields what it read, each value once.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/shuffle.go b/shuffle.go
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -22,7 +22,6 @@
+ 	return func(yield func(K, V) bool) {
+ 		ks, vs := pairsOf(c)
+ 		rand.Shuffle(len(ks), func(i, j int) {
+-			ks[i], ks[j] = ks[j], ks[i]
+ 			vs[i], vs[j] = vs[j], vs[i]
+ 		})
+ 		for k, v := range keyedOf(ks, vs).Seq() {

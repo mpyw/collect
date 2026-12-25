@@ -1,0 +1,18 @@
+groups: Eager reads only the first value
+
+Eager reads every value when it is called.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/eager.go b/eager.go
+--- a/eager.go
++++ b/eager.go
+@@ -3,7 +3,7 @@
+ // Eager reads every value now, and returns a collection of them. The new
+ // collection can be read any number of times, as one from [Of] can.
+ func (c Collection[T]) Eager() Collection[T] {
+-	return FromSlice(c.All())
++	return FromSlice(c.Take(1).All())
+ }
+ 
+ // Eager reads every pair now, and returns a collection of them, in order

@@ -1,0 +1,19 @@
+keyed SortByDesc sorts the wrong way round
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/sort_by_desc.go b/sort_by_desc.go
+--- a/sort_by_desc.go
++++ b/sort_by_desc.go
+@@ -29,7 +29,7 @@
+ // first, and calls f once for each, in order.
+ func (c KeyedCollection[K, V]) SortByDesc[O cmp.Ordered](f func(K, V) O) KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
+-		sorted := sortByKeys(sortByPairs(c), func(e Entry[K, V]) O { return f(e.Key, e.Value) }, true)
++		sorted := sortByKeys(sortByPairs(c), func(e Entry[K, V]) O { return f(e.Key, e.Value) }, false)
+ 		for _, e := range sorted {
+ 			if !yield(e.value.Key, e.value.Value) {
+ 				return

@@ -1,0 +1,19 @@
+the model swaps the sources of a method over two
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -362,7 +362,7 @@
+   let pairs := multiSources j (fun i v => ((i : Int) % 3, v)) pairOfJson pairOp
+   let two {β : Type} (l : List β) : Except String (β × β) :=
+     match l with
+-    | [x, y] => pure (x, y)
++    | [x, y] => pure (y, x)
+     | _ => throw "this method takes two sources"
+   match (← j.getObjValAs? String "method") with
+   | "concat" =>

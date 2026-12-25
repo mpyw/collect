@@ -1,0 +1,20 @@
+groups: Partition stops keeping the values that fail match after two
+
+Partition reads every value when it is called, into two halves.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/partition.go b/partition.go
+--- a/partition.go
++++ b/partition.go
+@@ -12,8 +12,10 @@
+ 			if match(v) {
+ 				in = append(in, v)
+ 			} else {
++				if len(out) < 2 {
+ 				out = append(out, v)
+ 			}
++			}
+ 		}
+ 	}
+ 	return FromSlice(in), FromSlice(out)

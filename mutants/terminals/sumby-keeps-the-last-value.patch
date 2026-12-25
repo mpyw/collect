@@ -1,0 +1,16 @@
+terminals: SumBy keeps the last value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/sum_by.go b/sum_by.go
+--- a/sum_by.go
++++ b/sum_by.go
+@@ -6,7 +6,7 @@
+ 	var sum N
+ 	if c != nil {
+ 		for v := range c {
+-			sum += f(v)
++			sum = f(v)
+ 		}
+ 	}
+ 	return sum

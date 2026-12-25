@@ -1,0 +1,18 @@
+laravel oracle: the generator never makes a negative count for Take or Skip
+
+The generator must make each shape, and the comparison must compare.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/internal/laraveloracle/oracle_test.go b/internal/laraveloracle/oracle_test.go
+--- a/internal/laraveloracle/oracle_test.go
++++ b/internal/laraveloracle/oracle_test.go
+@@ -574,7 +574,7 @@
+ 	case "filter", "reject", "takeWhile", "takeUntil", "skipWhile", "skipUntil":
+ 		o.Pred = g.pred(0)
+ 	case "take", "skip":
+-		o.N = g.between(-4, 6)
++		o.N = g.between(0, 6)
+ 	case "nth":
+ 		o.Step, o.Offset = g.between(-1, 3), g.between(-3, 3)
+ 	case "multiply":

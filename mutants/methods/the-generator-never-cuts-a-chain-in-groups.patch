@@ -1,0 +1,18 @@
+the generator never cuts a chain in groups
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -621,7 +621,7 @@
+ 		// kind in turn, and in the seq world every other round of them with
+ 		// FlatMap of the identity after it. The rest end as a keyed
+ 		// collection can: in its pairs, keys or values.
+-		if i%2 == 1 {
++		if i%2 == 3 {
+ 			g := leanGenGroup(r, leanGroupKinds[(i/2)%len(leanGroupKinds)], keyed, src.length())
+ 			req.Group = &g
+ 			req.Flatten = !keyed && (i/2/len(leanGroupKinds))%2 == 1

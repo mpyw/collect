@@ -1,0 +1,19 @@
+MustCombine does not panic for more values than keys
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/must_combine.go b/must_combine.go
+--- a/must_combine.go
++++ b/must_combine.go
+@@ -22,8 +22,5 @@
+ 				return
+ 			}
+ 		}
+-		if _, ok := next(); ok {
+-			panic(fmt.Errorf("%w: more values than keys", ErrLengthMismatch))
+-		}
+ 	}
+ }

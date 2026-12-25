@@ -1,0 +1,18 @@
+laws: the generator never fuses Filter after Map
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+--- a/internal/leanmodel/laws_test.go
++++ b/internal/leanmodel/laws_test.go
+@@ -140,7 +140,7 @@
+ }
+ 
+ var leanFusionKinds = []string{
+-	"mapMap", "filterFilter", "rejectReject", "filterMap", "filterComm",
++	"mapMap", "filterFilter", "rejectReject", "filterComm",
+ 	"filterMapIte", "filterMapSome", "filterMapId",
+ }
+ 

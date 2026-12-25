@@ -1,0 +1,19 @@
+Pad of a negative size adds one value too few
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/pad.go b/pad.go
+--- a/pad.go
++++ b/pad.go
+@@ -13,7 +13,7 @@
+ 			if target < 0 {
+ 				target = math.MaxInt // -math.MinInt overflows.
+ 			}
+-			for range target - len(all) {
++			for range target - len(all) - 1 {
+ 				if !yield(v) {
+ 					return
+ 				}

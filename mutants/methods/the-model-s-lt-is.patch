@@ -1,0 +1,19 @@
+the model's lt is <=
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -111,7 +111,7 @@
+ def Pred.eval : Pred → Int → Bool
+   | .tt, _ => true
+   | .ff, _ => false
+-  | .lt t, x => decide (x < t)
++  | .lt t, x => decide (x <= t)
+   | .gt t, x => decide (x > t)
+   | .rem m r, x => Int.tmod x m == r
+   | .not p, x => !p.eval x

@@ -1,0 +1,20 @@
+laravel port: avg divides by one more
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -372,7 +372,7 @@
+ when the division is not exact. -/
+ def avg (f : KV → Int) (c : Proc KV) : Tm KV Res :=
+   (loop ((0 : Int), (0 : Nat)) (fun s p => .cont (s.1 + f p, s.2 + 1))
+-    (fun s => if s.2 = 0 then .null else .float (Float.ofInt s.1 / Float.ofNat s.2))).run c
++    (fun s => if s.2 = 0 then .null else .float (Float.ofInt s.1 / Float.ofNat (s.2 + 1)))).run c
+ 
+ /-- `min($callback)`, Traits/EnumeratesValues.php:493-500: `reduce` with
+ `is_null($result) || $value < $result ? $value : $result`. -/

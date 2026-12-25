@@ -1,0 +1,19 @@
+Map reads a value when it is called
+
+A method reads nothing until it is read.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/map.go b/map.go
+--- a/map.go
++++ b/map.go
+@@ -2,6 +2,9 @@
+ 
+ // Map returns a collection of f applied to each value.
+ func (c Collection[T]) Map[U any](f func(T) U) Collection[U] {
++	for range c.Seq() {
++		break
++	}
+ 	return func(yield func(U) bool) {
+ 		if c == nil {
+ 			return

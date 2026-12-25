@@ -1,0 +1,16 @@
+terminals: Sole mixes up its two errors
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/sole.go b/sole.go
+--- a/sole.go
++++ b/sole.go
+@@ -8,7 +8,7 @@
+ 	values := c.Take(2).All()
+ 	switch len(values) {
+ 	case 0:
+-		return zero, ErrItemNotFound
++		return zero, ErrMultipleItemsFound
+ 	case 1:
+ 		return values[0], nil
+ 	default:

@@ -1,0 +1,15 @@
+terminals: Count counts twice
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/count.go b/count.go
+--- a/count.go
++++ b/count.go
+@@ -6,6 +6,7 @@
+ 	if c != nil {
+ 		for range c {
+ 			n++
++			n++
+ 		}
+ 	}
+ 	return n

@@ -1,0 +1,18 @@
+the generator never makes an endless collection with an empty other for CrossJoin
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/multi_test.go b/internal/leanmodel/multi_test.go
+--- a/internal/leanmodel/multi_test.go
++++ b/internal/leanmodel/multi_test.go
+@@ -128,7 +128,7 @@
+ 		}
+ 		// CrossJoin of an empty collection reads none of the other one, which
+ 		// matters when that one never ends.
+-		if method == "crossJoin" && round%4 == 0 {
++		if method == "crossJoin" && round%4 == 5 {
+ 			sources[0].leanSource, _ = leanGenEndless(r)
+ 			sources[0].Ops = []leanOp{}
+ 			sources[1].leanSource, _ = leanGenList(r, world, 0)

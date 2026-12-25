@@ -1,0 +1,18 @@
+groups: the generator never gives a string to Ensure
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -586,7 +586,7 @@
+ 	}
+ 	n := src.length()
+ 	req.strs = make([]bool, n)
+-	pattern := r.IntN(6)
++	pattern := 0
+ 	for i := range req.strs {
+ 		switch pattern {
+ 		case 1:

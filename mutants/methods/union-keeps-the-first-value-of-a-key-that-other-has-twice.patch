@@ -1,0 +1,19 @@
+Union keeps the first value of a key that other has twice
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/union.go b/union.go
+--- a/union.go
++++ b/union.go
+@@ -16,7 +16,7 @@
+ 		)
+ 		for k, v := range other.Seq() {
+ 			if i, ok := index[k]; ok {
+-				vs[i] = v
++				_ = i
+ 				continue
+ 			}
+ 			index[k] = len(ks)

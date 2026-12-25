@@ -1,0 +1,22 @@
+Zip2 pads the collection with 1, not the zero value
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip2.go b/zip2.go
+--- a/zip2.go
++++ b/zip2.go
+@@ -15,6 +15,11 @@
+ 		defer stopU()
+ 		for {
+ 			t, okT := nextT()
++			if !okT {
++				if one, ok := any(1).(T); ok {
++					t = one
++				}
++			}
+ 			u, okU := nextU()
+ 			if !okT && !okU {
+ 				return

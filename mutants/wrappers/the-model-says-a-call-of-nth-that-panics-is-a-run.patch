@@ -1,0 +1,19 @@
+wrappers: the model says a call of Nth that panics is a run
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -990,7 +990,7 @@
+   | "nth" =>
+     if keyed then
+       match Proc.nthCallKV step offset (← pairSrc ()) with
+-      | none => pure (callPanicked 0)
++      | none => pure (answer showPair (Proc.done.trace a) 0)
+       | some p => pure (answer showPair (p.trace a) 0)
+     else
+       match Proc.nthCall step offset (← intSrc ()) with

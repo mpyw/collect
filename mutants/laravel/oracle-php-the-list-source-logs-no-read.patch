@@ -1,0 +1,20 @@
+oracle.php: the list source logs no read
+
+oracle.php must run Laravel as the requests say.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php
+
+diff --git a/internal/laraveloracle/oracle.php b/internal/laraveloracle/oracle.php
+--- a/internal/laraveloracle/oracle.php
++++ b/internal/laraveloracle/oracle.php
+@@ -144,7 +144,6 @@
+ 
+         return new LazyCollection(function () use ($items) {
+             foreach ($items as $v) {
+-                Log::$events[] = 'r';
+                 yield $v;
+             }
+         });

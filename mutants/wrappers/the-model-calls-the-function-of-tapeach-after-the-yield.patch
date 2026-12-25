@@ -1,0 +1,19 @@
+wrappers: the model calls the function of TapEach after the yield
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -883,7 +883,7 @@
+ def tapEvents (fmt : α → String) : List (Event α) → List String
+   | [] => []
+   | .read t :: es => s!"r{t}" :: tapEvents fmt es
+-  | .yield v b :: es => s!"c:{fmt v}" :: showEvent fmt (.yield v b) :: tapEvents fmt es
++  | .yield v b :: es => showEvent fmt (.yield v b) :: s!"c:{fmt v}" :: tapEvents fmt es
+ 
+ def answerTap (fmt : α → String) (r : List (Event α) × Outcome) : Json :=
+   Json.mkObj [

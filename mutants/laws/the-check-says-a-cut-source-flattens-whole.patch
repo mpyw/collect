@@ -1,0 +1,18 @@
+laws: the check says a cut source flattens whole
+
+A check of a law fails on a law that is false of Go.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+--- a/internal/leanmodel/laws_test.go
++++ b/internal/leanmodel/laws_test.go
+@@ -423,7 +423,7 @@
+ 					}
+ 					return []string{"flatten:identity"}, ""
+ 				case kind == "chunk":
+-					if exact := want[:len(want)/g.n*g.n]; !slices.Equal(got, exact) {
++					if exact := want; !slices.Equal(got, exact) {
+ 						return nil, fmt.Sprintf("flattened %v of a source cut, want %v", got, exact)
+ 					}
+ 				case !leanIsPrefix(got, want):

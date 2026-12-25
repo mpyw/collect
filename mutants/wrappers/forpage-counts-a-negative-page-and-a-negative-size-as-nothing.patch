@@ -1,0 +1,16 @@
+wrappers: ForPage counts a negative page and a negative size as nothing
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/for_page.go b/for_page.go
+--- a/for_page.go
++++ b/for_page.go
+@@ -23,7 +23,7 @@
+ 	if page == 1 || perPage == 0 {
+ 		return 0
+ 	}
+-	if page < 1 != (perPage < 0) {
++	if page < 1 {
+ 		return 0 // a negative product
+ 	}
+ 	// Both factors have the same sign now. Count in magnitudes, with page-1

@@ -1,0 +1,19 @@
+keyed Concat reads others before the collection
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/concat.go b/concat.go
+--- a/concat.go
++++ b/concat.go
+@@ -21,7 +21,7 @@
+ // Concat returns the pairs of the collection, then of each of others, with
+ // their keys. A key may then come more than once.
+ func (c KeyedCollection[K, V]) Concat(others ...KeyedCollection[K, V]) KeyedCollection[K, V] {
+-	sources := slices.Concat([]KeyedCollection[K, V]{c}, others)
++	sources := slices.Concat(others, []KeyedCollection[K, V]{c})
+ 	return func(yield func(K, V) bool) {
+ 		for _, source := range sources {
+ 			for k, v := range source.Seq() {

@@ -1,0 +1,18 @@
+wrappers: Only forgets its first key
+
+Only stops as soon as it has every key, and reads nothing for no keys.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/only.go b/only.go
+--- a/only.go
++++ b/only.go
+@@ -11,7 +11,7 @@
+ 	keys = slices.Clone(keys)
+ 	return func(yield func(K, V) bool) {
+ 		wanted := make(map[K]struct{}, len(keys))
+-		for _, k := range keys {
++		for _, k := range keys[min(1, len(keys)):] {
+ 			wanted[k] = struct{}{}
+ 		}
+ 		if len(wanted) == 0 {

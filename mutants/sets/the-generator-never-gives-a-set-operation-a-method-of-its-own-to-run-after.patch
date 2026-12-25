@@ -1,0 +1,18 @@
+the generator never gives a set operation a method of its own to run after
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/multi_test.go b/internal/leanmodel/multi_test.go
+--- a/internal/leanmodel/multi_test.go
++++ b/internal/leanmodel/multi_test.go
+@@ -141,7 +141,7 @@
+ 		if leanIsSet(method) {
+ 			leanGenSetRequest(r, &req)
+ 		}
+-		if !clean && (method == "concat" || (leanIsSet(method) && !leanSetKeyed(method))) && r.IntN(2) == 0 {
++		if !clean && method == "concat" && r.IntN(2) == 0 {
+ 			req.Ops = leanGenOps(r, "seq", 1+r.IntN(2), 4)
+ 		}
+ 		tags := leanMultiTags(req)

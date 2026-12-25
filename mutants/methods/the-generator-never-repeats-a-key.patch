@@ -1,0 +1,18 @@
+the generator never repeats a key
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -495,7 +495,7 @@
+ 	if keyed {
+ 		src.pairs = make([][2]int, n)
+ 		for i := range src.pairs {
+-			src.pairs[i] = [2]int{r.IntN(4), r.IntN(10) - 2}
++			src.pairs[i] = [2]int{i, r.IntN(10) - 2}
+ 		}
+ 		src.Items = src.pairs
+ 		if n == 0 {

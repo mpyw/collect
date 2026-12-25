@@ -1,0 +1,16 @@
+wrappers: Except forgets its first key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/except.go b/except.go
+--- a/except.go
++++ b/except.go
+@@ -3,7 +3,7 @@
+ // Except returns the pairs whose key is none of keys.
+ func (c KeyedCollection[K, V]) Except(keys ...K) KeyedCollection[K, V] {
+ 	dropped := make(map[K]struct{}, len(keys))
+-	for _, k := range keys {
++	for _, k := range keys[min(1, len(keys)):] {
+ 		dropped[k] = struct{}{}
+ 	}
+ 	return c.Reject(func(k K, _ V) bool {

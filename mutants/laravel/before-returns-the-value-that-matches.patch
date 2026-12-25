@@ -1,0 +1,21 @@
+laravel: Before returns the value that matches
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/before.go b/before.go
+--- a/before.go
++++ b/before.go
+@@ -10,7 +10,8 @@
+ 	if c != nil {
+ 		for v := range c {
+ 			if match(v) {
+-				return previous, has
++				_, _ = previous, has
++			return v, true
+ 			}
+ 			previous, has = v, true
+ 		}

@@ -1,0 +1,18 @@
+groups: the generator never cuts a list source
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -489,7 +489,7 @@
+ 	}
+ 	src := leanSource{Kind: "list", Limit: n + 1 + r.IntN(2)}
+ 	if n > 0 && r.IntN(6) == 0 {
+-		src.Limit = r.IntN(n) // the source is cut before its end
++		src.Limit = n + 1 // the source is cut before its end
+ 		tags = append(tags, "src:cut")
+ 	}
+ 	if keyed {

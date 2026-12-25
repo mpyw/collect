@@ -1,0 +1,18 @@
+ChunkWhile asks about the first value of a run too
+
+A method that reads ahead reads what the law says, and cuts where it says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/chunk_while.go b/chunk_while.go
+--- a/chunk_while.go
++++ b/chunk_while.go
+@@ -11,7 +11,7 @@
+ 		var buf []T
+ 		if c != nil {
+ 			for v := range c {
+-				if len(buf) > 0 && !keep(v, FromSlice(buf)) {
++				if !keep(v, FromSlice(buf)) {
+ 					if !yield(C(Of(buf...))) {
+ 						return
+ 					}

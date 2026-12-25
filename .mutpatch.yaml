@@ -1,0 +1,42 @@
+# Each world has a test of its own, and its mutants run that test alone, so that
+# a mutant is caught by the test of its world.
+env:
+  COLLECT_LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/collectmodel
+
+checks:
+  - match: ^go test -tags (leanmodel) .* \./internal/leanmodel/$
+    packages: [./internal/leanmodel]
+    tags: $1
+    files:
+      - proof/Collect
+      - proof/Collect.lean
+      - proof/Main.lean
+      - proof/lakefile.toml
+      - proof/lake-manifest.json
+      - proof/lean-toolchain
+    # A bug in the model must build, so that the test catches it, not lake.
+    build: &build cd proof && lake build collectmodel
+    copy: &copy [proof/.lake]
+
+  # This one also needs COLLECT_PHP and COLLECT_LARAVEL. They are not in env,
+  # where a variable that is not set is an error for every mutant. The check
+  # gets them from the environment, and fails without them.
+  - match: ^go test -tags (laraveloracle) .* \./internal/laraveloracle/$
+    packages: [./internal/laraveloracle]
+    tags: $1
+    # The cache does not see Laravel or the PHP that runs it, so it goes by the
+    # files that pin their versions.
+    files:
+      - proof/Collect
+      - proof/Collect.lean
+      - proof/Main.lean
+      - proof/lakefile.toml
+      - proof/lake-manifest.json
+      - proof/lean-toolchain
+      - scripts/laravel.sh
+      - .github/workflows/test.yml
+    build: *build
+    copy: *copy
+
+  - match: ^go test .* \.$
+    packages: [.]

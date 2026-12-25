@@ -1,0 +1,18 @@
+groups: MustEnsure skips a value that is not U
+
+MustEnsure is lazy, and panics at the first value that is not a U.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/must_ensure.go b/must_ensure.go
+--- a/must_ensure.go
++++ b/must_ensure.go
+@@ -12,7 +12,7 @@
+ 		for v := range c {
+ 			u, err := asType[T, U](v)
+ 			if err != nil {
+-				panic(err)
++				continue
+ 			}
+ 			if !yield(u) {
+ 				return

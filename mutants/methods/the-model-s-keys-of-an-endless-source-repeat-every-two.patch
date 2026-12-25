@@ -1,0 +1,19 @@
+the model's keys of an endless source repeat every two
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -359,7 +359,7 @@
+ 
+ def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
+   let ints := multiSources j (fun _ v => v) (·.getInt?) intOp
+-  let pairs := multiSources j (fun i v => ((i : Int) % 3, v)) pairOfJson pairOp
++  let pairs := multiSources j (fun i v => ((i : Int) % 2, v)) pairOfJson pairOp
+   let two {β : Type} (l : List β) : Except String (β × β) :=
+     match l with
+     | [x, y] => pure (x, y)

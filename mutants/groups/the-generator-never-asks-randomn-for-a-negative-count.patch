@@ -1,0 +1,18 @@
+groups: the generator never asks RandomN for a negative count
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -642,7 +642,7 @@
+ // leanGroupsN gives RandomN a count that reaches its edges: under 0, 0,
+ // within the source, all of it, past it, and the extremes of an int.
+ func leanGroupsN(r *rand.Rand, length int) (int, string) {
+-	n := leanIntArg(r, 0, 0, 1, 2, max(length-1, 0), length, length, length+1, length+2, -1, -3, math.MinInt, math.MaxInt)
++	n := leanIntArg(r, 0, 0, 1, 2, max(length-1, 0), length, length, length+1, length+2, 0, 0, 0, 0)
+ 	switch {
+ 	case n == math.MinInt:
+ 		return n, "randomN:min int"

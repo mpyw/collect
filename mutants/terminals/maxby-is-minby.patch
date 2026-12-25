@@ -1,0 +1,16 @@
+terminals: MaxBy is MinBy
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/max_by.go b/max_by.go
+--- a/max_by.go
++++ b/max_by.go
+@@ -13,7 +13,7 @@
+ 	)
+ 	if c != nil {
+ 		for v := range c {
+-			if k := f(v); !ok || cmp.Less(greatest, k) {
++			if k := f(v); !ok || cmp.Less(k, greatest) {
+ 				greatest, ok = k, true
+ 			}
+ 		}

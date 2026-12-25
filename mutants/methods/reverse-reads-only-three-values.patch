@@ -1,0 +1,19 @@
+Reverse reads only three values
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/reverse.go b/reverse.go
+--- a/reverse.go
++++ b/reverse.go
+@@ -6,7 +6,7 @@
+ // first.
+ func (c Collection[T]) Reverse() Collection[T] {
+ 	return func(yield func(T) bool) {
+-		all := c.All()
++		all := c.Take(3).All()
+ 		for _, v := range slices.Backward(all) {
+ 			if !yield(v) {
+ 				return

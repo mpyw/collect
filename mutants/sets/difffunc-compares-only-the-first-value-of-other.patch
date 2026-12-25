@@ -1,0 +1,18 @@
+DiffFunc compares only the first value of other
+
+The set is of other, whole, and it is read before the collection.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_func.go b/diff_func.go
+--- a/diff_func.go
++++ b/diff_func.go
+@@ -4,7 +4,7 @@
+ // It compares each value with each of other, which it reads whole first.
+ func (c Collection[T]) DiffFunc(other Collection[T], eq func(a, b T) bool) Collection[T] {
+ 	return func(yield func(T) bool) {
+-		others := other.All()
++		others := other.Take(1).All()
+ 		if c == nil {
+ 			return
+ 		}

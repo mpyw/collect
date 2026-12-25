@@ -1,0 +1,21 @@
+IntersectAssocBy keeps the first value of a key that other has twice
+
+When other has a key twice, its last value counts, and a pair stays if its
+value is not that one.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_assoc_by.go b/intersect_assoc_by.go
+--- a/intersect_assoc_by.go
++++ b/intersect_assoc_by.go
+@@ -8,7 +8,9 @@
+ 	return func(yield func(K, V) bool) {
+ 		theirs := map[K]E{}
+ 		for k, v := range other.Seq() {
+-			theirs[k] = f(v)
++			if _, ok := theirs[k]; !ok {
++				theirs[k] = f(v)
++			}
+ 		}
+ 		if c == nil {
+ 			return

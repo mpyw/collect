@@ -1,0 +1,16 @@
+TakeUntil yields the value that matches
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/take_until.go b/take_until.go
+--- a/take_until.go
++++ b/take_until.go
+@@ -8,7 +8,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if match(v) || !yield(v) {
++			if !yield(v) || match(v) {
+ 				return
+ 			}
+ 		}

@@ -1,0 +1,16 @@
+terminals: Sole reads a third value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/sole.go b/sole.go
+--- a/sole.go
++++ b/sole.go
+@@ -5,7 +5,7 @@
+ // most two. Filter first for the only value that matches.
+ func (c Collection[T]) Sole() (T, error) {
+ 	var zero T
+-	values := c.Take(2).All()
++	values := c.Take(3).All()
+ 	switch len(values) {
+ 	case 0:
+ 		return zero, ErrItemNotFound

@@ -1,0 +1,21 @@
+CrossJoin goes on after yield returns false
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/cross_join.go b/cross_join.go
+--- a/cross_join.go
++++ b/cross_join.go
+@@ -17,9 +17,7 @@
+ 		}
+ 		for t := range c {
+ 			for _, u := range others {
+-				if !yield(Z(Tuple2[T, U]{t, u})) {
+-					return
+-				}
++				yield(Z(Tuple2[T, U]{t, u}))
+ 			}
+ 		}
+ 	}

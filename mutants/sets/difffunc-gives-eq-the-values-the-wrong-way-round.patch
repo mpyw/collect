@@ -1,0 +1,18 @@
+DiffFunc gives eq the values the wrong way round
+
+eq(v, o) has the collection's value first.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_func.go b/diff_func.go
+--- a/diff_func.go
++++ b/diff_func.go
+@@ -9,7 +9,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if !FromSlice(others).Contains(func(o T) bool { return eq(v, o) }) && !yield(v) {
++			if !FromSlice(others).Contains(func(o T) bool { return eq(o, v) }) && !yield(v) {
+ 				return
+ 			}
+ 		}

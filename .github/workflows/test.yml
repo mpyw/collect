@@ -131,14 +131,10 @@ jobs:
           mise exec -- declscope shrink ./...
           mise exec -- declscope ./...
 
-  # Each seeded bug must make a check fail. The controls are split over
-  # six jobs: one job ran them in about 23 minutes, and with the sources and
-  # the state controls three jobs ran each past 20 minutes. Four jobs then ran
-  # 21 to 23 minutes each, and one on a slow runner passed the 30-minute limit.
-  # The controls on Go files now run in parallel, one for each CPU, through
-  # -overlay, and the Lean and PHP ones one at a time.
-  controls:
-    name: controls (${{ matrix.shard }})
+  # Each bug in mutants/ must make its check fail. One job would take more than
+  # an hour. Every job has Lean and Laravel, since a part may hold any mutant.
+  mutants:
+    name: mutants (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -183,9 +179,9 @@ jobs:
           ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
           ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
 
-      - name: Run the controls
+      - uses: mpyw/mutpatch@v0.1.1
         env:
-          CONTROLS_SHARD: ${{ matrix.shard }}
           COLLECT_PHP: ${{ runner.temp }}/php
           COLLECT_LARAVEL: ${{ runner.temp }}/laravel
-        run: ./scripts/controls.sh
+        with:
+          shard: ${{ matrix.shard }}

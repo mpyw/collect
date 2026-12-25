@@ -1,0 +1,19 @@
+the model forgets the reads of a call to Combine
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -389,7 +389,7 @@
+     let call := combineCall k v
+     match call.final with
+     | .returned c =>
+-      pure (answerAfter showPair call.events ((chain (← opsOf pairOp j) c).trace a) call.reads)
++      pure (answerAfter showPair [] ((chain (← opsOf pairOp j) c).trace a) call.reads)
+     | .diverged => pure (answerAfter showPair call.events ([], .diverged) call.reads)
+     | .panicked => pure (answerAfter showPair call.events ([], .panicked) call.reads)
+     | .err =>

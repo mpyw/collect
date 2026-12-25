@@ -1,0 +1,19 @@
+the model ignores that a source closes
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -334,7 +334,7 @@
+   srcs.toList.zipIdx.mapM fun (s, i) => do
+     let src ← sourceFrom i s item listItem
+     let closing := (s.getObjValAs? Bool "closing").toOption.getD false
+-    pure (chain (← opsOf op s) (if closing then Proc.closeWith i src else src))
++    pure (chain (← opsOf op s) src)
+ 
+ def showRow (l : List Int) : String := ",".intercalate (l.map toString)
+ 

@@ -1,0 +1,19 @@
+Zip2 ends with the shorter one
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip2.go b/zip2.go
+--- a/zip2.go
++++ b/zip2.go
+@@ -16,7 +16,7 @@
+ 		for {
+ 			t, okT := nextT()
+ 			u, okU := nextU()
+-			if !okT && !okU {
++			if !okT || !okU {
+ 				return
+ 			}
+ 			if !yield(Z(Tuple2[T, U]{t, u})) {

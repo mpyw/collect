@@ -1,0 +1,18 @@
+the generator never makes a source of 16 values
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -460,7 +460,7 @@
+ 	}
+ 	// 16 is past the 12 values up to which a sort that is not stable is
+ 	// still one: it takes this many to tell SortStableFunc from SortFunc.
+-	return leanGenList(r, world, leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8, 16))
++	return leanGenList(r, world, leanIntArg(r, 0, 0, 1, 2, 3, 4, 5, 8, 8))
+ }
+ 
+ // leanGenEndless makes an endless source, which the run cuts after its

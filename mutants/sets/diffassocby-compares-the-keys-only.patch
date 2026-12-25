@@ -1,0 +1,19 @@
+DiffAssocBy compares the keys only
+
+When other has a key twice, its last value counts, and a pair stays if its
+value is not that one.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_assoc_by.go b/diff_assoc_by.go
+--- a/diff_assoc_by.go
++++ b/diff_assoc_by.go
+@@ -14,7 +14,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if e, ok := theirs[k]; ok && e == f(v) {
++			if _, ok := theirs[k]; ok {
+ 				continue
+ 			}
+ 			if !yield(k, v) {

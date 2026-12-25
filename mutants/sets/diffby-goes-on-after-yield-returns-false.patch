@@ -1,0 +1,20 @@
+DiffBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_by.go b/diff_by.go
+--- a/diff_by.go
++++ b/diff_by.go
+@@ -10,8 +10,8 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if _, ok := in[f(v)]; !ok && !yield(v) {
+-				return
++			if _, ok := in[f(v)]; !ok {
++				yield(v)
+ 			}
+ 		}
+ 	}

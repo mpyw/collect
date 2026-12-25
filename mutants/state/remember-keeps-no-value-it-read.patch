@@ -1,0 +1,16 @@
+state: Remember keeps no value it read
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanState$' ./internal/leanmodel/
+
+diff --git a/remember.go b/remember.go
+--- a/remember.go
++++ b/remember.go
+@@ -84,7 +84,7 @@
+ 		r.done = true
+ 		return zero, false
+ 	}
+-	r.kept = append(r.kept, v)
++	_ = v
+ 	return v, true
+ }
+ 

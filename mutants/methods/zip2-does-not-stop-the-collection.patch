@@ -1,0 +1,19 @@
+Zip2 does not stop the collection
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip2.go b/zip2.go
+--- a/zip2.go
++++ b/zip2.go
+@@ -10,7 +10,7 @@
+ func (c Collection[T]) Zip2[U any, Z interface{ Tuple2[T, U] }](other Collection[U]) Collection[Z] {
+ 	return func(yield func(Z) bool) {
+ 		nextT, stopT := iter.Pull(c.Seq())
+-		defer stopT()
++		_ = stopT
+ 		nextU, stopU := iter.Pull(other.Seq())
+ 		defer stopU()
+ 		for {

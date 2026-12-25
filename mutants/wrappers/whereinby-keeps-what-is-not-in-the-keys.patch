@@ -1,0 +1,16 @@
+wrappers: WhereInBy keeps what is not in the keys
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_in_by.go b/where_in_by.go
+--- a/where_in_by.go
++++ b/where_in_by.go
+@@ -5,7 +5,7 @@
+ 	set := whereInBySet(keys)
+ 	return c.Filter(func(v T) bool {
+ 		_, ok := set[f(v)]
+-		return ok
++		return !ok
+ 	})
+ }
+ 

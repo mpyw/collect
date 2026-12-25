@@ -1,0 +1,16 @@
+wrappers: ForPage multiplies without a clamp
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/for_page.go b/for_page.go
+--- a/for_page.go
++++ b/for_page.go
+@@ -7,7 +7,7 @@
+ // Slice(max(0, (page-1)*perPage), perPage), so a negative perPage counts
+ // from the end, as [Collection.Slice] does.
+ func (c Collection[T]) ForPage(page, perPage int) Collection[T] {
+-	return c.Slice(forPageOffset(page, perPage), perPage)
++	return c.Slice((page-1)*perPage, perPage)
+ }
+ 
+ // ForPage returns the pairs of page page, from 1, with perPage pairs to a

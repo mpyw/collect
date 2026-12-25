@@ -1,0 +1,21 @@
+Replace does not yield the pairs of other that the collection lacks
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/replace.go b/replace.go
+--- a/replace.go
++++ b/replace.go
+@@ -32,10 +32,5 @@
+ 				}
+ 			}
+ 		}
+-		for i, k := range ks {
+-			if !used[i] && !yield(k, vs[i]) {
+-				return
+-			}
+-		}
+ 	}
+ }

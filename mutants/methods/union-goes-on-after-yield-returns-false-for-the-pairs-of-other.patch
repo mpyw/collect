@@ -1,0 +1,21 @@
+Union goes on after yield returns false for the pairs of other
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/union.go b/union.go
+--- a/union.go
++++ b/union.go
+@@ -33,8 +33,8 @@
+ 			}
+ 		}
+ 		for i, k := range ks {
+-			if !used[i] && !yield(k, vs[i]) {
+-				return
++			if !used[i] {
++				yield(k, vs[i])
+ 			}
+ 		}
+ 	}

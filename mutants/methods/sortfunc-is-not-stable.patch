@@ -1,0 +1,19 @@
+SortFunc is not stable
+
+The differential test reaches the sorts through SortBy, which no longer
+calls SortFunc, so a Go test holds SortFunc to a stable sort.
+
+Check: go test -count=1 -run '^TestSortFuncIsStable$' .
+
+diff --git a/sort_func.go b/sort_func.go
+--- a/sort_func.go
++++ b/sort_func.go
+@@ -8,7 +8,7 @@
+ func (c Collection[T]) SortFunc(cmp func(a, b T) int) Collection[T] {
+ 	return func(yield func(T) bool) {
+ 		all := c.All()
+-		slices.SortStableFunc(all, cmp)
++		slices.SortFunc(all, cmp)
+ 		for _, v := range all {
+ 			if !yield(v) {
+ 				return

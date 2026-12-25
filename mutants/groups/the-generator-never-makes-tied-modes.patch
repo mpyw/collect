@@ -1,0 +1,18 @@
+groups: the generator never makes tied modes
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -443,7 +443,7 @@
+ 				modes++
+ 			}
+ 		}
+-		if modes > 1 {
++		if modes > 100 {
+ 			tags = append(tags, "mode:tied")
+ 		} else {
+ 			tags = append(tags, "mode:unique")

@@ -1,0 +1,19 @@
+the model's Combine error is a return
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -395,7 +395,7 @@
+     | .err =>
+       pure (Json.mkObj [("events", Json.arr (call.events.map
+         (fun e => Json.str (showEvent showPair e))).toArray),
+-        ("outcome", Json.str "callerror"), ("built", Json.num call.reads)])
++        ("outcome", Json.str "returned"), ("built", Json.num call.reads)])
+   | "diffBy" =>
+     let (c, o) ← two (← ints)
+     pure (answer toString ((chain (← opsOf intOp j) (Proc.diffBy (← keyFnOf j) c o)).trace a) 0)

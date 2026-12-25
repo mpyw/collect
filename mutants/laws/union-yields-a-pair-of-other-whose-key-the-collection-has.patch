@@ -1,0 +1,16 @@
+laws: Union yields a pair of other whose key the collection has
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/union.go b/union.go
+--- a/union.go
++++ b/union.go
+@@ -25,7 +25,7 @@
+ 		if c != nil {
+ 			for k, v := range c {
+ 				if i, ok := index[k]; ok {
+-					used[i] = true
++					_ = i
+ 				}
+ 				if !yield(k, v) {
+ 					return

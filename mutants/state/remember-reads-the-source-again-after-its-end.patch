@@ -1,0 +1,16 @@
+state: Remember reads the source again after its end
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanState$' ./internal/leanmodel/
+
+diff --git a/remember.go b/remember.go
+--- a/remember.go
++++ b/remember.go
+@@ -81,7 +81,7 @@
+ 	}
+ 	v, ok := r.pull()
+ 	if !ok {
+-		r.done = true
++		r.next = nil
+ 		return zero, false
+ 	}
+ 	r.kept = append(r.kept, v)

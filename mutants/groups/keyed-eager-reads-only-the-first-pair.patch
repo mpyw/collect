@@ -1,0 +1,18 @@
+groups: keyed Eager reads only the first pair
+
+Eager reads every value when it is called.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/eager.go b/eager.go
+--- a/eager.go
++++ b/eager.go
+@@ -14,7 +14,7 @@
+ 		vs []V
+ 	)
+ 	if c != nil {
+-		for k, v := range c {
++		for k, v := range c.Take(1).Seq() {
+ 			ks, vs = append(ks, k), append(vs, v)
+ 		}
+ 	}

@@ -1,0 +1,18 @@
+wrappers: keyed PipeThrough applies only its first function
+
+When, Unless, PipeThrough and Pipe apply what they are given.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/pipe_through.go b/pipe_through.go
+--- a/pipe_through.go
++++ b/pipe_through.go
+@@ -12,7 +12,7 @@
+ // PipeThrough passes the collection through each of fs in turn, and
+ // returns what the last returns.
+ func (c KeyedCollection[K, V]) PipeThrough(fs ...func(KeyedCollection[K, V]) KeyedCollection[K, V]) KeyedCollection[K, V] {
+-	for _, f := range fs {
++	for _, f := range fs[:min(1, len(fs))] {
+ 		c = f(c)
+ 	}
+ 	return c

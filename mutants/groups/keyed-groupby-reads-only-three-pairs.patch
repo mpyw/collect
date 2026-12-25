@@ -1,0 +1,18 @@
+groups: keyed GroupBy reads only three pairs
+
+The group methods read every value before the first group.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/group_by.go b/group_by.go
+--- a/group_by.go
++++ b/group_by.go
+@@ -32,7 +32,7 @@
+ 			if c == nil {
+ 				return
+ 			}
+-			for k, v := range c {
++			for k, v := range c.Take(3).Seq() {
+ 				add(f(k, v), Entry[K, V]{k, v})
+ 			}
+ 		})

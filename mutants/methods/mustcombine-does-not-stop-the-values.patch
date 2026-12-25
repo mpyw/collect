@@ -1,0 +1,19 @@
+MustCombine does not stop the values
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/must_combine.go b/must_combine.go
+--- a/must_combine.go
++++ b/must_combine.go
+@@ -12,7 +12,7 @@
+ func MustCombine[K comparable, V any](keys Collection[K], values Collection[V]) KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
+ 		next, stop := iter.Pull(values.Seq())
+-		defer stop()
++		_ = stop
+ 		for k := range keys.Seq() {
+ 			v, ok := next()
+ 			if !ok {

@@ -1,0 +1,18 @@
+terminals: MarshalJSONTo goes on after a value that does not marshal
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/marshal_json_to.go b/marshal_json_to.go
+--- a/marshal_json_to.go
++++ b/marshal_json_to.go
+@@ -15,9 +15,7 @@
+ 	}
+ 	if c != nil {
+ 		for v := range c {
+-			if err := json.MarshalEncode(enc, v); err != nil {
+-				return err
+-			}
++			_ = json.MarshalEncode(enc, v)
+ 		}
+ 	}
+ 	return enc.WriteToken(jsontext.EndArray)

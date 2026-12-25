@@ -1,0 +1,18 @@
+the generator makes no overlap between the sources of a set operation
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/sets_test.go b/internal/leanmodel/sets_test.go
+--- a/internal/leanmodel/sets_test.go
++++ b/internal/leanmodel/sets_test.go
+@@ -296,7 +296,7 @@
+ 		}
+ 		return
+ 	}
+-	mode := r.IntN(5)
++	mode := 0
+ 	if mode == 0 || c.Kind != "list" || other.Kind != "list" {
+ 		return
+ 	}

@@ -1,0 +1,18 @@
+Chunk makes chunks one value too big
+
+A method that reads ahead reads what the law says, and cuts where it says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/chunk.go b/chunk.go
+--- a/chunk.go
++++ b/chunk.go
+@@ -17,7 +17,7 @@
+ 		buf := make([]T, 0, min(size, chunkInitialCap))
+ 		if c != nil {
+ 			for v := range c {
+-				if buf = append(buf, v); len(buf) < size {
++				if buf = append(buf, v); len(buf) <= size {
+ 					continue
+ 				}
+ 				if !yield(C(Of(buf...))) {

@@ -1,0 +1,18 @@
+laws: the generator never makes a negative split
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+--- a/internal/leanmodel/laws_test.go
++++ b/internal/leanmodel/laws_test.go
+@@ -264,7 +264,7 @@
+ 	case "split":
+ 		// n of any sign: the split holds for n >= 0 only, or for a collection that
+ 		// yields nothing.
+-		n = leanIntArg(r, 0, 1, 2, 3, length, length+1, 5, -1, -2, -3, -length-1, math.MinInt, math.MaxInt)
++		n = leanIntArg(r, 0, 1, 2, 3, length, length+1, 5, math.MaxInt)
+ 		method := "concat"
+ 		if world == "seq2" {
+ 			method = "concatKeyed"

@@ -1,0 +1,20 @@
+groups: keyed GroupBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/group_by.go b/group_by.go
+--- a/group_by.go
++++ b/group_by.go
+@@ -45,9 +45,7 @@
+ 					}
+ 				}
+ 			})
+-			if !yield(g, C(members)) {
+-				return
+-			}
++			yield(g, C(members))
+ 		}
+ 	}
+ }

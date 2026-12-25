@@ -1,0 +1,21 @@
+Zip4 stops the last before the one before it
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip4.go b/zip4.go
+--- a/zip4.go
++++ b/zip4.go
+@@ -13,9 +13,9 @@
+ 		nextU, stopU := iter.Pull(us.Seq())
+ 		defer stopU()
+ 		nextV, stopV := iter.Pull(vs.Seq())
+-		defer stopV()
+ 		nextW, stopW := iter.Pull(ws.Seq())
+ 		defer stopW()
++		defer stopV()
+ 		for {
+ 			t, okT := nextT()
+ 			u, okU := nextU()

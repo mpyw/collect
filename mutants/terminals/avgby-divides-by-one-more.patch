@@ -1,0 +1,16 @@
+terminals: AvgBy divides by one more
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/avg_by.go b/avg_by.go
+--- a/avg_by.go
++++ b/avg_by.go
+@@ -16,7 +16,7 @@
+ 	if n == 0 {
+ 		return 0, false
+ 	}
+-	return sum / float64(n), true
++	return sum / float64(n+1), true
+ }
+ 
+ // AvgBy returns the mean of the numbers f returns for the pairs. It is false

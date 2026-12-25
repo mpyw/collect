@@ -1,0 +1,16 @@
+keyed IntersectBy keeps the pairs whose key other lacks
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_by.go b/intersect_by.go
+--- a/intersect_by.go
++++ b/intersect_by.go
+@@ -33,7 +33,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if _, ok := in[f(v)]; ok && !yield(k, v) {
++			if _, ok := in[f(v)]; !ok && !yield(k, v) {
+ 				return
+ 			}
+ 		}

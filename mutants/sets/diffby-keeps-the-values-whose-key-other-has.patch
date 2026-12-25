@@ -1,0 +1,16 @@
+DiffBy keeps the values whose key other has
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_by.go b/diff_by.go
+--- a/diff_by.go
++++ b/diff_by.go
+@@ -10,7 +10,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if _, ok := in[f(v)]; !ok && !yield(v) {
++			if _, ok := in[f(v)]; ok && !yield(v) {
+ 				return
+ 			}
+ 		}

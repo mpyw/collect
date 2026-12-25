@@ -1,0 +1,16 @@
+keyed Filter keeps every pair
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/filter.go b/filter.go
+--- a/filter.go
++++ b/filter.go
+@@ -21,7 +21,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if keep(k, v) && !yield(k, v) {
++			if !yield(k, v) {
+ 				return
+ 			}
+ 		}

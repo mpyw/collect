@@ -1,0 +1,16 @@
+wrappers: keyed Sliding does not clear after a window
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sliding.go b/sliding.go
+--- a/sliding.go
++++ b/sliding.go
+@@ -64,7 +64,7 @@
+ 				return
+ 			}
+ 			if step >= size {
+-				ks, vs, skip = ks[:0], vs[:0], step-size
++				ks, vs, skip = ks[:0], vs, step-size
+ 				continue
+ 			}
+ 			ks, vs = append(ks[:0], ks[step:]...), append(vs[:0], vs[step:]...)

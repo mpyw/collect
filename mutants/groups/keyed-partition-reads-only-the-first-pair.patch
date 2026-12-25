@@ -1,0 +1,18 @@
+groups: keyed Partition reads only the first pair
+
+Partition reads every value when it is called, into two halves.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/partition.go b/partition.go
+--- a/partition.go
++++ b/partition.go
+@@ -28,7 +28,7 @@
+ 		inVals, outVals []V
+ 	)
+ 	if c != nil {
+-		for k, v := range c {
++		for k, v := range c.Take(1).Seq() {
+ 			if match(k, v) {
+ 				inKeys, inVals = append(inKeys, k), append(inVals, v)
+ 			} else {

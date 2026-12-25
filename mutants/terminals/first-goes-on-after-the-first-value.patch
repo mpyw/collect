@@ -1,0 +1,25 @@
+terminals: First goes on after the first value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/first.go b/first.go
+--- a/first.go
++++ b/first.go
+@@ -4,9 +4,16 @@
+ // at most one.
+ func (c Collection[T]) First() (T, bool) {
+ 	if c != nil {
++		var firstV T
++		found := false
+ 		for v := range c {
+-			return v, true
++			if !found {
++				firstV, found = v, true
++			}
+ 		}
++		if found {
++			return firstV, true
++		}
+ 	}
+ 	var zero T
+ 	return zero, false

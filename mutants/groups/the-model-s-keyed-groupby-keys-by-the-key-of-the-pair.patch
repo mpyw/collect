@@ -1,0 +1,19 @@
+groups: the model's keyed GroupBy keys by the key of the pair
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -520,7 +520,7 @@
+     let f ← keyFn ()
+     if keyed then
+       let sl ← selOf j
+-      let c := Proc.groupByKeyed (fun k v => f (sl (k, v))) (← pairSrc ())
++      let c := Proc.groupByKeyed (fun k _ => f k) (← pairSrc ())
+       pure (answerResult (showGroup showPair ";") [] (c.trace a) 0 "")
+     else
+       let c := Proc.groupBy f (← intSrc ())

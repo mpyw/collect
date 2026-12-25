@@ -1,0 +1,16 @@
+IntersectFunc keeps the values that equal none
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_func.go b/intersect_func.go
+--- a/intersect_func.go
++++ b/intersect_func.go
+@@ -10,7 +10,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if FromSlice(others).Contains(func(o T) bool { return eq(v, o) }) && !yield(v) {
++			if !FromSlice(others).Contains(func(o T) bool { return eq(v, o) }) && !yield(v) {
+ 				return
+ 			}
+ 		}

@@ -1,0 +1,18 @@
+SplitIn rounds the size up by two
+
+A method that reads ahead reads what the law says, and cuts where it says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/split_in.go b/split_in.go
+--- a/split_in.go
++++ b/split_in.go
+@@ -44,7 +44,7 @@
+ func splitInSize(count, n int) int {
+ 	size := count / n
+ 	if count%n != 0 {
+-		size++
++		size += 2
+ 	}
+ 	return size
+ }

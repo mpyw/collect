@@ -1,0 +1,16 @@
+laws: Skip skips one value more
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/skip.go b/skip.go
+--- a/skip.go
++++ b/skip.go
+@@ -9,7 +9,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if i < n {
++			if i <= n {
+ 				i++
+ 				continue
+ 			}

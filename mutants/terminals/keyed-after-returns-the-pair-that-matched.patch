@@ -1,0 +1,19 @@
+terminals: keyed After returns the pair that matched
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/after.go b/after.go
+--- a/after.go
++++ b/after.go
+@@ -24,10 +24,10 @@
+ 	found := false
+ 	if c != nil {
+ 		for k, v := range c {
++			found = match(k, v)
+ 			if found {
+ 				return k, v, true
+ 			}
+-			found = match(k, v)
+ 		}
+ 	}
+ 	var (

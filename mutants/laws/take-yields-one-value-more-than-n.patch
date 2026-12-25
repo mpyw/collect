@@ -1,0 +1,16 @@
+laws: Take yields one value more than n
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/take.go b/take.go
+--- a/take.go
++++ b/take.go
+@@ -30,7 +30,7 @@
+ 			if !yield(v) {
+ 				return
+ 			}
+-			if i++; i == n {
++			if i++; i == n+1 {
+ 				return
+ 			}
+ 		}

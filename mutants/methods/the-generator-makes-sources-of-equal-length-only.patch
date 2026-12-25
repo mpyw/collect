@@ -1,0 +1,18 @@
+the generator makes sources of equal length only
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/multi_test.go b/internal/leanmodel/multi_test.go
+--- a/internal/leanmodel/multi_test.go
++++ b/internal/leanmodel/multi_test.go
+@@ -79,7 +79,7 @@
+ 		// the laws talk about. The others are cut, endless, and changed by
+ 		// methods, with the sources closing or not.
+ 		clean := r.IntN(5) < 2
+-		equal := r.IntN(3) == 0
++		equal := true
+ 		disjoint := r.IntN(3) == 0
+ 		firstLen := -1
+ 		for s := range sources {

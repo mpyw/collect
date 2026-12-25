@@ -1,0 +1,19 @@
+groups: the model's MapToGroups swaps the key and the value
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -533,7 +533,7 @@
+       let c := Proc.mapToGroupsKeyed (fun k v => (f (sl (k, v)), g (sl (k, v)))) (← pairSrc ())
+       pure (answerResult (showGroup toString ",") [] (c.trace a) 0 "")
+     else
+-      let c := Proc.mapToGroups (fun v => (f v, g v)) (← intSrc ())
++      let c := Proc.mapToGroups (fun v => (g v, f v)) (← intSrc ())
+       pure (answerResult (showGroup toString ",") [] (c.trace a) 0 "")
+   | "countBy" =>
+     let f ← keyFn ()

@@ -1,0 +1,19 @@
+laws: the model's and is or
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -115,7 +115,7 @@
+   | .gt t, x => decide (x > t)
+   | .rem m r, x => Int.tmod x m == r
+   | .not p, x => !p.eval x
+-  | .and p q, x => p.eval x && q.eval x
++  | .and p q, x => p.eval x || q.eval x
+   | .or p q, x => p.eval x || q.eval x
+   | .after p f, x => p.eval (f.eval x)
+ 

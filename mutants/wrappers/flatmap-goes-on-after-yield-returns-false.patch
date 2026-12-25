@@ -1,0 +1,16 @@
+wrappers: FlatMap goes on after yield returns false
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/flat_map.go b/flat_map.go
+--- a/flat_map.go
++++ b/flat_map.go
+@@ -11,7 +11,7 @@
+ 		for v := range c {
+ 			for u := range f(v).Seq() {
+ 				if !yield(u) {
+-					return
++					break
+ 				}
+ 			}
+ 		}

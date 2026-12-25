@@ -1,0 +1,18 @@
+groups: CountBy reads only three values
+
+The group methods read every value before the first group.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/count_by.go b/count_by.go
+--- a/count_by.go
++++ b/count_by.go
+@@ -9,7 +9,7 @@
+ 			if c == nil {
+ 				return
+ 			}
+-			for v := range c {
++			for v := range c.Take(3).Seq() {
+ 				add(f(v), struct{}{})
+ 			}
+ 		})

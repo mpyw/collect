@@ -1,0 +1,18 @@
+laws: the generator never makes Skip of Take at a count of 0
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+--- a/internal/leanmodel/laws_test.go
++++ b/internal/leanmodel/laws_test.go
+@@ -331,7 +331,7 @@
+ 	// Skip(n) of Take(n + m) and Take(m) of Skip(n) yield the same. Of the
+ 	// source itself, at m = 0 the first reads n values and the second none.
+ 	if r.IntN(2) == 0 {
+-		m = 0
++		m = 1
+ 	}
+ 	if r.IntN(2) == 0 {
+ 		before = nil

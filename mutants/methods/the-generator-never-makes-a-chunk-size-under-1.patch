@@ -1,0 +1,18 @@
+the generator never makes a chunk size under 1
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -409,7 +409,7 @@
+ 	}
+ 	switch kind {
+ 	case "chunk":
+-		g.n = leanIntArg(r, 1, 1, 2, 2, 3, 4, length, length+1, 0, -1, math.MinInt, math.MaxInt)
++		g.n = leanIntArg(r, 1, 1, 2, 2, 3, 4, length, length+1, math.MaxInt)
+ 	case "splitIn", "split":
+ 		g.n = leanIntArg(r, 1, 2, 2, 3, 4, length, length+1, 0, -1, math.MinInt, math.MaxInt)
+ 	case "chunkWhile":

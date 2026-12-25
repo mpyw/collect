@@ -1,0 +1,19 @@
+the model writes a row of Zip with semicolons
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -336,7 +336,7 @@
+     let closing := (s.getObjValAs? Bool "closing").toOption.getD false
+     pure (chain (← opsOf op s) (if closing then Proc.closeWith i src else src))
+ 
+-def showRow (l : List Int) : String := ",".intercalate (l.map toString)
++def showRow (l : List Int) : String := ";".intercalate (l.map toString)
+ 
+ /-- What the model says of a run of `p` that follows a call that read `call`. -/
+ def answerAfter (fmt : α → String) (call : List (Event α)) (r : List (Event α) × Outcome)

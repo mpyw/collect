@@ -1,0 +1,15 @@
+UniqueBy drops only a key that came just before
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/unique_by.go b/unique_by.go
+--- a/unique_by.go
++++ b/unique_by.go
+@@ -13,6 +13,7 @@
+ 			if _, ok := seen[k]; ok {
+ 				continue
+ 			}
++			clear(seen)
+ 			seen[k] = struct{}{}
+ 			if !yield(v) {
+ 				return

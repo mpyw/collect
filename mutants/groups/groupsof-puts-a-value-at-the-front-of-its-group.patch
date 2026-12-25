@@ -1,0 +1,16 @@
+groups: groupsOf puts a value at the front of its group
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/collection.go b/collection.go
+--- a/collection.go
++++ b/collection.go
+@@ -344,7 +344,7 @@
+ 			index[k] = i
+ 			keys, groups = append(keys, k), append(groups, nil)
+ 		}
+-		groups[i] = append(groups[i], e)
++		groups[i] = append([]E{e}, groups[i]...)
+ 	})
+ 	return keys, groups
+ }

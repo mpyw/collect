@@ -1,0 +1,16 @@
+groups: keyed MapToGroups skips the first pair
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/map_to_groups.go b/map_to_groups.go
+--- a/map_to_groups.go
++++ b/map_to_groups.go
+@@ -30,7 +30,7 @@
+ 			if c == nil {
+ 				return
+ 			}
+-			for k, v := range c {
++			for k, v := range c.Skip(1).Seq() {
+ 				add(f(k, v))
+ 			}
+ 		})

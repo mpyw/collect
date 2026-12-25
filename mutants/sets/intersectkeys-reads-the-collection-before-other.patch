@@ -1,0 +1,18 @@
+IntersectKeys reads the collection before other
+
+The set is of other, whole, and it is read before the collection.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_keys.go b/intersect_keys.go
+--- a/intersect_keys.go
++++ b/intersect_keys.go
+@@ -5,6 +5,8 @@
+ // is. It reads other whole before the first pair.
+ func (c KeyedCollection[K, V]) IntersectKeys(other KeyedCollection[K, V]) KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
++		for range c.Seq() {
++		}
+ 		in := map[K]struct{}{}
+ 		for k := range other.Seq() {
+ 			in[k] = struct{}{}

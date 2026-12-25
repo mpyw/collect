@@ -1,0 +1,19 @@
+the model's remainder function is Euclidean
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -94,7 +94,7 @@
+   | .add c, x => x + c
+   | .mul c, x => x * c
+   | .neg, x => -x
+-  | .rem m, x => Int.tmod x m
++  | .rem m, x => Int.emod x m
+   | .comp g f, x => g.eval (f.eval x)
+ 
+ /-- What a predicate of the generator says of an integer: it may combine two

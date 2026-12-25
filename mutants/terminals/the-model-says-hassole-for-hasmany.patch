@@ -1,0 +1,19 @@
+terminals: the model says HasSole for HasMany
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -772,7 +772,7 @@
+   | "contains" => pure (tmAnswer fmt boolS (contains (← p ()) c))
+   | "doesntContain" => pure (tmAnswer fmt boolS (doesntContain (← p ()) c))
+   | "every" => pure (tmAnswer fmt boolS (every (← p ()) c))
+-  | "hasMany" => pure (tmAnswer fmt boolS (hasMany c))
++  | "hasMany" => pure (tmAnswer fmt boolS (hasSole c))
+   | "hasSole" => pure (tmAnswer fmt boolS (hasSole c))
+   | "sole" => pure (tmAnswer fmt (soleS fmt) (sole c))
+   | "mustSole" => pure (tmAnswer fmt fmt (mustSole c))

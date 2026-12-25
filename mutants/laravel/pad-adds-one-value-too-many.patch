@@ -1,0 +1,20 @@
+laravel: Pad adds one value too many
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/pad.go b/pad.go
+--- a/pad.go
++++ b/pad.go
+@@ -35,7 +35,7 @@
+ 				n++
+ 			}
+ 		}
+-		for ; n < size; n++ {
++		for ; n <= size; n++ {
+ 			if !yield(v) {
+ 				return
+ 			}

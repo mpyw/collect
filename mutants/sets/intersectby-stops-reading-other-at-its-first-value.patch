@@ -1,0 +1,17 @@
+IntersectBy stops reading other at its first value
+
+The set is of other, whole, and it is read before the collection.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_by.go b/intersect_by.go
+--- a/intersect_by.go
++++ b/intersect_by.go
+@@ -8,6 +8,7 @@
+ 		in := map[K]struct{}{}
+ 		for o := range other.Seq() {
+ 			in[f(o)] = struct{}{}
++			break
+ 		}
+ 		if c == nil {
+ 			return

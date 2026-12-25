@@ -1,0 +1,18 @@
+wrappers: Unless is When
+
+When, Unless, PipeThrough and Pipe apply what they are given.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/unless.go b/unless.go
+--- a/unless.go
++++ b/unless.go
+@@ -3,7 +3,7 @@
+ // Unless returns f applied to the collection if cond is false, and the
+ // collection itself if not.
+ func (c Collection[T]) Unless(cond bool, f func(Collection[T]) Collection[T]) Collection[T] {
+-	return c.When(!cond, f)
++	return c.When(cond, f)
+ }
+ 
+ // Unless returns f applied to the collection if cond is false, and the

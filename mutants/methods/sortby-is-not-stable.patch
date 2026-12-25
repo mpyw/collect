@@ -1,0 +1,19 @@
+SortBy is not stable
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/sort_by.go b/sort_by.go
+--- a/sort_by.go
++++ b/sort_by.go
+@@ -59,7 +59,7 @@
+ 	each(func(v E) {
+ 		all = append(all, sortByKeyed[E, O]{key(v), v})
+ 	})
+-	slices.SortStableFunc(all, func(a, b sortByKeyed[E, O]) int {
++	slices.SortFunc(all, func(a, b sortByKeyed[E, O]) int {
+ 		if desc {
+ 			return cmp.Compare(b.key, a.key)
+ 		}

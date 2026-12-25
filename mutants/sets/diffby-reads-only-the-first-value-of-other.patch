@@ -1,0 +1,18 @@
+DiffBy reads only the first value of other
+
+The set is of other, whole, and it is read before the collection.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/diff_by.go b/diff_by.go
+--- a/diff_by.go
++++ b/diff_by.go
+@@ -5,7 +5,7 @@
+ // whole before the first value.
+ func (c Collection[T]) DiffBy[K comparable](other Collection[T], f func(T) K) Collection[T] {
+ 	return func(yield func(T) bool) {
+-		in := diffByKeySet(other, f)
++		in := diffByKeySet(other.Take(1), f)
+ 		if c == nil {
+ 			return
+ 		}

@@ -1,0 +1,19 @@
+terminals: the model writes every key as a string
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -817,7 +817,7 @@
+ def keyName (shapes : List Int) (k : Int) : Option String :=
+   match shapes.getD (k.toNat % 4) 0 with
+   | 0 => some s!"\"k{k}\""
+-  | 1 => some s!"\"{k}\""
++  | 1 => some s!"\"k{k}\""
+   | 2 => some (if k % 2 = 0 then "\"true\"" else "\"false\"")
+   | _ => none
+ 

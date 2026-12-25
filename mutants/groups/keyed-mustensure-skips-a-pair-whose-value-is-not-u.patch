@@ -1,0 +1,18 @@
+groups: keyed MustEnsure skips a pair whose value is not U
+
+MustEnsure is lazy, and panics at the first value that is not a U.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/must_ensure.go b/must_ensure.go
+--- a/must_ensure.go
++++ b/must_ensure.go
+@@ -32,7 +32,7 @@
+ 		for k, v := range c {
+ 			u, err := asType[V, U](v)
+ 			if err != nil {
+-				panic(err)
++				continue
+ 			}
+ 			if !yield(k, u) {
+ 				return

@@ -1,0 +1,20 @@
+groups: CountBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/count_by.go b/count_by.go
+--- a/count_by.go
++++ b/count_by.go
+@@ -14,9 +14,7 @@
+ 			}
+ 		})
+ 		for i, k := range keys {
+-			if !yield(k, len(groups[i])) {
+-				return
+-			}
++			yield(k, len(groups[i]))
+ 		}
+ 	}
+ }

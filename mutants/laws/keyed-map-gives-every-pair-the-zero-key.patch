@@ -1,0 +1,17 @@
+laws: keyed Map gives every pair the zero key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/map.go b/map.go
+--- a/map.go
++++ b/map.go
+@@ -21,7 +21,8 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if !yield(k, f(k, v)) {
++			var zero K
++			if !yield(zero, f(k, v)) {
+ 				return
+ 			}
+ 		}

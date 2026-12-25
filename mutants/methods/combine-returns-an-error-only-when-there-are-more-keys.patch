@@ -1,0 +1,19 @@
+Combine returns an error only when there are more keys
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/combine.go b/combine.go
+--- a/combine.go
++++ b/combine.go
+@@ -8,7 +8,7 @@
+ // know there is no error. [MustCombine] is lazy, and panics instead.
+ func Combine[K comparable, V any](keys Collection[K], values Collection[V]) (KeyedCollection[K, V], error) {
+ 	ks, vs := keys.All(), values.All()
+-	if len(ks) != len(vs) {
++	if len(ks) > len(vs) {
+ 		return nil, fmt.Errorf("%w: %d keys and %d values", ErrLengthMismatch, len(ks), len(vs))
+ 	}
+ 	return func(yield func(K, V) bool) {

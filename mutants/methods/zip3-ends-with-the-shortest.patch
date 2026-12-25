@@ -1,0 +1,19 @@
+Zip3 ends with the shortest
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip3.go b/zip3.go
+--- a/zip3.go
++++ b/zip3.go
+@@ -18,7 +18,7 @@
+ 			t, okT := nextT()
+ 			u, okU := nextU()
+ 			v, okV := nextV()
+-			if !okT && !okU && !okV {
++			if !okT || !okU || !okV {
+ 				return
+ 			}
+ 			if !yield(Z(Tuple3[T, U, V]{t, u, v})) {

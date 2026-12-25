@@ -1,0 +1,20 @@
+laravel port: sliding never skips a value
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -282,7 +282,7 @@
+ `$size`, the next `$step - $size` values are read and skipped. -/
+ def slidingBody (size step : Nat) (s : List KV × Nat) (p : KV) : Ctl (List KV) (List KV × Nat) :=
+   if s.2 > 0 then .cont (s.1, s.2 - 1)
+-  else if (put s.1 p).length = size then Ctl.yieldThen (put s.1 p) ((put s.1 p).drop step, step - size)
++  else if (put s.1 p).length = size then Ctl.yieldThen (put s.1 p) ((put s.1 p).drop step, 0)
+   else .cont (put s.1 p, 0)
+ 
+ /-- `LazyCollection::sliding`, LazyCollection.php:1190-1226. A `$size` or

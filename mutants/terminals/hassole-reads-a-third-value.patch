@@ -1,0 +1,16 @@
+terminals: HasSole reads a third value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/has_sole.go b/has_sole.go
+--- a/has_sole.go
++++ b/has_sole.go
+@@ -5,7 +5,7 @@
+ // ask about the values that match. [Collection.Sole] returns the value too.
+ // A source that can be read once loses what it reads: call Remember first.
+ func (c Collection[T]) HasSole() bool {
+-	return c.Take(2).Count() == 1
++	return c.Take(3).Count() == 1
+ }
+ 
+ // HasSole reports whether the collection has exactly one pair. It reads at

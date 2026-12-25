@@ -1,0 +1,19 @@
+the model's DiffKeys is IntersectKeys
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -424,7 +424,7 @@
+       ((chain (← opsOf pairOp j) (Proc.intersectFuncKeyed (← eqOf j) c o)).trace a) 0)
+   | "diffKeys" =>
+     let (c, o) ← two (← pairs)
+-    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffKeys c o)).trace a) 0)
++    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.intersectKeys c o)).trace a) 0)
+   | "intersectKeys" =>
+     let (c, o) ← two (← pairs)
+     pure (answer showPair ((chain (← opsOf pairOp j) (Proc.intersectKeys c o)).trace a) 0)
