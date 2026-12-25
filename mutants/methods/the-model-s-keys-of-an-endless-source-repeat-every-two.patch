@@ -6,15 +6,15 @@ a difference from the Go side.
 Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
 
 diff --git a/proof/Main.lean b/proof/Main.lean
-index 6c582a48dc5b..a4e256a2eb17 100644
+index 6c582a48dc5b..e8f864ad218d 100644
 --- a/proof/Main.lean
 +++ b/proof/Main.lean
-@@ -359,7 +359,7 @@
- 
- def runMulti (j : Json) (a : Nat → Bool) : Except String Json := do
-   let ints := multiSources j (fun _ v => v) (·.getInt?) intOp
--  let pairs := multiSources j (fun i v => ((i : Int) % 3, v)) pairOfJson pairOp
-+  let pairs := multiSources j (fun i v => ((i : Int) % 2, v)) pairOfJson pairOp
-   let two {β : Type} (l : List β) : Except String (β × β) :=
-     match l with
-     | [x, y] => pure (x, y)
+@@ -1045,7 +1045,7 @@ def run (j : Json) : Except String Json := do
+     else
+       pure (answer toString ((chain ops src).trace a) (chainCall ops src).reads)
+   | "seq2" =>
+-    let src ← sourceOf j (fun i v => ((i : Int) % 3, v)) pairOfJson
++    let src ← sourceOf j (fun i v => ((i : Int) % 2, v)) pairOfJson
+     let ops ← opsOf pairOp j
+     finishKeyed j (chain ops src) a (chainCall ops src).reads
+   | "adapt" =>
