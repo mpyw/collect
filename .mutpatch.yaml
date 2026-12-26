@@ -3,9 +3,12 @@
 env:
   COLLECT_LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/collectmodel
 
+# The packages below import the one at the root, so an edit of README.md would run
+# their mutants again. No check reads the documents there.
 checks:
   - match: ^go test -tags (leanmodel) .* \./internal/leanmodel/$
     packages: [./internal/leanmodel]
+    exclude: ["*.md"]
     tags: $1
     files:
       - proof/Collect
@@ -23,6 +26,7 @@ checks:
   # gets them from the environment, and fails without them.
   - match: ^go test -tags (laraveloracle) .* \./internal/laraveloracle/$
     packages: [./internal/laraveloracle]
+    exclude: ["*.md"]
     tags: $1
     # The cache does not see Laravel or the PHP that runs it, so it goes by the
     # files that pin their versions.
@@ -40,3 +44,4 @@ checks:
 
   - match: ^go test .* \.$
     packages: [.]
+    exclude: ["*.md"]

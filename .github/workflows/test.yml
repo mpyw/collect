@@ -179,7 +179,7 @@ jobs:
           ln -s "$(go env GOPATH)/bin/gophper" "$RUNNER_TEMP/php"
           ./scripts/laravel.sh "$RUNNER_TEMP/laravel"
 
-      - uses: mpyw/mutpatch@v0.1.1
+      - uses: mpyw/mutpatch@v0.2.0
         env:
           COLLECT_PHP: ${{ runner.temp }}/php
           COLLECT_LARAVEL: ${{ runner.temp }}/laravel

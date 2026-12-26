@@ -1,4 +1,4 @@
 [tools]
 "github:mpyw/declscope" = "0.28.0"
-"github:mpyw/mutpatch" = "0.1.1"
+"github:mpyw/mutpatch" = "0.2.0"
 golangci-lint = "2.14.0"
