@@ -1,0 +1,19 @@
+wrappers: keyed Entries goes on after yield returns false
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/entries.go b/entries.go
+index cccd14f5e987..8430a502aaeb 100644
+--- a/entries.go
++++ b/entries.go
+@@ -28,9 +28,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if !yield(E(Entry[K, V]{k, v})) {
+-				return
+-			}
++			_ = yield(E(Entry[K, V]{k, v}))
+ 		}
+ 	}
+ }

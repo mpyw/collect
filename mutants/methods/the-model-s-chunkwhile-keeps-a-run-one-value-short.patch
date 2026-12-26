@@ -1,0 +1,20 @@
+the model's ChunkWhile keeps a run one value short
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..108ade45285d 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -128,7 +128,7 @@
+   | .always, _, _ => true
+   | .never, _, _ => false
+   | .ascending, v, buf => decide (v ≥ buf.getLast?.getD v)
+-  | .shorter k, _, buf => decide (buf.length < k)
++  | .shorter k, _, buf => decide (buf.length <= k)
+   | .sumBelow t, v, buf => decide (buf.foldl (· + ·) 0 + v ≤ t)
+   | .sameParity, v, buf => decide (Int.tmod v 2 = Int.tmod (buf.headD 0) 2)
+ 

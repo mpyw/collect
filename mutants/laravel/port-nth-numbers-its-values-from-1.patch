@@ -1,0 +1,21 @@
+laravel port: nth numbers its values from 1
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..5ee9c47ad990 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -186,7 +186,7 @@
+ `$position` and how many it yielded, as `yield $item` has no key: the
+ generator numbers them from 0. -/
+ def nthBody (step : Int) (s : Nat × Nat) (p : KV) : Ctl KV (Nat × Nat) :=
+-  if (s.1 : Int) % step = 0 then Ctl.yieldThen ((s.2 : Int), p.2) (s.1 + 1, s.2 + 1)
++  if (s.1 : Int) % step = 0 then Ctl.yieldThen (((s.2 + 1 : Nat) : Int), p.2) (s.1 + 1, s.2 + 1)
+   else .cont (s.1 + 1, s.2)
+ 
+ /-- `LazyCollection::nth`, LazyCollection.php:920-937. A `$step` under 1

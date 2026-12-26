@@ -1,0 +1,21 @@
+keyed Map goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/map.go b/map.go
+index 08e54c94ccb6..cd25cfd52170 100644
+--- a/map.go
++++ b/map.go
+@@ -21,9 +21,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if !yield(k, f(k, v)) {
+-				return
+-			}
++			yield(k, f(k, v))
+ 		}
+ 	}
+ }

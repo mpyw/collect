@@ -1,0 +1,23 @@
+Zip4 pulls the first after the last
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip4.go b/zip4.go
+index 093828763fca..1762c3158e7f 100644
+--- a/zip4.go
++++ b/zip4.go
+@@ -17,10 +17,10 @@
+ 		nextW, stopW := iter.Pull(ws.Seq())
+ 		defer stopW()
+ 		for {
+-			t, okT := nextT()
+ 			u, okU := nextU()
+ 			v, okV := nextV()
+ 			w, okW := nextW()
++			t, okT := nextT()
+ 			if !okT && !okU && !okV && !okW {
+ 				return
+ 			}

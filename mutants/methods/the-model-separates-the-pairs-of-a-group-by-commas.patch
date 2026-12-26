@@ -1,0 +1,20 @@
+the model separates the pairs of a group by commas
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..f1f727f9e927 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -322,7 +322,7 @@
+ def finishKeyed (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) :
+     Except String Json := do
+   match j.getObjVal? "group" with
+-  | .ok g => groupEnd showPair ";" (← selOf g) j c a built
++  | .ok g => groupEnd showPair "," (← selOf g) j c a built
+   | .error _ => endOf j c a built
+ 
+ /-- The sources of a multi-source run, numbered by their position, each

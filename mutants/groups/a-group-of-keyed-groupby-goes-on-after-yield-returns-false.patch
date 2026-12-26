@@ -1,0 +1,21 @@
+groups: a group of keyed GroupBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/group_by.go b/group_by.go
+index 1387c3f49445..c34335324808 100644
+--- a/group_by.go
++++ b/group_by.go
+@@ -40,9 +40,7 @@
+ 			pairs := groups[i]
+ 			members := KeyedCollection[K, V](func(yield func(K, V) bool) {
+ 				for _, p := range pairs {
+-					if !yield(p.Key, p.Value) {
+-						return
+-					}
++					yield(p.Key, p.Value)
+ 				}
+ 			})
+ 			if !yield(g, C(members)) {

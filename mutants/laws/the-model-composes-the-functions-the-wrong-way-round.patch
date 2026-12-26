@@ -1,0 +1,20 @@
+laws: the model composes the functions the wrong way round
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..be5e845d4156 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -95,7 +95,7 @@
+   | .mul c, x => x * c
+   | .neg, x => -x
+   | .rem m, x => Int.tmod x m
+-  | .comp g f, x => g.eval (f.eval x)
++  | .comp g f, x => f.eval (g.eval x)
+ 
+ /-- What a predicate of the generator says of an integer: it may combine two
+ (`and`, `or`) or ask another of what a function makes (`after p f` is Go's

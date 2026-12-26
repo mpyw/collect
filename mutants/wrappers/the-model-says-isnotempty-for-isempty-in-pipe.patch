@@ -1,0 +1,20 @@
+wrappers: the model says IsNotEmpty for IsEmpty in Pipe
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..5ecb187e80e3 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -906,7 +906,7 @@
+   match (← j.getObjValAs? String "pipe") with
+   | "count" => pure (tmAnswer fmt toString (count c))
+   | "first" => pure (tmAnswer fmt (optS fmt) (first c))
+-  | "isEmpty" => pure (tmAnswer fmt boolS (isEmpty c))
++  | "isEmpty" => pure (tmAnswer fmt boolS (isNotEmpty c))
+   | "chain" => pure (answer fmt ((chain ops c).trace a) 0)
+   | other => throw s!"unknown pipe {other}"
+ 

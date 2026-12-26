@@ -1,0 +1,20 @@
+terminals: the model leaves a call out of the events
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..c504bd0f07fa 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -720,7 +720,7 @@
+ def tmEvents (fmt : α → String) : Tm α ρ → List String
+   | .ret _ => []
+   | .read t k => s!"r{t}" :: tmEvents fmt k
+-  | .call v k => s!"c:{fmt v}" :: tmEvents fmt k
++  | .call _ k => tmEvents fmt k
+   | .diverge => []
+   | .panic => []
+ 

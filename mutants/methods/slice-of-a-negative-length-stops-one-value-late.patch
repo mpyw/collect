@@ -1,0 +1,20 @@
+Slice of a negative length stops one value late
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/slice.go b/slice.go
+index 1f9cf0b6a370..6e20734b10c8 100644
+--- a/slice.go
++++ b/slice.go
+@@ -54,7 +54,7 @@
+ 	start = min(start, n)
+ 	end = n
+ 	if length < 0 {
+-		end = n + length
++		end = n + length + 1
+ 	} else if length < n-start {
+ 		end = start + length
+ 	}

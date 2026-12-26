@@ -1,0 +1,20 @@
+Multiply makes one copy too many
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/multiply.go b/multiply.go
+index d27e8192e553..63b037f31f0a 100644
+--- a/multiply.go
++++ b/multiply.go
+@@ -20,7 +20,7 @@
+ 		if len(read) == 0 {
+ 			return
+ 		}
+-		for range n - 1 {
++		for range n {
+ 			for _, v := range read {
+ 				if !yield(v) {
+ 					return

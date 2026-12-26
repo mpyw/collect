@@ -1,0 +1,21 @@
+laravel port: sortByDesc moves the later of two equal values first
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..ea6f076cdf13 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -143,7 +143,7 @@
+ their order. `sortByDesc` (Collection.php:1710-1723) is `sortBy` with
+ `$descending`. -/
+ def sortWith (f : KV → Int) (desc : Bool) (a : List KV) : List KV :=
+-  a.mergeSort fun x y => if desc then decide (f x ≥ f y) else decide (f x ≤ f y)
++  a.mergeSort fun x y => if desc then decide (f x > f y) else decide (f x ≤ f y)
+ 
+ /-- `LazyCollection::sortBy`, LazyCollection.php:1510-1513. -/
+ def sortBy (f : KV → Int) (c : Proc KV) : Proc KV := passthru (sortWith f false) c

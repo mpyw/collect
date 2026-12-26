@@ -1,0 +1,17 @@
+wrappers: WhereNotInBy forgets its last key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_not_in_by.go b/where_not_in_by.go
+index 4e3c36451edd..dc1288483d07 100644
+--- a/where_not_in_by.go
++++ b/where_not_in_by.go
+@@ -4,7 +4,7 @@
+ // keys.
+ func (c Collection[T]) WhereNotInBy[K comparable](f func(T) K, keys ...K) Collection[T] {
+ 	set := make(map[K]struct{}, len(keys))
+-	for _, k := range keys {
++	for _, k := range keys[:max(len(keys)-1, 0)] {
+ 		set[k] = struct{}{}
+ 	}
+ 	return c.Reject(func(v T) bool {

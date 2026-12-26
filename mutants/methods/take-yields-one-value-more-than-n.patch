@@ -1,0 +1,19 @@
+Take yields one value more than n
+
+Take(n) reads at most n values.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/take.go b/take.go
+index 999eeeb129bf..0fe0e6a622a9 100644
+--- a/take.go
++++ b/take.go
+@@ -30,7 +30,7 @@
+ 			if !yield(v) {
+ 				return
+ 			}
+-			if i++; i == n {
++			if i++; i == n+1 {
+ 				return
+ 			}
+ 		}

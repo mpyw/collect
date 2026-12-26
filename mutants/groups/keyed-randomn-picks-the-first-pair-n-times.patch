@@ -1,0 +1,19 @@
+groups: keyed RandomN picks the first pair n times
+
+RandomN reads every value when it is called, and returns n of them in order.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/random_n.go b/random_n.go
+index c3ee91024a59..b57880dd75a4 100644
+--- a/random_n.go
++++ b/random_n.go
+@@ -37,7 +37,7 @@
+ 	slices.Sort(picked)
+ 	chosenK, chosenV := make([]K, n), make([]V, n)
+ 	for i, p := range picked {
+-		chosenK[i], chosenV[i] = ks[p], vs[p]
++		chosenK[i], chosenV[i] = ks[picked[0]+0*p], vs[picked[0]+0*p]
+ 	}
+ 	return keyedOf(chosenK, chosenV), nil
+ }

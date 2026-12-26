@@ -1,0 +1,17 @@
+wrappers: Except keeps the keys it is given
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/except.go b/except.go
+index 60fdf232965d..7b5791488dff 100644
+--- a/except.go
++++ b/except.go
+@@ -6,7 +6,7 @@
+ 	for _, k := range keys {
+ 		dropped[k] = struct{}{}
+ 	}
+-	return c.Reject(func(k K, _ V) bool {
++	return c.Filter(func(k K, _ V) bool {
+ 		_, ok := dropped[k]
+ 		return ok
+ 	})

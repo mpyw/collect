@@ -1,0 +1,24 @@
+Zip3 stops the first before the others
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip3.go b/zip3.go
+index dd53e410a1ae..8864550a45ff 100644
+--- a/zip3.go
++++ b/zip3.go
+@@ -9,11 +9,11 @@
+ func (c Collection[T]) Zip3[U, V any, Z interface{ Tuple3[T, U, V] }](us Collection[U], vs Collection[V]) Collection[Z] {
+ 	return func(yield func(Z) bool) {
+ 		nextT, stopT := iter.Pull(c.Seq())
+-		defer stopT()
+ 		nextU, stopU := iter.Pull(us.Seq())
+ 		defer stopU()
+ 		nextV, stopV := iter.Pull(vs.Seq())
+ 		defer stopV()
++		defer stopT()
+ 		for {
+ 			t, okT := nextT()
+ 			u, okU := nextU()

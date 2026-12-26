@@ -1,0 +1,20 @@
+wrappers: PipeThrough applies its functions in reverse
+
+When, Unless, PipeThrough and Pipe apply what they are given.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/pipe_through.go b/pipe_through.go
+index 47f6f310c3b3..2e4391b44731 100644
+--- a/pipe_through.go
++++ b/pipe_through.go
+@@ -3,7 +3,8 @@
+ // PipeThrough passes the collection through each of fs in turn, and
+ // returns what the last returns.
+ func (c Collection[T]) PipeThrough(fs ...func(Collection[T]) Collection[T]) Collection[T] {
+-	for _, f := range fs {
++	for i := len(fs) - 1; i >= 0; i-- {
++		f := fs[i]
+ 		c = f(c)
+ 	}
+ 	return c

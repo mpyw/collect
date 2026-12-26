@@ -1,0 +1,17 @@
+wrappers: keyed Pipe reads the collection before it calls its function
+
+When, Unless, PipeThrough and Pipe apply what they are given.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/pipe.go b/pipe.go
+index 8aa0bbbd0392..3875d539e8ba 100644
+--- a/pipe.go
++++ b/pipe.go
+@@ -7,5 +7,5 @@
+ 
+ // Pipe returns what f returns for the collection.
+ func (c KeyedCollection[K, V]) Pipe[U any](f func(KeyedCollection[K, V]) U) U {
+-	return f(c)
++	return f(c.Eager())
+ }

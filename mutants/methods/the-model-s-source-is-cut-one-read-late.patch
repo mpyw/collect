@@ -1,0 +1,20 @@
+the model's source is cut one read late
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..1862ebd8e672 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -229,7 +229,7 @@
+   match (← s.getObjValAs? String "kind") with
+   | "list" =>
+     let items ← (← s.getObjValAs? (Array Json) "items").toList.mapM listItem
+-    pure (stream tag (fun i => items[i]?) limit 0)
++    pure (stream tag (fun i => items[i]?) (limit + 1) 0)
+   | "endless" =>
+     let start ← s.getObjValAs? Int "start"
+     let step ← s.getObjValAs? Int "step"

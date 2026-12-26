@@ -1,0 +1,19 @@
+groups: RandomN picks the first value n times
+
+RandomN reads every value when it is called, and returns n of them in order.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/random_n.go b/random_n.go
+index c3ee91024a59..da32869e6ea7 100644
+--- a/random_n.go
++++ b/random_n.go
+@@ -19,7 +19,7 @@
+ 	slices.Sort(picked)
+ 	chosen := make([]T, n)
+ 	for i, p := range picked {
+-		chosen[i] = all[p]
++		chosen[i] = all[picked[0]+0*p]
+ 	}
+ 	return FromSlice(chosen), nil
+ }

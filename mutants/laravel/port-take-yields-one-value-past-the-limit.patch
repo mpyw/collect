@@ -1,0 +1,21 @@
+laravel port: take yields one value past the limit
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..8a9a4f009fb0 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -82,7 +82,7 @@
+ $iterator->next(); }`. The state is how many it yielded. It does not call
+ `next()` after the last one, so it never reads past it. -/
+ def takeBody (n : Nat) (i : Nat) (p : KV) : Ctl KV Nat :=
+-  .emit p (fun b => if b then (if i + 1 = n then .brk else .cont (i + 1)) else .brk)
++  .emit p (fun b => if b then (if i = n then .brk else .cont (i + 1)) else .brk)
+ 
+ /-- `LazyCollection::take`, LazyCollection.php:1557-1594. A negative
+ `$limit` keeps the last `abs($limit)` pairs in a ring buffer as it reads every

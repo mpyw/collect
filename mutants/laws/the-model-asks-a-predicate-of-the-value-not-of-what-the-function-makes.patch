@@ -1,0 +1,20 @@
+laws: the model asks a predicate of the value, not of what the function makes
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..327cd77d3c13 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -117,7 +117,7 @@
+   | .not p, x => !p.eval x
+   | .and p q, x => p.eval x && q.eval x
+   | .or p q, x => p.eval x || q.eval x
+-  | .after p f, x => p.eval (f.eval x)
++  | .after p _, x => p.eval x
+ 
+ /-- What `ChunkWhile` asks of a value and the run so far, in the generator:
+ Go's `keep(v, chunk)`. -/

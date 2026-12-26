@@ -1,0 +1,21 @@
+laravel port: splitIn rounds the size of a group down
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..4360bd7ccde4 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -325,7 +325,7 @@
+ the first of the run. -/
+ def splitIn (n : Int) (c : Proc KV) : Option (Proc (List KV)) :=
+   if n < 1 then none
+-  else some (countThen c 0 fun count => chunk (((count : Int) + n - 1) / n) c)
++  else some (countThen c 0 fun count => chunk ((count : Int) / n) c)
+ 
+ /-! ## Methods that return a value -/
+ 

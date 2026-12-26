@@ -1,0 +1,22 @@
+oracle.php: a callback of the key reads the value
+
+oracle.php must run Laravel as the requests say.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php
+
+diff --git a/internal/laraveloracle/oracle.php b/internal/laraveloracle/oracle.php
+index c4d8a67d3c28..1884ef3bcf70 100644
+--- a/internal/laraveloracle/oracle.php
++++ b/internal/laraveloracle/oracle.php
+@@ -119,7 +119,7 @@
+ {
+     return match ($sel ?? 'value') {
+         'value' => fn (int $v, int $k): int => $v,
+-        'key' => fn (int $v, int $k): int => $k,
++        'key' => fn (int $v, int $k): int => $v,
+         'sum' => fn (int $v, int $k): int => $k + $v,
+     };
+ }

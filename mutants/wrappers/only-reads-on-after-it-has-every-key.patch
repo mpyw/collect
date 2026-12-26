@@ -1,0 +1,19 @@
+wrappers: Only reads on after it has every key
+
+Only stops as soon as it has every key, and reads nothing for no keys.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/only.go b/only.go
+index 9eaaa7ff2154..f615c7666b6c 100644
+--- a/only.go
++++ b/only.go
+@@ -27,7 +27,7 @@
+ 			if !yield(k, v) {
+ 				return
+ 			}
+-			if delete(wanted, k); len(wanted) == 0 {
++			if delete(wanted, k); false {
+ 				return
+ 			}
+ 		}

@@ -1,0 +1,21 @@
+Zip2 pulls other before the collection
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip2.go b/zip2.go
+index 706c2f05042d..3efa887555d3 100644
+--- a/zip2.go
++++ b/zip2.go
+@@ -14,8 +14,8 @@
+ 		nextU, stopU := iter.Pull(other.Seq())
+ 		defer stopU()
+ 		for {
+-			t, okT := nextT()
+ 			u, okU := nextU()
++			t, okT := nextT()
+ 			if !okT && !okU {
+ 				return
+ 			}

@@ -71,7 +71,7 @@ The test records the whole run, not only the final slice: every read of the sour
 
 A generator has to vary every input the code branches on: the count of `Take` and `Skip` (zero, negative, past the end, `math.MinInt`, `math.MaxInt`), a predicate that is always or never true, an empty, short or long source, one cut by its limit, an endless one, and a consumer that stops at every position. Give it a floor that fails the test when a shape is never generated (`leanFloors`). Without the floor, a branch no input reaches passes every run.
 
-Seed a bug in `scripts/controls.sh` for each kind of difference the test must see, in the Go code and in the model. A bug in a definition that a proof pins fails `lake build` first. Seed those in `Main.lean` instead, which no proof is about.
+Add a mutant to `mutants/` for each kind of difference the test must see, in the Go code and in the model. A bug in a definition that a proof pins fails `lake build` first. Seed those in `Main.lean` instead, which no proof is about.
 
 ## What Lean can't reach
 

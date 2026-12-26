@@ -1,0 +1,22 @@
+CrossJoin goes through other for each value of the collection the wrong way round
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/cross_join.go b/cross_join.go
+index 7079af368815..fc27aca95b2e 100644
+--- a/cross_join.go
++++ b/cross_join.go
+@@ -15,8 +15,8 @@
+ 		if c == nil {
+ 			return
+ 		}
+-		for t := range c {
+-			for _, u := range others {
++		for _, u := range others {
++			for t := range c.Seq() {
+ 				if !yield(Z(Tuple2[T, U]{t, u})) {
+ 					return
+ 				}

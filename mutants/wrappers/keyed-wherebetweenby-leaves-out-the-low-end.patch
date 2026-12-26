@@ -1,0 +1,16 @@
+wrappers: keyed WhereBetweenBy leaves out the low end
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_between_by.go b/where_between_by.go
+index 34b725b66288..0b130932d584 100644
+--- a/where_between_by.go
++++ b/where_between_by.go
+@@ -16,6 +16,6 @@
+ func (c KeyedCollection[K, V]) WhereBetweenBy[E cmp.Ordered](f func(K, V) E, low, high E) KeyedCollection[K, V] {
+ 	return c.Filter(func(k K, v V) bool {
+ 		e := f(k, v)
+-		return cmp.Compare(e, low) >= 0 && cmp.Compare(e, high) <= 0
++		return cmp.Compare(e, low) > 0 && cmp.Compare(e, high) <= 0
+ 	})
+ }

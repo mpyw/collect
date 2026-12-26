@@ -1,0 +1,19 @@
+laws: the check says Take and Skip split for every n
+
+A check of a law fails on a law that is false of Go.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/laws_test.go b/internal/leanmodel/laws_test.go
+index e625fc2b41d6..b3305dd776b6 100644
+--- a/internal/leanmodel/laws_test.go
++++ b/internal/leanmodel/laws_test.go
+@@ -302,7 +302,7 @@
+ 			check: func(runs []leanRun) ([]string, string) {
+ 				same := slices.Equal(leanYields(runs[0].log), leanYields(runs[1].log))
+ 				empty := len(leanYields(runs[0].log)) == 0
+-				if same != empty {
++				if !same {
+ 					return nil, fmt.Sprintf("the split holds: %v, the collection yields nothing: %v", same, empty)
+ 				}
+ 				if empty {

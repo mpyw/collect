@@ -1,0 +1,22 @@
+keyed Concat goes on after yield returns false
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/concat.go b/concat.go
+index ee2c148f3db6..1b06cacb8fb7 100644
+--- a/concat.go
++++ b/concat.go
+@@ -25,9 +25,7 @@
+ 	return func(yield func(K, V) bool) {
+ 		for _, source := range sources {
+ 			for k, v := range source.Seq() {
+-				if !yield(k, v) {
+-					return
+-				}
++				yield(k, v)
+ 			}
+ 		}
+ 	}

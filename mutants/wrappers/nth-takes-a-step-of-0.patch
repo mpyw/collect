@@ -1,0 +1,17 @@
+wrappers: Nth takes a step of 0
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/nth.go b/nth.go
+index ce6a4893aab0..40887adeb035 100644
+--- a/nth.go
++++ b/nth.go
+@@ -3,7 +3,7 @@
+ // Nth returns every step-th value, starting at offset. A negative offset
+ // counts from the end. It panics with [ErrInvalidArgument] if step is less than 1, as Laravel throws.
+ func (c Collection[T]) Nth(step, offset int) Collection[T] {
+-	if step < 1 {
++	if step < 0 {
+ 		invalidArgument("Nth step must be at least 1, not %d", step)
+ 	}
+ 	from := c.Skip(offset)

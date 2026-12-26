@@ -1,0 +1,17 @@
+terminals: Random says false for one value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/random.go b/random.go
+index 780900d3809c..42a16e1ddd68 100644
+--- a/random.go
++++ b/random.go
+@@ -18,7 +18,7 @@
+ 			}
+ 		}
+ 	}
+-	return chosen, n > 0
++	return chosen, n > 1
+ }
+ 
+ // Random returns a pair chosen at random. It is false for an empty

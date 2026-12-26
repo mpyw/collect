@@ -1,0 +1,20 @@
+groups: the model's error of a call is a return
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..00502c868617 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -491,7 +491,7 @@
+   | .err =>
+     Json.mkObj [
+       ("events", Json.arr (call.events.map (fun e => Json.str (showEvent fmt e))).toArray),
+-      ("outcome", Json.str "callerror"),
++      ("outcome", Json.str "returned"),
+       ("built", Json.num call.reads),
+       ("result", Json.str result)]
+ 

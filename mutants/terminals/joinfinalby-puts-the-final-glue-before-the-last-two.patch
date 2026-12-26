@@ -1,0 +1,17 @@
+terminals: JoinFinalBy puts the final glue before the last two
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/join_final_by.go b/join_final_by.go
+index 7d44879775ed..8f4b2fbd9305 100644
+--- a/join_final_by.go
++++ b/join_final_by.go
+@@ -15,7 +15,7 @@
+ 	case 1:
+ 		return values[0]
+ 	default:
+-		return FromSlice(values[:n-1]).ImplodeBy(Identity, glue) + finalGlue + values[n-1]
++		return FromSlice(values[:n-1]).ImplodeBy(Identity, finalGlue) + glue + values[n-1]
+ 	}
+ }
+ 

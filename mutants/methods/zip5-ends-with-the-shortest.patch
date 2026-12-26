@@ -1,0 +1,20 @@
+Zip5 ends with the shortest
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip5.go b/zip5.go
+index 728f1b7d1818..053260e3e077 100644
+--- a/zip5.go
++++ b/zip5.go
+@@ -24,7 +24,7 @@
+ 			v, okV := nextV()
+ 			w, okW := nextW()
+ 			x, okX := nextX()
+-			if !okT && !okU && !okV && !okW && !okX {
++			if !okT || !okU || !okV || !okW || !okX {
+ 				return
+ 			}
+ 			if !yield(Z(Tuple5[T, U, V, W, X]{t, u, v, w, x})) {

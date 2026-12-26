@@ -1,0 +1,21 @@
+IntersectBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_by.go b/intersect_by.go
+index c5e2f88b2688..9d5f6bc50046 100644
+--- a/intersect_by.go
++++ b/intersect_by.go
+@@ -13,8 +13,8 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if _, ok := in[f(v)]; ok && !yield(v) {
+-				return
++			if _, ok := in[f(v)]; ok {
++				yield(v)
+ 			}
+ 		}
+ 	}

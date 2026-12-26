@@ -1,0 +1,17 @@
+wrappers: Sliding yields a window that it changes after
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sliding.go b/sliding.go
+index 5e0d5c3a2e0d..6c9d7edfd2cd 100644
+--- a/sliding.go
++++ b/sliding.go
+@@ -24,7 +24,7 @@
+ 			if window = append(window, v); len(window) < size {
+ 				continue
+ 			}
+-			if !yield(C(Of(window...))) {
++			if !yield(C(FromSlice(window))) {
+ 				return
+ 			}
+ 			if step >= size {

@@ -1,0 +1,18 @@
+terminals: Contains reads every value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/contains.go b/contains.go
+index 3a89b5dfbc46..5005ce96bfdc 100644
+--- a/contains.go
++++ b/contains.go
+@@ -3,8 +3,7 @@
+ // Contains reports whether match returns true for a value. It reads no
+ // value past that one. To look for a value, compare in match.
+ func (c Collection[T]) Contains(match func(T) bool) bool {
+-	_, ok := c.FirstWhere(match)
+-	return ok
++	return c.Filter(match).Count() > 0
+ }
+ 
+ // Contains reports whether match returns true for a pair. It reads no

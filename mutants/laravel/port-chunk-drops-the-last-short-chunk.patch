@@ -1,0 +1,21 @@
+laravel port: chunk drops the last, short chunk
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..414e938a2648 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -250,7 +250,7 @@
+ less returns `static::empty()`, which reads nothing. -/
+ def chunk (size : Int) (c : Proc KV) : Proc (List KV) :=
+   if size ≤ 0 then .done
+-  else forRange (chunkBody size.toNat) (fun buf => if buf.isEmpty then .done else Proc.emitAll [buf]) c []
++  else forRange (chunkBody size.toNat) (fun _ => .done) c []
+ 
+ /-- The loops of `chunkWhile`, LazyCollection.php:1460-1485. The first pair
+ starts the chunk. Each later pair is asked of with the chunk so far: when the

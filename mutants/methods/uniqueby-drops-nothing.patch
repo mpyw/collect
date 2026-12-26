@@ -1,0 +1,18 @@
+UniqueBy drops nothing
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/unique_by.go b/unique_by.go
+index 2eff6ba23a4b..72b6b686fb21 100644
+--- a/unique_by.go
++++ b/unique_by.go
+@@ -10,9 +10,6 @@
+ 		}
+ 		for v := range c {
+ 			k := f(v)
+-			if _, ok := seen[k]; ok {
+-				continue
+-			}
+ 			seen[k] = struct{}{}
+ 			if !yield(v) {
+ 				return

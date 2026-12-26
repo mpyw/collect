@@ -1,0 +1,19 @@
+wrappers: When applies its function when the condition is false
+
+When, Unless, PipeThrough and Pipe apply what they are given.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/when.go b/when.go
+index 9350999abafc..3a70ae3eb180 100644
+--- a/when.go
++++ b/when.go
+@@ -3,7 +3,7 @@
+ // When returns f applied to the collection if cond is true, and the
+ // collection itself if not. It keeps a chain going through a condition.
+ func (c Collection[T]) When(cond bool, f func(Collection[T]) Collection[T]) Collection[T] {
+-	if cond {
++	if !cond {
+ 		return f(c)
+ 	}
+ 	return c

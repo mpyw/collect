@@ -1,0 +1,20 @@
+Union yields a pair of other whose key the collection has
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/union.go b/union.go
+index 54e24dbb9277..faae39fa5a91 100644
+--- a/union.go
++++ b/union.go
+@@ -25,7 +25,7 @@
+ 		if c != nil {
+ 			for k, v := range c {
+ 				if i, ok := index[k]; ok {
+-					used[i] = true
++					_ = i
+ 				}
+ 				if !yield(k, v) {
+ 					return

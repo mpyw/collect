@@ -1,0 +1,17 @@
+wrappers: Sliding moves on one value too few
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sliding.go b/sliding.go
+index 5e0d5c3a2e0d..34cf8c71ff5c 100644
+--- a/sliding.go
++++ b/sliding.go
+@@ -31,7 +31,7 @@
+ 				window, skip = window[:0], step-size
+ 				continue
+ 			}
+-			window = append(window[:0], window[step:]...)
++			window = append(window[:0], window[step-1:]...)
+ 		}
+ 	}
+ }

@@ -1,0 +1,17 @@
+groups: ModeBy takes the size of the last group as the most
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/mode_by.go b/mode_by.go
+index e638be3cbe68..1ed5a9dd08a1 100644
+--- a/mode_by.go
++++ b/mode_by.go
+@@ -39,7 +39,7 @@
+ func modeByYield[K any](keys []K, groups [][]struct{}, yield func(K) bool) {
+ 	most := 0
+ 	for _, g := range groups {
+-		most = max(most, len(g))
++		most = len(g)
+ 	}
+ 	for i, k := range keys {
+ 		if len(groups[i]) == most && !yield(k) {

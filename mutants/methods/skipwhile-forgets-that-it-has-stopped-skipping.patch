@@ -1,0 +1,17 @@
+SkipWhile forgets that it has stopped skipping
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/skip_while.go b/skip_while.go
+index 6bf41c2c1cd4..7f03b145ebf3 100644
+--- a/skip_while.go
++++ b/skip_while.go
+@@ -9,7 +9,7 @@
+ 			return
+ 		}
+ 		for v := range c {
+-			if skipping = skipping && match(v); !skipping && !yield(v) {
++			if skipping = match(v); !skipping && !yield(v) {
+ 				return
+ 			}
+ 		}

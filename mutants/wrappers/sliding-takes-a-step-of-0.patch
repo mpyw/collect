@@ -1,0 +1,17 @@
+wrappers: Sliding takes a step of 0
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sliding.go b/sliding.go
+index 5e0d5c3a2e0d..4b37deb37d7d 100644
+--- a/sliding.go
++++ b/sliding.go
+@@ -7,7 +7,7 @@
+ // less than 1, as Laravel throws. C is always Collection[T], and Go infers
+ // it.
+ func (c Collection[T]) Sliding[C interface{ Collection[T] }](size, step int) Collection[C] {
+-	if size < 1 || step < 1 {
++	if size < 1 {
+ 		invalidArgument("Sliding size and step must be at least 1, not %d and %d", size, step)
+ 	}
+ 	return func(yield func(C) bool) {

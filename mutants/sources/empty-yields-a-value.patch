@@ -1,0 +1,19 @@
+sources: Empty yields a value
+
+Empty and EmptyKeyed yield nothing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/empty.go b/empty.go
+index f2625703f4de..dc115a4ce62d 100644
+--- a/empty.go
++++ b/empty.go
+@@ -4,7 +4,7 @@
+ // zero value of [Collection] is empty too: Empty names it where a value is
+ // needed, as in return collect.Empty[T]().
+ func Empty[T any]() Collection[T] {
+-	return func(func(T) bool) {}
++	return func(yield func(T) bool) { yield(*new(T)) }
+ }
+ 
+ // EmptyKeyed returns a keyed collection with no pairs. The zero value of

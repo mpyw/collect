@@ -1,0 +1,17 @@
+terminals: DoesntContain reads every value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/doesnt_contain.go b/doesnt_contain.go
+index beba81321395..03278f4824be 100644
+--- a/doesnt_contain.go
++++ b/doesnt_contain.go
+@@ -2,7 +2,7 @@
+ 
+ // DoesntContain reports whether match returns false for every value.
+ func (c Collection[T]) DoesntContain(match func(T) bool) bool {
+-	return !c.Contains(match)
++	return c.Filter(match).Count() == 0
+ }
+ 
+ // DoesntContain reports whether match returns false for every pair.

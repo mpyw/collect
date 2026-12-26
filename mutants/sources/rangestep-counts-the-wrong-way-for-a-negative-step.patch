@@ -1,0 +1,20 @@
+sources: RangeStep counts the wrong way for a negative step
+
+A range counts from from to to, both included, and never wraps.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/range_step.go b/range_step.go
+index 038f1100925c..b9e9cb2b19a8 100644
+--- a/range_step.go
++++ b/range_step.go
+@@ -16,9 +16,6 @@
+ 	if step == 0 {
+ 		invalidArgument("RangeStep step must not be 0")
+ 	}
+-	if step < 0 {
+-		step = -step
+-	}
+ 	return func(yield func(N) bool) {
+ 		up := from <= to
+ 		for n := from; yield(n); {

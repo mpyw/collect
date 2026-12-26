@@ -1,0 +1,21 @@
+laravel: Sliding never skips a value
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/sliding.go b/sliding.go
+index 5e0d5c3a2e0d..ad2cb175b2e1 100644
+--- a/sliding.go
++++ b/sliding.go
+@@ -28,7 +28,7 @@
+ 				return
+ 			}
+ 			if step >= size {
+-				window, skip = window[:0], step-size
++				window, skip = window[:0], 0
+ 				continue
+ 			}
+ 			window = append(window[:0], window[step:]...)

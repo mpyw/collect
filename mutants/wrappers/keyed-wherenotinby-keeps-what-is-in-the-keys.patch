@@ -1,0 +1,17 @@
+wrappers: keyed WhereNotInBy keeps what is in the keys
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_not_in_by.go b/where_not_in_by.go
+index 4e3c36451edd..353da22cf49b 100644
+--- a/where_not_in_by.go
++++ b/where_not_in_by.go
+@@ -19,7 +19,7 @@
+ 	for _, k := range keys {
+ 		set[k] = struct{}{}
+ 	}
+-	return c.Reject(func(k K, v V) bool {
++	return c.Filter(func(k K, v V) bool {
+ 		_, ok := set[f(k, v)]
+ 		return ok
+ 	})

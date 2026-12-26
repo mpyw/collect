@@ -1,0 +1,21 @@
+laravel: SortByDesc sorts up
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/sort_by_desc.go b/sort_by_desc.go
+index d926725e6936..bf834b90e3db 100644
+--- a/sort_by_desc.go
++++ b/sort_by_desc.go
+@@ -15,7 +15,7 @@
+ 			for v := range c {
+ 				add(v)
+ 			}
+-		}, f, true)
++		}, f, false)
+ 		for _, e := range sorted {
+ 			if !yield(e.value) {
+ 				return

@@ -1,0 +1,16 @@
+wrappers: keyed TapEach calls its function twice
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/tap_each.go b/tap_each.go
+index 96a743a47650..ccbbd6b3a6a4 100644
+--- a/tap_each.go
++++ b/tap_each.go
+@@ -12,6 +12,7 @@
+ func (c KeyedCollection[K, V]) TapEach(f func(K, V)) KeyedCollection[K, V] {
+ 	return c.Map(func(k K, v V) V {
+ 		f(k, v)
++		f(k, v)
+ 		return v
+ 	})
+ }

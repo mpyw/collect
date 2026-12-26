@@ -1,0 +1,20 @@
+groups: Ensure returns the values in reverse
+
+Ensure reads up to the first value that is not a U and returns the error.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/ensure.go b/ensure.go
+index d553f684e83c..3aae236c0523 100644
+--- a/ensure.go
++++ b/ensure.go
+@@ -15,6 +15,9 @@
+ 			all = append(all, u)
+ 		}
+ 	}
++	for i, j := 0, len(all)-1; i < j; i, j = i+1, j-1 {
++		all[i], all[j] = all[j], all[i]
++	}
+ 	return FromSlice(all), nil
+ }
+ 

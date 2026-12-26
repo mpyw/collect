@@ -1,0 +1,21 @@
+laravel port: skip of a negative count skips nothing
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..6ea45c56bf05 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -101,7 +101,7 @@
+ for any count but 0, so a negative count skips every value. -/
+ def skipBody (s : Option Int) (p : KV) : Ctl KV (Option Int) :=
+   match s with
+-  | some count => if count ≠ 0 then .cont (some (count - 1)) else Ctl.yieldThen p none
++  | some count => if count > 0 then .cont (some (count - 1)) else Ctl.yieldThen p none
+   | none => Ctl.yieldThen p none
+ 
+ /-- `LazyCollection::skip`, LazyCollection.php:1234-1249. -/

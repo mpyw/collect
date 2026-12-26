@@ -1,0 +1,20 @@
+sources: FromEntries reads a value when it is called
+
+A source reads nothing until it is read.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/collection.go b/collection.go
+index 448dbfcd444a..e428764e7bcf 100644
+--- a/collection.go
++++ b/collection.go
+@@ -79,6 +79,9 @@
+ // its Value. It undoes [KeyedCollection.Entries]: FromEntries(k.Entries())
+ // reads the same pairs as k.
+ func FromEntries[K comparable, V any](c Collection[Entry[K, V]]) KeyedCollection[K, V] {
++	for range c.Seq() {
++		break
++	}
+ 	return func(yield func(K, V) bool) {
+ 		for e := range c.Seq() {
+ 			if !yield(e.Key, e.Value) {

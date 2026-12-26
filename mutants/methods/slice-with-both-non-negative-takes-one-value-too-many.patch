@@ -1,0 +1,20 @@
+Slice with both non-negative takes one value too many
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/slice.go b/slice.go
+index 1f9cf0b6a370..4f687189b739 100644
+--- a/slice.go
++++ b/slice.go
+@@ -6,7 +6,7 @@
+ // Take(length), and lazy. Otherwise it reads every value.
+ func (c Collection[T]) Slice(offset, length int) Collection[T] {
+ 	if offset >= 0 && length >= 0 {
+-		return c.Skip(offset).Take(length)
++		return c.Skip(offset).Take(length + 1)
+ 	}
+ 	return func(yield func(T) bool) {
+ 		all := c.All()

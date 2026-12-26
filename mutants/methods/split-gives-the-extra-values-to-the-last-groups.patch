@@ -1,0 +1,19 @@
+Split gives the extra values to the last groups
+
+A method that reads ahead reads what the law says, and cuts where it says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/split.go b/split.go
+index 27cecaaa837d..89ed22b19568 100644
+--- a/split.go
++++ b/split.go
+@@ -15,7 +15,7 @@
+ 		start := 0
+ 		for i := range n {
+ 			end := start + size
+-			if i < extra {
++			if i >= n-extra {
+ 				end++
+ 			}
+ 			if end == start {

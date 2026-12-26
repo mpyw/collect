@@ -1,0 +1,21 @@
+groups: ModeBy goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/mode_by.go b/mode_by.go
+index e638be3cbe68..ab7269da703a 100644
+--- a/mode_by.go
++++ b/mode_by.go
+@@ -42,8 +42,8 @@
+ 		most = max(most, len(g))
+ 	}
+ 	for i, k := range keys {
+-		if len(groups[i]) == most && !yield(k) {
+-			return
++		if len(groups[i]) == most {
++			yield(k)
+ 		}
+ 	}
+ }

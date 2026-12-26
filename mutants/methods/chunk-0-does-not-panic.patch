@@ -1,0 +1,19 @@
+Chunk(0) does not panic
+
+A method that reads ahead reads what the law says, and cuts where it says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/chunk.go b/chunk.go
+index 3ed3781a41d5..50e586aad37a 100644
+--- a/chunk.go
++++ b/chunk.go
+@@ -65,7 +65,7 @@
+ const chunkInitialCap = 64
+ 
+ func chunkCheckSize(size int) {
+-	if size < 1 {
++	if size < 0 {
+ 		invalidArgument("Chunk size must be at least 1, not %d", size)
+ 	}
+ }

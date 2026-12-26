@@ -1,0 +1,20 @@
+groups: the model ignores that a source closes
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..a54d1a4213c4 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -462,7 +462,7 @@
+ /-- `Ensure[int]` of an `any`: a string is not an `int`. -/
+ def asInt (p : Int × Bool) : Option Int := if p.2 then none else some p.1
+ 
+-def closeIf (closing : Bool) (p : Proc α) : Proc α := if closing then Proc.closeWith 0 p else p
++def closeIf (closing : Bool) (p : Proc α) : Proc α := p
+ 
+ def showGroup (fmt : α → String) (sep : String) (g : Int × List α) : String :=
+   s!"{g.1}={showList fmt sep g.2}"

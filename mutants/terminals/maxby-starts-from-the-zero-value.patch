@@ -1,0 +1,17 @@
+terminals: MaxBy starts from the zero value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/max_by.go b/max_by.go
+index 2a4756c98eb1..4351ca7ce54d 100644
+--- a/max_by.go
++++ b/max_by.go
+@@ -13,7 +13,7 @@
+ 	)
+ 	if c != nil {
+ 		for v := range c {
+-			if k := f(v); !ok || cmp.Less(greatest, k) {
++			if k := f(v); cmp.Less(greatest, k) {
+ 				greatest, ok = k, true
+ 			}
+ 		}

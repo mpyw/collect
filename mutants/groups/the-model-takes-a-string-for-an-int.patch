@@ -1,0 +1,20 @@
+groups: the model takes a string for an int
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..de41b0a5d90a 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -460,7 +460,7 @@
+   | _ => throw "a pair has a key and a value"
+ 
+ /-- `Ensure[int]` of an `any`: a string is not an `int`. -/
+-def asInt (p : Int × Bool) : Option Int := if p.2 then none else some p.1
++def asInt (p : Int × Bool) : Option Int := some p.1
+ 
+ def closeIf (closing : Bool) (p : Proc α) : Proc α := if closing then Proc.closeWith 0 p else p
+ 

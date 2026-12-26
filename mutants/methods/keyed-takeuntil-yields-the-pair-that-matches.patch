@@ -1,0 +1,17 @@
+keyed TakeUntil yields the pair that matches
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/take_until.go b/take_until.go
+index 9d500344a369..9b98c9200222 100644
+--- a/take_until.go
++++ b/take_until.go
+@@ -23,7 +23,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if match(k, v) || !yield(k, v) {
++			if !yield(k, v) || match(k, v) {
+ 				return
+ 			}
+ 		}

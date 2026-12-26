@@ -1,0 +1,20 @@
+the model drops the methods after Concat
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..a5b82a6fb6a3 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -366,7 +366,7 @@
+     | _ => throw "this method takes two sources"
+   match (← j.getObjValAs? String "method") with
+   | "concat" =>
+-    let c := chain (← opsOf intOp j) (Proc.concat (← ints))
++    let c := Proc.concat (← ints)
+     pure (answer toString (c.trace a) 0)
+   | "concatKeyed" =>
+     let c := chain (← opsOf pairOp j) (Proc.concat (← pairs))

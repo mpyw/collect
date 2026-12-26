@@ -1,0 +1,20 @@
+the model gives DiffAssocBy the identity for f
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..646b542761a5 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -430,7 +430,7 @@
+     pure (answer showPair ((chain (← opsOf pairOp j) (Proc.intersectKeys c o)).trace a) 0)
+   | "diffAssocBy" =>
+     let (c, o) ← two (← pairs)
+-    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffAssocBy (← keyFnOf j) c o)).trace a) 0)
++    pure (answer showPair ((chain (← opsOf pairOp j) (Proc.diffAssocBy id c o)).trace a) 0)
+   | "intersectAssocBy" =>
+     let (c, o) ← two (← pairs)
+     pure (answer showPair

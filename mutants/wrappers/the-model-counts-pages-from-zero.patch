@@ -1,0 +1,20 @@
+wrappers: the model counts pages from zero
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..1534784b7411 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -986,7 +986,7 @@
+     let page ← bigOf j "page"
+     let perPage ← bigOf j "perPage"
+     if keyed then pure (answer showPair ((Proc.forPage page perPage (← pairSrc ())).trace a) 0)
+-    else pure (answer toString ((Proc.forPage page perPage (← intSrc ())).trace a) 0)
++    else pure (answer toString ((Proc.forPage (page - 1) perPage (← intSrc ())).trace a) 0)
+   | "nth" =>
+     if keyed then
+       match Proc.nthCallKV step offset (← pairSrc ()) with

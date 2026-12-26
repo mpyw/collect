@@ -1,0 +1,17 @@
+laws: Concat drops its last source
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/concat.go b/concat.go
+index ee2c148f3db6..13cb1ae67935 100644
+--- a/concat.go
++++ b/concat.go
+@@ -8,7 +8,7 @@
+ 	// A new slice: a change to others after the call changes nothing.
+ 	sources := slices.Concat([]Collection[T]{c}, others)
+ 	return func(yield func(T) bool) {
+-		for _, source := range sources {
++		for _, source := range sources[:len(sources)-1] {
+ 			for v := range source.Seq() {
+ 				if !yield(v) {
+ 					return

@@ -1,0 +1,19 @@
+laravel oracle: the consumer never stops
+
+The generator must make each shape, and the comparison must compare.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/internal/laraveloracle/oracle_test.go b/internal/laraveloracle/oracle_test.go
+index 7a13dfd78a1b..0a25fd10d8e0 100644
+--- a/internal/laraveloracle/oracle_test.go
++++ b/internal/laraveloracle/oracle_test.go
+@@ -641,7 +641,7 @@
+ 		req.Ops = append(req.Ops, g.op(g.pick(ops), req.World == "keyed"))
+ 	}
+ 	req.End = g.end(req.World == "keyed")
+-	if (req.End == nil || req.End.Term == "") && g.r.IntN(5) < 2 {
++	if (req.End == nil || req.End.Term == "") && g.r.IntN(5) < 0 {
+ 		stop := g.r.IntN(5)
+ 		req.Stop = &stop
+ 	}

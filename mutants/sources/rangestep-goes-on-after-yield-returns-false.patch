@@ -1,0 +1,19 @@
+sources: RangeStep goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/range_step.go b/range_step.go
+index 038f1100925c..9c151c300bf6 100644
+--- a/range_step.go
++++ b/range_step.go
+@@ -21,7 +21,7 @@
+ 	}
+ 	return func(yield func(N) bool) {
+ 		up := from <= to
+-		for n := from; yield(n); {
++		for n := from; yield(n) || true; {
+ 			next := n - step
+ 			if up {
+ 				next = n + step

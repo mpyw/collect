@@ -1,0 +1,19 @@
+sources: Seq of a nil sequence is not empty
+
+A nil sequence is empty.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/seq.go b/seq.go
+index 423fd0e25be3..a9cfbdadc762 100644
+--- a/seq.go
++++ b/seq.go
+@@ -10,7 +10,7 @@
+ // it for nil: Seq returns one of two functions, so the compiler cannot tell
+ // which one runs, and inlines neither.
+ func (c Collection[T]) Seq() iter.Seq[T] {
+-	if c == nil {
++	if false {
+ 		return func(func(T) bool) {}
+ 	}
+ 	return iter.Seq[T](c)

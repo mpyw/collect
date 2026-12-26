@@ -1,0 +1,17 @@
+wrappers: keyed ForPage starts a page late
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/for_page.go b/for_page.go
+index e131989f5116..9d43ef55368b 100644
+--- a/for_page.go
++++ b/for_page.go
+@@ -13,7 +13,7 @@
+ // ForPage returns the pairs of page page, from 1, with perPage pairs to a
+ // page, with their keys, as [Collection.ForPage] does.
+ func (c KeyedCollection[K, V]) ForPage(page, perPage int) KeyedCollection[K, V] {
+-	return c.Slice(forPageOffset(page, perPage), perPage)
++	return c.Slice(forPageOffset(page, perPage)+1, perPage)
+ }
+ 
+ // forPageOffset returns max(0, (page-1)*perPage), as Laravel computes it,

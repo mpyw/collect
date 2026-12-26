@@ -1,0 +1,20 @@
+Combine yields the values in the wrong order
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/combine.go b/combine.go
+index 41ee4dda9c40..e329d017a557 100644
+--- a/combine.go
++++ b/combine.go
+@@ -13,7 +13,7 @@
+ 	}
+ 	return func(yield func(K, V) bool) {
+ 		for i, k := range ks {
+-			if !yield(k, vs[i]) {
++			if !yield(k, vs[len(vs)-1-i]) {
+ 				return
+ 			}
+ 		}

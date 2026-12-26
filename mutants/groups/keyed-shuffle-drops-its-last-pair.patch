@@ -1,0 +1,19 @@
+groups: keyed Shuffle drops its last pair
+
+Shuffle yields what it read, each value once.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/shuffle.go b/shuffle.go
+index 1974e95d1d6b..e2bbf5232861 100644
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -25,7 +25,7 @@
+ 			ks[i], ks[j] = ks[j], ks[i]
+ 			vs[i], vs[j] = vs[j], vs[i]
+ 		})
+-		for k, v := range keyedOf(ks, vs).Seq() {
++		for k, v := range keyedOf(ks[:max(len(ks)-1, 0)], vs[:max(len(vs)-1, 0)]).Seq() {
+ 			if !yield(k, v) {
+ 				return
+ 			}

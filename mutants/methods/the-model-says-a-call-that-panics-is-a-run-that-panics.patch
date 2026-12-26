@@ -1,0 +1,20 @@
+the model says a call that panics is a run that panics
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..c2c91786c9da 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -276,7 +276,7 @@
+ /-- A method that panics when it is called, before any read: there is no run
+ to log, and the reads are those of the chain it was called on. -/
+ def callPanicked (built : Nat) : Json :=
+-  Json.mkObj [("events", Json.arr #[]), ("outcome", Json.str "callpanicked"), ("built", Json.num built)]
++  Json.mkObj [("events", Json.arr #[]), ("outcome", Json.str "panicked"), ("built", Json.num built)]
+ 
+ /-- The method at the end of a chain that cuts it into groups (`group`), and
+ then, if `flatten`, `FlatMap` of the identity over the groups. `sel` reads

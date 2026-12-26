@@ -1,0 +1,21 @@
+laravel port: before returns the value that matches
+
+The port of Laravel must be Laravel.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Collect/Laravel.lean b/proof/Collect/Laravel.lean
+index a1ab4ef34d7a..da5f7757631e 100644
+--- a/proof/Collect/Laravel.lean
++++ b/proof/Collect/Laravel.lean
+@@ -450,7 +450,7 @@
+ /-- `LazyCollection::before`, LazyCollection.php:1119-1139: the value before
+ the first match, which is `null` when the first value matches. -/
+ def before (m : KV → Bool) (c : Proc KV) : Tm KV Res :=
+-  (loop Res.null (fun prev p => if m p then .ret prev else .cont (.int p.2)) (fun _ => .null)).run c
++  (loop Res.null (fun prev p => if m p then .ret (.int p.2) else .cont (.int p.2)) (fun _ => .null)).run c
+ 
+ /-- `LazyCollection::after`, LazyCollection.php:1148-1170: the value after the
+ first match. -/

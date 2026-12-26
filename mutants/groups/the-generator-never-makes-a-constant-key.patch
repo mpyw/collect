@@ -1,0 +1,19 @@
+groups: the generator never makes a constant key
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/groups_test.go b/internal/leanmodel/groups_test.go
+index e82bc8b854ad..83a98026054c 100644
+--- a/internal/leanmodel/groups_test.go
++++ b/internal/leanmodel/groups_test.go
+@@ -459,7 +459,7 @@
+ 	case 1:
+ 		return leanFn{kind: "add", c: r.IntN(5) - 2}
+ 	case 2:
+-		return leanFn{kind: "mul", c: 0} // the same key for every value
++		return leanFn{kind: "mul", c: 2} // the same key for every value
+ 	case 3:
+ 		return leanFn{kind: "mul", c: 1 + r.IntN(3)}
+ 	case 4:

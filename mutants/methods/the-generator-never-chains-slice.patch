@@ -1,0 +1,19 @@
+the generator never chains Slice
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/lean_test.go b/internal/leanmodel/lean_test.go
+index bc5dfbd34782..094364451ad4 100644
+--- a/internal/leanmodel/lean_test.go
++++ b/internal/leanmodel/lean_test.go
+@@ -387,7 +387,7 @@
+ 
+ var leanOpNames = []string{
+ 	"map", "filter", "filterMap", "reject", "take", "skip", "takeWhile", "takeUntil", "skipWhile", "skipUntil",
+-	"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "pad", "slice",
++	"reverse", "sortBy", "sortByDesc", "uniqueBy", "multiply", "pad",
+ }
+ 
+ // leanWorldOps are the methods of a world: Pad has no keyed form.

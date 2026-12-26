@@ -1,0 +1,21 @@
+laravel: JoinFinalBy adds the final glue to one value
+
+collect must do what Laravel does.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/join_final_by.go b/join_final_by.go
+index 7d44879775ed..8e58fdada295 100644
+--- a/join_final_by.go
++++ b/join_final_by.go
+@@ -13,7 +13,7 @@
+ 	case 0:
+ 		return ""
+ 	case 1:
+-		return values[0]
++		return values[0] + finalGlue
+ 	default:
+ 		return FromSlice(values[:n-1]).ImplodeBy(Identity, glue) + finalGlue + values[n-1]
+ 	}

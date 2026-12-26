@@ -1,0 +1,18 @@
+terminals: MustGet does not panic for a missing key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/must_get.go b/must_get.go
+index a24b358f8d8a..a523351bd4d7 100644
+--- a/must_get.go
++++ b/must_get.go
+@@ -7,7 +7,8 @@
+ // [KeyedCollection.Get] reports the absence instead.
+ func (c KeyedCollection[K, V]) MustGet(k K) V {
+ 	v, ok := c.Get(k)
+-	if !ok {
++	_ = ok
++	if false {
+ 		panic(fmt.Errorf("%w: no key %v", ErrItemNotFound, k))
+ 	}
+ 	return v

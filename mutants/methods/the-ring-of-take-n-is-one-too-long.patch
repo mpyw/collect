@@ -1,0 +1,17 @@
+the ring of Take(-n) is one too long
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/take.go b/take.go
+index 999eeeb129bf..6a9467b87bd2 100644
+--- a/take.go
++++ b/take.go
+@@ -96,7 +96,7 @@
+ 			continue
+ 		}
+ 		ring[next] = v
+-		next = (next + 1) % n
++		next = (next + 1) % (n + 1)
+ 	}
+ 	return append(ring[next:], ring[:next]...)
+ }

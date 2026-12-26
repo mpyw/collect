@@ -1,0 +1,17 @@
+terminals: HasMany reads a third value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/has_many.go b/has_many.go
+index f7e8122fcf19..42f4c775d6ea 100644
+--- a/has_many.go
++++ b/has_many.go
+@@ -4,7 +4,7 @@
+ // at most two, and drops them, as [Collection.IsEmpty] does.
+ // A source that can be read once loses what it reads: call Remember first.
+ func (c Collection[T]) HasMany() bool {
+-	return c.Take(2).Count() == 2
++	return c.Take(3).Count() >= 2
+ }
+ 
+ // HasMany reports whether the collection has more than one pair. It reads

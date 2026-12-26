@@ -1,0 +1,16 @@
+terminals: Random stops at the first value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/random.go b/random.go
+index 780900d3809c..208b9afd0608 100644
+--- a/random.go
++++ b/random.go
+@@ -15,6 +15,7 @@
+ 			// probability 1/n, so each is chosen with probability 1/count.
+ 			if n++; rand.IntN(n) == 0 {
+ 				chosen = v
++			return chosen, true
+ 			}
+ 		}
+ 	}

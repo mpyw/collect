@@ -1,0 +1,17 @@
+wrappers: WhereNotBetweenBy leaves out the low end
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_not_between_by.go b/where_not_between_by.go
+index 708d3622d693..4232e8c5a98d 100644
+--- a/where_not_between_by.go
++++ b/where_not_between_by.go
+@@ -7,7 +7,7 @@
+ func (c Collection[T]) WhereNotBetweenBy[K cmp.Ordered](f func(T) K, low, high K) Collection[T] {
+ 	return c.Reject(func(v T) bool {
+ 		k := f(v)
+-		return cmp.Compare(k, low) >= 0 && cmp.Compare(k, high) <= 0
++		return cmp.Compare(k, low) > 0 && cmp.Compare(k, high) <= 0
+ 	})
+ }
+ 

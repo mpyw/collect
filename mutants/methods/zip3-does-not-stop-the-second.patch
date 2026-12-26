@@ -1,0 +1,20 @@
+Zip3 does not stop the second
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/zip3.go b/zip3.go
+index dd53e410a1ae..53696b3a6441 100644
+--- a/zip3.go
++++ b/zip3.go
+@@ -11,7 +11,7 @@
+ 		nextT, stopT := iter.Pull(c.Seq())
+ 		defer stopT()
+ 		nextU, stopU := iter.Pull(us.Seq())
+-		defer stopU()
++		_ = stopU
+ 		nextV, stopV := iter.Pull(vs.Seq())
+ 		defer stopV()
+ 		for {

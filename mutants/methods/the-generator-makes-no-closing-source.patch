@@ -1,0 +1,19 @@
+the generator makes no closing source
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/multi_test.go b/internal/leanmodel/multi_test.go
+index 99daa43a86e5..22c099faf737 100644
+--- a/internal/leanmodel/multi_test.go
++++ b/internal/leanmodel/multi_test.go
+@@ -109,7 +109,7 @@
+ 			if s == 0 && src.Kind == "list" {
+ 				firstLen = src.length()
+ 			}
+-			sources[s] = leanMultiSource{leanSource: src, Closing: r.IntN(2) == 0, Ops: []leanOp{}}
++			sources[s] = leanMultiSource{leanSource: src, Closing: r.IntN(2) < 0, Ops: []leanOp{}}
+ 			if !clean && r.IntN(2) == 0 {
+ 				sources[s].Ops = leanGenOps(r, world, 1+r.IntN(2), src.length())
+ 			}

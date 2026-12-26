@@ -1,0 +1,20 @@
+terminals: After returns the value that matched
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/after.go b/after.go
+index 42e08175f866..4e682c520392 100644
+--- a/after.go
++++ b/after.go
+@@ -7,10 +7,10 @@
+ 	found := false
+ 	if c != nil {
+ 		for v := range c {
++			found = match(v)
+ 			if found {
+ 				return v, true
+ 			}
+-			found = match(v)
+ 		}
+ 	}
+ 	var zero T

@@ -1,0 +1,19 @@
+sources: keyed Seq of a nil sequence is not empty
+
+A nil sequence is empty.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/seq.go b/seq.go
+index 423fd0e25be3..9bb19fd136d5 100644
+--- a/seq.go
++++ b/seq.go
+@@ -20,7 +20,7 @@
+ // the iter, slices and maps packages. The zero value gives an empty
+ // sequence, as [Collection.Seq] does.
+ func (c KeyedCollection[K, V]) Seq() iter.Seq2[K, V] {
+-	if c == nil {
++	if false {
+ 		return func(func(K, V) bool) {}
+ 	}
+ 	return iter.Seq2[K, V](c)

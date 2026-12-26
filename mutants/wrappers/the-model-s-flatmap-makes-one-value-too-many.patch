@@ -1,0 +1,20 @@
+wrappers: the model's FlatMap makes one value too many
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..e11fff7ba90c 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -898,7 +898,7 @@
+ 
+ /-- What `FlatMap`'s function makes of a value `v` with the number `g v`: `fan`
+ values, `g v`, `g v + 1`, and so on. -/
+-def fanOf (fan : Nat) (x : Int) : List Int := (List.range fan).map (fun (i : Nat) => x + (i : Int))
++def fanOf (fan : Nat) (x : Int) : List Int := (List.range (fan + 1)).map (fun (i : Nat) => x + (i : Int))
+ 
+ /-- The result of `Pipe`, by the function it is given. -/
+ def pipeAnswer (j : Json) (fmt : α → String) (a : Nat → Bool) (c : Proc α)

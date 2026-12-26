@@ -1,0 +1,20 @@
+groups: the model counts from one
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..3cf10f7ced76 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -467,7 +467,7 @@
+ def showGroup (fmt : α → String) (sep : String) (g : Int × List α) : String :=
+   s!"{g.1}={showList fmt sep g.2}"
+ 
+-def showCount (g : Int × Nat) : String := s!"{g.1}={g.2}"
++def showCount (g : Int × Nat) : String := s!"{g.1}={g.2 + 1}"
+ 
+ def showResult (fmt : α → String) (l : List α) : String := " ".intercalate (l.map fmt)
+ 

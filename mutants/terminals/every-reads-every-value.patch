@@ -1,0 +1,17 @@
+terminals: Every reads every value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/every.go b/every.go
+index a20930b0b54a..389cc7104465 100644
+--- a/every.go
++++ b/every.go
+@@ -3,7 +3,7 @@
+ // Every reports whether match returns true for every value. It is true for
+ // an empty collection. It reads no value past the first that fails.
+ func (c Collection[T]) Every(match func(T) bool) bool {
+-	return !c.Contains(func(v T) bool { return !match(v) })
++	return c.Count() == c.Filter(match).Count()
+ }
+ 
+ // Every reports whether match returns true for every pair. It is true for

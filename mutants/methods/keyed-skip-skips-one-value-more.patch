@@ -1,0 +1,17 @@
+keyed Skip skips one value more
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/skip.go b/skip.go
+index d2d7ad13c5bb..6bb4bce2ee25 100644
+--- a/skip.go
++++ b/skip.go
+@@ -28,7 +28,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if i < n {
++			if i <= n {
+ 				i++
+ 				continue
+ 			}

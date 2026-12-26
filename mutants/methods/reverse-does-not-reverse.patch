@@ -1,0 +1,20 @@
+Reverse does not reverse
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/reverse.go b/reverse.go
+index a96eb4f59246..38f31962cc37 100644
+--- a/reverse.go
++++ b/reverse.go
+@@ -7,7 +7,7 @@
+ func (c Collection[T]) Reverse() Collection[T] {
+ 	return func(yield func(T) bool) {
+ 		all := c.All()
+-		for _, v := range slices.Backward(all) {
++		for _, v := range slices.All(all) {
+ 			if !yield(v) {
+ 				return
+ 			}

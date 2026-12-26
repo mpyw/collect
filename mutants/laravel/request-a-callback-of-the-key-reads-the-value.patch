@@ -1,0 +1,21 @@
+laravel request: a callback of the key reads the value
+
+The model must read a request as it is written.
+A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
+in collect makes collect differ.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..d4c6ee793b6e 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -1078,7 +1078,7 @@
+ /-- What a callback reads of a value and its key, as the oracle's `sel`. -/
+ def selOf (j : Json) : Except String (KV → Int) :=
+   match j.getObjValAs? String "sel" with
+-  | .ok "key" => pure (·.1)
++  | .ok "key" => pure (·.2)
+   | .ok "sum" => pure (fun p => p.1 + p.2)
+   | .ok "value" | .error _ => pure (·.2)
+   | .ok other => throw s!"unknown sel {other}"

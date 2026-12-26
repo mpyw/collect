@@ -1,0 +1,21 @@
+sources: FromEntries goes on after yield returns false
+
+After yield returns false, a method must return.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/collection.go b/collection.go
+index 448dbfcd444a..e3a8a1754951 100644
+--- a/collection.go
++++ b/collection.go
+@@ -81,9 +81,7 @@
+ func FromEntries[K comparable, V any](c Collection[Entry[K, V]]) KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
+ 		for e := range c.Seq() {
+-			if !yield(e.Key, e.Value) {
+-				return
+-			}
++			yield(e.Key, e.Value)
+ 		}
+ 	}
+ }

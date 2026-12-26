@@ -1,0 +1,20 @@
+Concat reads others before the collection
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/concat.go b/concat.go
+index ee2c148f3db6..b2922f80acc8 100644
+--- a/concat.go
++++ b/concat.go
+@@ -6,7 +6,7 @@
+ // is also Laravel's merge of lists.
+ func (c Collection[T]) Concat(others ...Collection[T]) Collection[T] {
+ 	// A new slice: a change to others after the call changes nothing.
+-	sources := slices.Concat([]Collection[T]{c}, others)
++	sources := slices.Concat(others, []Collection[T]{c})
+ 	return func(yield func(T) bool) {
+ 		for _, source := range sources {
+ 			for v := range source.Seq() {

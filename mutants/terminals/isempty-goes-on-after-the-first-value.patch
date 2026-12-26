@@ -1,0 +1,25 @@
+terminals: IsEmpty goes on after the first value
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/is_empty.go b/is_empty.go
+index 9b3bda73cb02..5c0e11dce0b5 100644
+--- a/is_empty.go
++++ b/is_empty.go
+@@ -7,12 +7,11 @@
+ // call Remember first. A source that runs a query on each read runs it
+ // again when the collection is read after.
+ func (c Collection[T]) IsEmpty() bool {
+-	if c != nil {
+-		for range c {
+-			return false
+-		}
++	empty := true
++	for range c.Seq() {
++		empty = false
+ 	}
+-	return true
++	return empty
+ }
+ 
+ // IsEmpty reports whether the collection has no pairs. It reads at most

@@ -1,0 +1,20 @@
+wrappers: the model says WhereNotInBy for WhereInBy
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..b295b7cd67e8 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -940,7 +940,7 @@
+       let sl ← selOf j
+       let f ← key ()
+       pure (answer showPair ((Proc.whereInByKV (fun k v => f (sl (k, v))) keys (← pairSrc ())).trace a) 0)
+-    else pure (answer toString ((Proc.whereInBy (← key ()) keys (← intSrc ())).trace a) 0)
++    else pure (answer toString ((Proc.whereNotInBy (← key ()) keys (← intSrc ())).trace a) 0)
+   | "whereNotInBy" =>
+     if keyed then
+       let sl ← selOf j

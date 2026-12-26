@@ -1,0 +1,19 @@
+CrossJoin reads the collection whole before other
+
+A method over several sources reads them in the order, and as far, as the
+laws say, and returns when yield returns false.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/cross_join.go b/cross_join.go
+index 7079af368815..3f427a14abb6 100644
+--- a/cross_join.go
++++ b/cross_join.go
+@@ -6,6 +6,7 @@
+ // Tuple2[T, U], and Go infers it, as with [Collection.Chunk].
+ func (c Collection[T]) CrossJoin[U any, Z interface{ Tuple2[T, U] }](other Collection[U]) Collection[Z] {
+ 	return func(yield func(Z) bool) {
++		_ = c.All()
+ 		others := other.All()
+ 		if len(others) == 0 {
+ 			// Ranging over an endless collection would yield nothing, and

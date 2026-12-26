@@ -1,0 +1,17 @@
+wrappers: Nth does not take the last values for a negative offset
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/nth.go b/nth.go
+index ce6a4893aab0..721f28fe44f4 100644
+--- a/nth.go
++++ b/nth.go
+@@ -8,7 +8,7 @@
+ 	}
+ 	from := c.Skip(offset)
+ 	if offset < 0 {
+-		from = c.Take(offset)
++		from = c.Skip(0)
+ 	}
+ 	return from.Keyed().
+ 		Filter(func(i int, _ T) bool { return i%step == 0 }).

@@ -1,0 +1,17 @@
+terminals: Search is off by one
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/search.go b/search.go
+index c79d3bd8e612..2a506f8d9edc 100644
+--- a/search.go
++++ b/search.go
+@@ -5,7 +5,7 @@
+ // order, as [slices.IndexFunc] does: it is not a binary search.
+ func (c Collection[T]) Search(match func(T) bool) (int, bool) {
+ 	k, _, ok := c.Keyed().FirstWhere(func(_ int, v T) bool { return match(v) })
+-	return k, ok
++	return k + 1, ok
+ }
+ 
+ // Search returns the key of the first pair for which match returns true.

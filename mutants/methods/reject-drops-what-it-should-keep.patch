@@ -1,0 +1,17 @@
+Reject drops what it should keep
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/reject.go b/reject.go
+index 306c331fac6d..206422636194 100644
+--- a/reject.go
++++ b/reject.go
+@@ -2,7 +2,7 @@
+ 
+ // Reject returns a collection of the values for which drop returns false.
+ func (c Collection[T]) Reject(drop func(T) bool) Collection[T] {
+-	return c.Filter(func(v T) bool { return !drop(v) })
++	return c.Filter(func(v T) bool { return drop(v) })
+ }
+ 
+ // Reject returns the pairs for which drop returns false, with their keys.

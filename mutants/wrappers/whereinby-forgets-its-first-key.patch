@@ -1,0 +1,17 @@
+wrappers: WhereInBy forgets its first key
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/where_in_by.go b/where_in_by.go
+index ce6c1f24473f..513cbb128aba 100644
+--- a/where_in_by.go
++++ b/where_in_by.go
+@@ -11,7 +11,7 @@
+ 
+ func whereInBySet[K comparable](keys []K) map[K]struct{} {
+ 	set := make(map[K]struct{}, len(keys))
+-	for _, k := range keys {
++	for _, k := range keys[min(1, len(keys)):] {
+ 		set[k] = struct{}{}
+ 	}
+ 	return set

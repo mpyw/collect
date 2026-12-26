@@ -1,0 +1,17 @@
+groups: keyed CountBy counts one too few
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanGroups$' ./internal/leanmodel/
+
+diff --git a/count_by.go b/count_by.go
+index 11498a12aa29..0e04f9a67efa 100644
+--- a/count_by.go
++++ b/count_by.go
+@@ -35,7 +35,7 @@
+ 			}
+ 		})
+ 		for i, g := range keys {
+-			if !yield(g, len(groups[i])) {
++			if !yield(g, len(groups[i])-1) {
+ 				return
+ 			}
+ 		}

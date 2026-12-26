@@ -1,0 +1,20 @@
+laws: the model drops the methods after Keys()
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanLaws$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..f5fbe569fab5 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -313,7 +313,7 @@
+ def endOf (j : Json) (c : Proc (Int × Int)) (a : Nat → Bool) (built : Nat) : Except String Json := do
+   match (← j.getObjValAs? String "end") with
+   | "pairs" => pure (answer showPair (c.trace a) built)
+-  | "keys" => pure (answer toString ((chain (← afterOps j) (Proc.keys c)).trace a) built)
++  | "keys" => pure (answer toString ((Proc.keys c).trace a) built)
+   | "values" => pure (answer toString ((chain (← afterOps j) (Proc.values c)).trace a) built)
+   | other => throw s!"unknown end {other}"
+ 

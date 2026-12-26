@@ -1,0 +1,19 @@
+sources: Of does not copy its arguments
+
+Of copies its arguments, FromSlice does not.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanSources$' ./internal/leanmodel/
+
+diff --git a/collection.go b/collection.go
+index 448dbfcd444a..b673ba3bd1fb 100644
+--- a/collection.go
++++ b/collection.go
+@@ -56,7 +56,7 @@
+ // slice later does not change the collection. [FromSlice] reads a slice
+ // without a copy.
+ func Of[T any](values ...T) Collection[T] {
+-	return FromSlice(slices.Clone(values))
++	return FromSlice(values)
+ }
+ 
+ // FromSlice returns a collection that reads s, with no copy. Each read sees

@@ -1,0 +1,20 @@
+the model swaps the collection and other of DiffBy
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index 6c582a48dc5b..16694b5750de 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -398,7 +398,7 @@
+         ("outcome", Json.str "callerror"), ("built", Json.num call.reads)])
+   | "diffBy" =>
+     let (c, o) ← two (← ints)
+-    pure (answer toString ((chain (← opsOf intOp j) (Proc.diffBy (← keyFnOf j) c o)).trace a) 0)
++    pure (answer toString ((chain (← opsOf intOp j) (Proc.diffBy (← keyFnOf j) o c)).trace a) 0)
+   | "intersectBy" =>
+     let (c, o) ← two (← ints)
+     pure (answer toString ((chain (← opsOf intOp j) (Proc.intersectBy (← keyFnOf j) c o)).trace a) 0)

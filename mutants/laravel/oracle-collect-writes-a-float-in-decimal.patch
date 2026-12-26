@@ -1,0 +1,19 @@
+laravel oracle: collect writes a float in decimal
+
+The generator must make each shape, and the comparison must compare.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+
+diff --git a/internal/laraveloracle/oracle_test.go b/internal/laraveloracle/oracle_test.go
+index 7a13dfd78a1b..6e30b28346bb 100644
+--- a/internal/laraveloracle/oracle_test.go
++++ b/internal/laraveloracle/oracle_test.go
+@@ -821,7 +821,7 @@
+ 	if !ok {
+ 		return "none"
+ 	}
+-	return fmt.Sprintf("f:%016x", math.Float64bits(f))
++	return fmt.Sprintf("f:%v", math.Float64bits(f))
+ }
+ 
+ func showString(s string) string {

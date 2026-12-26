@@ -1,0 +1,20 @@
+IntersectAssocBy compares the keys only
+
+When other has a key twice, its last value counts, and a pair stays if its
+value is not that one.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/intersect_assoc_by.go b/intersect_assoc_by.go
+index 286b5c1be0dd..01c3fd8ba8a9 100644
+--- a/intersect_assoc_by.go
++++ b/intersect_assoc_by.go
+@@ -14,7 +14,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if e, ok := theirs[k]; ok && e == f(v) && !yield(k, v) {
++			if _, ok := theirs[k]; ok && !yield(k, v) {
+ 				return
+ 			}
+ 		}

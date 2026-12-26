@@ -1,0 +1,19 @@
+terminals: the generator makes no endless source
+
+The generator has to make every shape. Its floors fail when one is missing.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanTerminals$' ./internal/leanmodel/
+
+diff --git a/internal/leanmodel/terminals_test.go b/internal/leanmodel/terminals_test.go
+index cfe563ebea85..3e928607d54b 100644
+--- a/internal/leanmodel/terminals_test.go
++++ b/internal/leanmodel/terminals_test.go
+@@ -425,7 +425,7 @@
+ 	keyed := round%2 == 1
+ 	methods := leanTermMethods(keyed)
+ 	method := methods[(round/2)%len(methods)]
+-	shape := (round / (2 * len(methods))) % 9
++	shape := (round / (2 * len(methods))) % 6
+ 	src, tags := leanGroupsSource(r, keyed, shape)
+ 	req := leanTermRequest{Fn: "run", World: "terminals", Method: method, Keyed: keyed, Source: src}
+ 	form := "collection"

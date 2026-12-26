@@ -1,0 +1,20 @@
+SortBy sorts the wrong way round
+
+A method that reads every value first reads them all, and yields them as
+the law says.
+
+Check: go test -tags leanmodel -count=1 -run TestGoAgreesWithLean ./internal/leanmodel/
+
+diff --git a/sort_by.go b/sort_by.go
+index 1ee6cb26d7d6..d6fcdf446400 100644
+--- a/sort_by.go
++++ b/sort_by.go
+@@ -18,7 +18,7 @@
+ 			for v := range c {
+ 				add(v)
+ 			}
+-		}, f, false)
++		}, f, true)
+ 		for _, e := range sorted {
+ 			if !yield(e.value) {
+ 				return
