@@ -1,0 +1,20 @@
+oracle.php: multiply numbers the keys from 1
+
+The README says that Laravel's multiply numbers the keys again.
+The known difference must not hide it when Laravel does something else.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php
+
+diff --git a/internal/laraveloracle/oracle.php b/internal/laraveloracle/oracle.php
+--- a/internal/laraveloracle/oracle.php
++++ b/internal/laraveloracle/oracle.php
+@@ -185,7 +185,7 @@
+         'sortByDesc' => $c->sortByDesc($by),
+         'unique' => $c->unique($by),
+         'nth' => $c->nth($op['step'], $op['offset']),
+-        'multiply' => $c->multiply($op['n']),
++        'multiply' => $c->multiply($op['n'])->mapWithKeys(fn ($v, $k) => [$k + 1 => $v]),
+         'pad' => $c->pad($op['size'], $op['fill']),
+         'slice' => $c->slice($op['offset'], $op['length']),
+         'forPage' => $c->forPage($op['page'], $op['perPage']),

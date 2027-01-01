@@ -102,9 +102,10 @@ jobs:
           go vet -tags leanmodel ./internal/leanmodel/
           go test -tags leanmodel -count=1 ./internal/leanmodel/
 
-      # Laravel itself, on the requests that collect gets. gophper runs PHP from Go, with no network unless asked.
-      # A symlink named php runs it as gophper php. gophper needs a later Go
-      # than go.mod's, and setup-go sets GOTOOLCHAIN=local.
+      # Laravel itself, on the requests that collect gets. gophper runs PHP from
+      # Go, with no network unless asked. A symlink named php runs it as gophper
+      # php. gophper needs a later Go than go.mod's, and setup-go sets
+      # GOTOOLCHAIN=local.
       - name: Install gophper and fetch Laravel
         run: |
           GOTOOLCHAIN=auto go install github.com/mpyw/gophper/cmd/gophper@v0.1.4

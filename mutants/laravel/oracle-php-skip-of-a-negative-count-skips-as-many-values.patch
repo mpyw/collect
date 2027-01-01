@@ -1,0 +1,20 @@
+oracle.php: skip of a negative count skips as many values
+
+The README says that Laravel's lazy skip of a negative count skips every value.
+The known difference must not hide it when Laravel does something else.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php
+
+diff --git a/internal/laraveloracle/oracle.php b/internal/laraveloracle/oracle.php
+--- a/internal/laraveloracle/oracle.php
++++ b/internal/laraveloracle/oracle.php
+@@ -175,7 +175,7 @@
+         'filter' => $c->filter($match),
+         'reject' => $c->reject($match),
+         'take' => $c->take($op['n']),
+-        'skip' => $c->skip($op['n']),
++        'skip' => $c->skip(abs($op['n'])),
+         'takeWhile' => $c->takeWhile($match),
+         'takeUntil' => $c->takeUntil($match),
+         'skipWhile' => $c->skipWhile($match),

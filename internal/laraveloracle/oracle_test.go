@@ -78,13 +78,17 @@ func TestCollectAgreesWithLaravel(t *testing.T) {
 
 // knownDifference is a way collect differs from Laravel on purpose, which the
 // README lists, or a difference this test found, which an issue tracks.
-// applies says whether a request may show it, and still what collect and
-// Laravel must agree on even then, so that the difference hides nothing else.
+// applies says whether a request may show it. Then either still says what
+// collect and Laravel must agree on even so, or likeLaravel changes each
+// method of the request to one that does on collect what Laravel's does, and
+// collect must agree with Laravel on that request. So the difference hides
+// nothing else, and what the README says of Laravel is checked.
 type knownDifference struct {
-	name    string
-	ref     string
-	applies func(request) bool
-	still   func(r request, laravel, got answer) bool
+	name        string
+	ref         string
+	applies     func(request) bool
+	still       func(r request, laravel, got answer) bool
+	likeLaravel func(*op)
 }
 
 // knownDifferences lists the README's rows that the generator reaches. The
@@ -97,7 +101,11 @@ var knownDifferences = []knownDifference{
 		applies: func(r request) bool {
 			return hasOp(r, func(o op) bool { return o.Op == "skip" && o.N < 0 })
 		},
-		still: func(request, answer, answer) bool { return true },
+		likeLaravel: func(o *op) {
+			if o.Op == "skip" && o.N < 0 {
+				o.N = math.MaxInt
+			}
+		},
 	},
 	{
 		name: "Chunk of a size under 1 panics, where Laravel's returns an empty collection",
@@ -113,11 +121,13 @@ var knownDifferences = []knownDifference{
 		name: "a KeyedCollection's Nth and Multiply keep the keys, where Laravel numbers them again",
 		ref:  `README.md, "Differences from Laravel", nth and multiply`,
 		applies: func(r request) bool {
-			return r.World == "keyed" && hasOp(r, func(o op) bool { return o.Op == "nth" || o.Op == "multiply" })
+			return r.World == "keyed" && hasOp(r, func(o op) bool {
+				return (o.Op == "nth" || o.Op == "multiply") && !o.Renumber
+			})
 		},
 		// The keys flow into every later callback that reads them, and into
-		// Keys, so any value may differ.
-		still: func(request, answer, answer) bool { return true },
+		// Keys, so any value may differ until collect numbers them again too.
+		likeLaravel: func(o *op) { o.Renumber = o.Op == "nth" || o.Op == "multiply" },
 	},
 	{
 		name: "Multiply yields as it reads, where Laravel's reads every value first",
@@ -156,11 +166,26 @@ func sameButReads(a, b answer) bool {
 // differs from Laravel's run of r, or nil.
 func knownDifferenceOf(r request, laravel, got answer) *knownDifference {
 	for i, d := range knownDifferences {
-		if d.applies(r) && d.still(r, laravel, got) {
+		if d.applies(r) && d.explains(r, laravel, got) {
 			return &knownDifferences[i]
 		}
 	}
 	return nil
+}
+
+// explains says whether d is all that differs, for a request that d applies
+// to. A request that likeLaravel changed may still show another known
+// difference, but not d again.
+func (d knownDifference) explains(r request, laravel, got answer) bool {
+	if d.likeLaravel == nil {
+		return d.still(r, laravel, got)
+	}
+	r.Ops = slices.Clone(r.Ops)
+	for i := range r.Ops {
+		d.likeLaravel(&r.Ops[i])
+	}
+	got = runCollect(r)
+	return got.String() == laravel.String() || knownDifferenceOf(r, laravel, got) != nil
 }
 
 func hasOp(r request, match func(op) bool) bool { return slices.ContainsFunc(r.Ops, match) }
@@ -304,7 +329,8 @@ func ask(t *testing.T, cmd *exec.Cmd, reqs []request) []answer {
 	return answers
 }
 
-// fn is a function of the generator, as oracle.php's fn_of: x, x + c, x * c, -x, x % m, or comp, which is outer(inner(x)).
+// fn is a function of the generator, as oracle.php's fn_of: x, x + c, x * c,
+// -x, x % m, or comp, which is outer(inner(x)).
 type fn struct {
 	kind         string // id, add, mul, neg, rem or comp
 	c            int    // add and mul, and m of rem
@@ -408,6 +434,9 @@ type op struct {
 	Length  int    `json:"length"`
 	Page    int    `json:"page"`
 	PerPage int    `json:"perPage"`
+	// Renumber numbers the keys from 0 after the method, as Laravel's nth and
+	// multiply do. Only knownDifferences sets it, for collect in the keyed world.
+	Renumber bool `json:"-"`
 }
 
 // end is what reads the chain: a method that returns a value (Term), a method
@@ -880,6 +909,9 @@ func sel(s string) func(k, v int) int {
 func runKeyed(req request, c collect.KeyedCollection[int, int], a *answer) {
 	for _, o := range req.Ops {
 		c = keyedOp(c, o)
+		if o.Renumber {
+			c = c.Values().Keyed()
+		}
 	}
 	switch e := req.End; {
 	case e.Term == "search":
