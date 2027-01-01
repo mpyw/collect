@@ -83,6 +83,14 @@ func propertyText(v any) string {
 	return fmt.Sprint(v)
 }
 
+// propertyMust is the collection of a method that returns an error too.
+func propertyMust[C any](c C, err error) C {
+	if err != nil {
+		panic(err)
+	}
+	return c
+}
+
 func propertyShow[T any](c collect.Collection[T]) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for v := range c.Seq() {
@@ -157,6 +165,8 @@ func propertyMethods() []propertyMethod {
 			func(read []int) []int { return append([]int{1}, read...) }},
 		{"Collection.DiffFunc", func(s src) seq { return propertyShow(s.seq().DiffFunc(other, eq)) }, nil},
 		{"Collection.DuplicatesBy", func(s src) seq { return propertyShow(s.seq().DuplicatesBy(s.mod)) }, propertyEach},
+		{"Collection.Eager", func(s src) seq { return propertyShow(s.seq().Eager()) }, nil},
+		{"Collection.Ensure", func(s src) seq { return propertyShow(propertyMust(s.seq().Ensure[int]())) }, nil},
 		{"Collection.Entries", func(s src) seq { return propertyShow(s.seq().Entries()) }, nil},
 		{"Collection.Filter", func(s src) seq { return propertyShow(s.seq().Filter(s.isOne)) }, propertyEach},
 		{"Collection.FilterMap", func(s src) seq { return propertyShow(s.seq().FilterMap(s.some)) }, propertyEach},
@@ -179,7 +189,14 @@ func propertyMethods() []propertyMethod {
 		{"Collection.Nth -3", func(s src) seq { return propertyShow(s.seq().Nth(2, -3)) }, nil},
 		{"Collection.Pad", func(s src) seq { return propertyShow(s.seq().Pad(3, 9)) }, nil},
 		{"Collection.Pad -3", func(s src) seq { return propertyShow(s.seq().Pad(-3, 9)) }, nil},
+		{"Collection.Partition", func(s src) seq {
+			in, out := s.seq().Partition(s.isOne)
+			return propertyShow(in.Concat(out))
+		}, propertyEach},
 		{"Collection.PipeThrough", func(s src) seq { return propertyShow(s.seq().PipeThrough(odd, odd)) }, nil},
+		{"Collection.RandomN of all", func(s src) seq {
+			return propertyShow(propertyMust(s.seq().RandomN(len(s.values))))
+		}, nil},
 		{"Collection.Reject", func(s src) seq { return propertyShow(s.seq().Reject(s.isOne)) }, propertyEach},
 		{"Collection.Remember", func(s src) seq { return propertyShow(s.seq().Remember()) }, nil},
 		{"Collection.Reverse", func(s src) seq { return propertyShow(s.seq().Reverse()) }, nil},
@@ -228,6 +245,8 @@ func propertyMethods() []propertyMethod {
 		{"KeyedCollection.DiffFunc", func(s src) seq { return propertyShow2(s.pairs().DiffFunc(otherPairs.Take(1), eq)) }, nil},
 		{"KeyedCollection.DiffKeys", func(s src) seq { return propertyShow2(s.pairs().DiffKeys(otherPairs)) }, nil},
 		{"KeyedCollection.DuplicatesBy", func(s src) seq { return propertyShow2(s.pairs().DuplicatesBy(s.mod2)) }, propertyEach},
+		{"KeyedCollection.Eager", func(s src) seq { return propertyShow2(s.pairs().Eager()) }, nil},
+		{"KeyedCollection.Ensure", func(s src) seq { return propertyShow2(propertyMust(s.pairs().Ensure[int]())) }, nil},
 		{"KeyedCollection.Entries", func(s src) seq { return propertyShow(s.pairs().Entries()) }, nil},
 		{"KeyedCollection.Except", func(s src) seq { return propertyShow2(s.pairs().Except(11)) }, nil},
 		{"KeyedCollection.Filter", func(s src) seq { return propertyShow2(s.pairs().Filter(s.isOne2)) }, propertyEach},
@@ -256,7 +275,14 @@ func propertyMethods() []propertyMethod {
 		{"KeyedCollection.Nth", func(s src) seq { return propertyShow2(s.pairs().Nth(2, 1)) }, nil},
 		{"KeyedCollection.Nth -3", func(s src) seq { return propertyShow2(s.pairs().Nth(2, -3)) }, nil},
 		{"KeyedCollection.Only", func(s src) seq { return propertyShow2(s.pairs().Only(11, 12)) }, nil},
+		{"KeyedCollection.Partition", func(s src) seq {
+			in, out := s.pairs().Partition(s.isOne2)
+			return propertyShow2(in.Concat(out))
+		}, propertyEach},
 		{"KeyedCollection.PipeThrough", func(s src) seq { return propertyShow2(s.pairs().PipeThrough(odd2, odd2)) }, nil},
+		{"KeyedCollection.RandomN of all", func(s src) seq {
+			return propertyShow2(propertyMust(s.pairs().RandomN(len(s.values))))
+		}, nil},
 		{"KeyedCollection.Reject", func(s src) seq { return propertyShow2(s.pairs().Reject(s.isOne2)) }, propertyEach},
 		{"KeyedCollection.Remember", func(s src) seq { return propertyShow2(s.pairs().Remember()) }, nil},
 		{"KeyedCollection.Replace", func(s src) seq { return propertyShow2(s.pairs().Replace(otherPairs)) }, nil},
@@ -327,9 +353,10 @@ func propertyRead(seq iter.Seq[string], stop int) []string {
 	return got
 }
 
-// A read leaves nothing behind for the next: after a read that stopped
-// anywhere, and inside another read, a collection yields what it yielded
-// before. Remember keeps what it read, and yields the same too.
+// A read leaves nothing behind for the next: after a whole read, after a read
+// that stopped anywhere, and inside another read, a collection yields what it
+// yielded before. A second whole read reads the source as often as the first,
+// so no method keeps the values. Remember keeps them, and reads nothing then.
 func TestPropertyReadsAreIndependent(t *testing.T) {
 	for _, m := range propertyMethods() {
 		t.Run(m.name, func(t *testing.T) {
@@ -350,6 +377,22 @@ func TestPropertyReadsAreIndependent(t *testing.T) {
 					}
 				}
 				seq := m.build(s)
+				var reads [2]int
+				for i := range reads {
+					s.reset(-1)
+					if got := propertyRead(seq, -1); !slices.Equal(got, want) {
+						t.Fatalf("source %v: whole read %d yields %v, want %v", values, i+1, got, want)
+					}
+					reads[i] = s.reads
+				}
+				again := reads[0]
+				if strings.HasSuffix(m.name, ".Remember") {
+					again = 0
+				}
+				if reads[1] != again {
+					t.Fatalf("source %v: the second whole read reads %d values, want %d", values, reads[1], again)
+				}
+				seq = m.build(s)
 				var outer []string
 				for v := range seq {
 					outer = append(outer, v)
@@ -397,7 +440,8 @@ func TestPropertyFunctionsAreCalledOnce(t *testing.T) {
 }
 
 // A panic of the source comes out of the read as it is, after no value that a
-// whole read would not yield, and the next read is a whole one. Remember is
+// whole read would not yield, and the next read is a whole one. A method that
+// reads when it is called panics then, and its next call is whole. Remember is
 // left out: it keeps the panic, which TestRememberAfterPanic checks.
 func TestPropertySourcePanicsComeOut(t *testing.T) {
 	for _, m := range propertyMethods() {
@@ -411,8 +455,11 @@ func TestPropertySourcePanicsComeOut(t *testing.T) {
 				want := propertyRead(m.build(s), -1)
 				for at := range values {
 					s.reset(at)
-					seq := m.build(s)
-					got, r := propertyReadPanic(seq)
+					var seq iter.Seq[string]
+					got, r := propertyReadPanic(func() iter.Seq[string] {
+						seq = m.build(s)
+						return seq
+					})
 					switch {
 					case r == nil && !slices.Equal(got, want):
 						t.Fatalf("source %v: the panic of read %d is lost, and the read yields %v, want %v", values, at, got, want)
@@ -425,6 +472,9 @@ func TestPropertySourcePanicsComeOut(t *testing.T) {
 						panicked++
 					}
 					s.reset(-1)
+					if seq == nil {
+						seq = m.build(s)
+					}
 					if got := propertyRead(seq, -1); !slices.Equal(got, want) {
 						t.Fatalf("source %v: after the panic of read %d, a read yields %v, want %v", values, at, got, want)
 					}
@@ -437,23 +487,22 @@ func TestPropertySourcePanicsComeOut(t *testing.T) {
 	}
 }
 
-// propertyReadPanic reads all of seq, and returns what it yielded and the
-// value it panicked with.
-func propertyReadPanic(seq iter.Seq[string]) (got []string, panicked any) {
+// propertyReadPanic calls build and reads all of what it returns. It returns
+// what that yielded, and the value that either of the two panicked with.
+func propertyReadPanic(build func() iter.Seq[string]) (got []string, panicked any) {
 	defer func() { panicked = recover() }()
-	for v := range seq {
+	for v := range build() {
 		got = append(got, v)
 	}
 	return got, nil
 }
 
-// Every method that returns a collection has a row in propertyMethods, so a
-// new one cannot be left out.
+// Every method that returns a collection, alone or with something else, has a
+// row in propertyMethods, so a new one cannot be left out.
 func TestPropertyMethodsAreAll(t *testing.T) {
 	exceptions := map[string]bool{
-		// They read when called, and return a slice.
-		"Collection.Eager": true, "KeyedCollection.Eager": true,
-		// The order differs from one read to the next.
+		// The order differs from one read to the next. TestShuffleKeepsNothing
+		// checks its reads.
 		"Collection.Shuffle": true, "KeyedCollection.Shuffle": true,
 	}
 	rows := map[string]bool{}
@@ -476,11 +525,14 @@ func TestPropertyMethodsAreAll(t *testing.T) {
 		}
 		for _, d := range f.Decls {
 			fn, ok := d.(*ast.FuncDecl)
-			if !ok || fn.Recv == nil || !fn.Name.IsExported() || fn.Type.Results.NumFields() != 1 {
+			if !ok || fn.Recv == nil || !fn.Name.IsExported() || fn.Type.Results == nil {
 				continue
 			}
-			on, returns := propertyTypeName(fn.Recv.List[0].Type), propertyTypeName(fn.Type.Results.List[0].Type)
-			if on == "" || returns == "" {
+			on := propertyTypeName(fn.Recv.List[0].Type)
+			returns := slices.ContainsFunc(fn.Type.Results.List, func(r *ast.Field) bool {
+				return propertyTypeName(r.Type) != ""
+			})
+			if on == "" || !returns {
 				continue
 			}
 			found++

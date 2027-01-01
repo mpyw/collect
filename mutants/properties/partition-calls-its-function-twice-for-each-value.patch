@@ -1,0 +1,18 @@
+properties: partition calls its function twice for each value
+
+A function is pure in the Lean model, which cannot say how often it is called.
+
+Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' .
+
+diff --git a/partition.go b/partition.go
+--- a/partition.go
++++ b/partition.go
+@@ -9,7 +9,7 @@
+ 	var in, out []T
+ 	if c != nil {
+ 		for v := range c {
+-			if match(v) {
++			if _ = match(v); match(v) {
+ 				in = append(in, v)
+ 			} else {
+ 				out = append(out, v)

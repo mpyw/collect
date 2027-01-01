@@ -1,0 +1,24 @@
+properties: keyed randomn swaps each position with any other
+
+The Lean model takes the positions as a parameter, and cannot say how often
+each comes. Every choice comes here, and some come too often.
+
+Check: go test -count=1 -run '^TestRandomNIsEven$' .
+
+diff --git a/random_n.go b/random_n.go
+--- a/random_n.go
++++ b/random_n.go
+@@ -33,7 +33,12 @@
+ 	if len(ks) < n {
+ 		return nil, fmt.Errorf("%w: asked for %d, but there are only %d", ErrNotEnoughItems, n, len(ks))
+ 	}
+-	picked := rand.Perm(len(ks))[:n]
++	picked := Range(0, len(ks)-1).All()
++	for i := range picked {
++		j := rand.IntN(len(picked))
++		picked[i], picked[j] = picked[j], picked[i]
++	}
++	picked = picked[:n]
+ 	slices.Sort(picked)
+ 	chosenK, chosenV := make([]K, n), make([]V, n)
+ 	for i, p := range picked {

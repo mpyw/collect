@@ -1,0 +1,24 @@
+properties: keyed shuffle swaps each pair with any other
+
+The Lean model takes the order as a parameter, and cannot say how often each
+comes. Every order comes here, and some come too often.
+
+Check: go test -count=1 -run '^TestShuffleIsEven$' .
+
+diff --git a/shuffle.go b/shuffle.go
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -21,10 +21,11 @@
+ func (c KeyedCollection[K, V]) Shuffle() KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
+ 		ks, vs := pairsOf(c)
+-		rand.Shuffle(len(ks), func(i, j int) {
++		for i := range ks {
++			j := rand.IntN(len(ks))
+ 			ks[i], ks[j] = ks[j], ks[i]
+ 			vs[i], vs[j] = vs[j], vs[i]
+-		})
++		}
+ 		for k, v := range keyedOf(ks, vs).Seq() {
+ 			if !yield(k, v) {
+ 				return

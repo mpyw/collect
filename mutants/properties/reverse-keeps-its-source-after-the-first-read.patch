@@ -1,0 +1,23 @@
+properties: reverse keeps its source after the first read
+
+The Lean model has no state that a read could leave behind, so the
+differential test passes.
+
+Check: go test -count=1 -run '^TestPropertyReadsAreIndependent$' .
+
+diff --git a/reverse.go b/reverse.go
+--- a/reverse.go
++++ b/reverse.go
+@@ -5,8 +5,11 @@
+ // Reverse returns the values last first. It reads every value before the
+ // first.
+ func (c Collection[T]) Reverse() Collection[T] {
++	var all []T
+ 	return func(yield func(T) bool) {
+-		all := c.All()
++		if all == nil {
++			all = c.All()
++		}
+ 		for _, v := range slices.Backward(all) {
+ 			if !yield(v) {
+ 				return
