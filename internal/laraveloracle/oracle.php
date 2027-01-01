@@ -67,7 +67,7 @@ final class Log
     public static array $events = [];
 }
 
-// A function of the generator, as Main.lean's Fn: x, x + c, x * c, -x, x % m
+// A function of the generator, as oracle_test.go's fn: x, x + c, x * c, -x, x % m
 // (with Go's sign, which is PHP's), or outer(inner(x)).
 function fn_of(array $f): Closure
 {
@@ -86,7 +86,7 @@ function fn_of(array $f): Closure
     };
 }
 
-// A predicate of the generator, as Main.lean's Pred.
+// A predicate of the generator, as oracle_test.go's pred.
 function pred_of(array $p): Closure
 {
     return match ($p['p']) {
@@ -124,7 +124,7 @@ function sel_of(?string $sel): Closure
     };
 }
 
-// ChunkWhile's keep, as Main.lean's Keep, asked of a value and the chunk so far.
+// ChunkWhile's keep, as oracle_test.go's keep, asked of a value and the chunk so far.
 function keep_of(array $k): Closure
 {
     return match ($k['keep']) {

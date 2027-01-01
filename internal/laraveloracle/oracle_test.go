@@ -1,7 +1,6 @@
 //go:build laraveloracle
 
-// Package laraveloracle holds collect, and the Lean port of Laravel's
-// LazyCollection in proof/Collect/Laravel.lean, to Laravel itself. It runs
+// Package laraveloracle holds collect to Laravel's LazyCollection. It runs
 // third-party code: run it with the network blocked.
 package laraveloracle
 
@@ -28,18 +27,16 @@ import (
 // many times over at this count.
 const requests = 6000
 
-// TestCollectAgreesWithLaravel runs each generated request on Laravel, on the
-// Lean port of Laravel, and on collect. The port must do exactly what Laravel
-// does. collect must too, unless one of knownDifferences says why not.
+// TestCollectAgreesWithLaravel runs each generated request on Laravel and on
+// collect. collect must do exactly what Laravel does, unless one of
+// knownDifferences says why not.
 func TestCollectAgreesWithLaravel(t *testing.T) {
 	g := gen{r: rand.New(rand.NewPCG(6, 13))}
 	reqs := make([]request, requests)
 	for i := range reqs {
 		reqs[i] = g.request()
-		reqs[i].Fn = "laravel"
 	}
 	laravel := askPHP(t, reqs)
-	port := askLean(t, reqs)
 
 	shapes := map[string]int{}
 	seen := map[string]int{}
@@ -52,10 +49,6 @@ func TestCollectAgreesWithLaravel(t *testing.T) {
 	for i, req := range reqs {
 		for _, s := range shapesOf(req, laravel[i]) {
 			shapes[s]++
-		}
-		if port[i].String() != laravel[i].String() {
-			report("the Lean port differs from Laravel on %s\nLaravel: %s\nport:    %s", req, laravel[i], port[i])
-			continue
 		}
 		got := runCollect(req)
 		if got.String() == laravel[i].String() {
@@ -95,8 +88,8 @@ type knownDifference struct {
 }
 
 // knownDifferences lists the README's rows that the generator reaches. The
-// others are not generated: percentage (the port would need PHP's round),
-// a float range, the random methods, and the methods of several sources.
+// others are not generated: percentage, a float range, the random methods, and
+// the methods of several sources.
 var knownDifferences = []knownDifference{
 	{
 		name: "Skip of a negative count yields every value, where Laravel's skips every value",
@@ -273,16 +266,6 @@ func askPHP(t *testing.T, reqs []request) []answer {
 	return ask(t, exec.Command(php, "oracle.php", laravel), reqs)
 }
 
-// askLean asks the Lean port, through proof/Main.lean.
-func askLean(t *testing.T, reqs []request) []answer {
-	t.Helper()
-	bin := os.Getenv("COLLECT_LEAN_MODEL")
-	if bin == "" {
-		t.Fatal("COLLECT_LEAN_MODEL is not set: build it with `lake build` in proof/ and set it to proof/.lake/build/bin/collectmodel")
-	}
-	return ask(t, exec.Command(bin), reqs)
-}
-
 func ask(t *testing.T, cmd *exec.Cmd, reqs []request) []answer {
 	t.Helper()
 	var input bytes.Buffer
@@ -321,8 +304,7 @@ func ask(t *testing.T, cmd *exec.Cmd, reqs []request) []answer {
 	return answers
 }
 
-// fn is a function of the generator, as proof/Main.lean's Fn and oracle.php's
-// fn_of: x, x + c, x * c, -x, x % m, or comp, which is outer(inner(x)).
+// fn is a function of the generator, as oracle.php's fn_of: x, x + c, x * c, -x, x % m, or comp, which is outer(inner(x)).
 type fn struct {
 	kind         string // id, add, mul, neg, rem or comp
 	c            int    // add and mul, and m of rem
@@ -358,8 +340,7 @@ func (f fn) eval(x int) int {
 	return x
 }
 
-// pred is a predicate of the generator, as Main.lean's Pred and oracle.php's
-// pred_of.
+// pred is a predicate of the generator, as oracle.php's pred_of.
 type pred struct {
 	kind string // true, false, lt, gt, rem, not, and or or
 	t    int    // lt, gt
@@ -445,8 +426,8 @@ type end struct {
 	Init  int    `json:"init"`
 	Glue  string `json:"glue"`
 	Final string `json:"final"`
-	// ChunkWhile's keep, as Main.lean's Keep: always, never, ascending,
-	// shorter (K), sumBelow (T) or sameParity.
+	// ChunkWhile's keep: always, never, ascending, shorter (K), sumBelow (T)
+	// or sameParity.
 	Keep string `json:"keep,omitempty"`
 	K    int    `json:"k"`
 	T    int    `json:"t"`
@@ -457,7 +438,6 @@ type end struct {
 // compared too. The consumer stops at the Stop-th value, counting from 0, or
 // never when Stop is nil.
 type request struct {
-	Fn     string `json:"fn"`
 	World  string `json:"world"`
 	Source source `json:"source"`
 	Ops    []op   `json:"ops"`
@@ -652,7 +632,7 @@ func (g gen) request() request {
 type diverged struct{}
 
 // runCollect runs req on collect, with a source that logs each read, and
-// returns what the run did, written as oracle.php and Main.lean write it.
+// returns what the run did, written as oracle.php writes it.
 func runCollect(req request) (a answer) {
 	a.Events = []string{}
 	defer func() {
@@ -788,7 +768,7 @@ func seqGroup(c collect.Collection[int], e *end) collect.Collection[collect.Coll
 	panic("unknown group " + e.Group)
 }
 
-// keep is ChunkWhile's keep, as Main.lean's Keep.eval.
+// keep is ChunkWhile's keep, as oracle.php's keep.
 func keep(e *end, v int, run []int) bool {
 	switch e.Keep {
 	case "always":

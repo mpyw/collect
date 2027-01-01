@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetches the laravel/framework source that the Laravel oracle runs into DIR,
-# at the tag that proof/Collect/Laravel.lean cites, and checks its commit.
+# at the tag below, and checks its commit.
 # It only clones: no code of Laravel's runs, and composer is not used.
 #
 # Usage: scripts/laravel.sh DIR, then set COLLECT_LARAVEL=DIR.
