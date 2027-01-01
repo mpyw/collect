@@ -85,3 +85,24 @@ func assertPanicsWith(t *testing.T, target error, f func()) {
 	}()
 	f()
 }
+
+// assertEvenly checks that draw gives each of n results, about as often as any
+// other. A fair draw misses these bounds less than once in 10^20 runs, so the
+// test needs no seed, which the package has no way to take.
+//
+//declscope:shared // the tests of the random methods
+func assertEvenly(t *testing.T, n int, draw func() string) {
+	t.Helper()
+	seen := map[string]int{}
+	for range 1000 * n {
+		seen[draw()]++
+	}
+	if len(seen) != n {
+		t.Errorf("%d results, want %d: %v", len(seen), n, seen)
+	}
+	for result, times := range seen {
+		if times < 700 || times > 1300 {
+			t.Errorf("%s came %d times, want about 1000: %v", result, times, seen)
+		}
+	}
+}

@@ -41,3 +41,12 @@ func ExampleKeyedCollection_Shuffle() {
 func TestKeyedShuffleStopsEarly(t *testing.T) {
 	assertStopsEarly2(t, collect.Range(1, 9).Keyed().Shuffle().Seq())
 }
+
+// Each read gives a new order, and every order of 3 values comes as often as
+// any other.
+func TestShuffleIsEven(t *testing.T) {
+	c := collect.Of(1, 2, 3).Shuffle()
+	assertEvenly(t, 6, func() string { return fmt.Sprint(c.All()) })
+	k := collect.Of(1, 2, 3).Keyed().Shuffle()
+	assertEvenly(t, 6, func() string { return fmt.Sprint(k.Entries().All()) })
+}

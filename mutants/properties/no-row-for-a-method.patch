@@ -1,0 +1,17 @@
+properties: no row for a method
+
+A new method must not be left out of the properties.
+
+Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' .
+
+diff --git a/property_test.go b/property_test.go
+--- a/property_test.go
++++ b/property_test.go
+@@ -157,7 +157,6 @@
+ 			func(read []int) []int { return append([]int{1}, read...) }},
+ 		{"Collection.DiffFunc", func(s src) seq { return propertyShow(s.seq().DiffFunc(other, eq)) }, nil},
+ 		{"Collection.DuplicatesBy", func(s src) seq { return propertyShow(s.seq().DuplicatesBy(s.mod)) }, propertyEach},
+-		{"Collection.Entries", func(s src) seq { return propertyShow(s.seq().Entries()) }, nil},
+ 		{"Collection.Filter", func(s src) seq { return propertyShow(s.seq().Filter(s.isOne)) }, propertyEach},
+ 		{"Collection.FilterMap", func(s src) seq { return propertyShow(s.seq().FilterMap(s.some)) }, propertyEach},
+ 		{"Collection.FlatMap", func(s src) seq {
