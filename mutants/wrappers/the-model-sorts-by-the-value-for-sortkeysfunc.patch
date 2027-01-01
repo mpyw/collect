@@ -1,0 +1,19 @@
+wrappers: the model sorts by the value for SortKeysFunc
+
+The proofs don't pin the model as a program, so only the differential test sees
+a difference from the Go side.
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -1028,7 +1028,7 @@
+   | "sortKeysFunc" =>
+     let g ← key ()
+     pure (answer showPair
+-      ((Proc.sortKeysFunc (fun k l => Proc.cmpInt (g k) (g l)) (← pairSrc ())).trace a) 0)
++      ((Proc.sortFunc (fun p q => Proc.cmpInt (g p.2) (g q.2)) (← pairSrc ())).trace a) 0)
+   | "keyBy" =>
+     let g ← key ()
+     let sl ← selOf j

@@ -1,0 +1,18 @@
+wrappers: keyed KeyBy goes on after yield returns false
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/key_by.go b/key_by.go
+--- a/key_by.go
++++ b/key_by.go
+@@ -22,9 +22,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if !yield(f(k, v), v) {
+-				return
+-			}
++			_ = yield(f(k, v), v)
+ 		}
+ 	}
+ }

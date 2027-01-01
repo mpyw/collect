@@ -58,7 +58,8 @@ string, a float as its bits, and for `random` the values it may choose from.
 A run of `{"world": "wrappers", ...}` is one of `WhereInBy`, `WhereNotInBy`,
 `WhereBetweenBy`, `WhereNotBetweenBy`, `Except`, `Only`, `TapEach`, `FlipBy`, `Entries`,
 `WhereInstanceOf`, `FlatMap`, `ForPage`, `Nth`, `Sliding`, `DuplicatesBy`, `When`, `Unless`,
-`Pipe` and `PipeThrough` (`method`), on a `Collection[int]` or, with `keyed`, a
+`Pipe`, `PipeThrough`, `SortFunc`, and for `keyed` only `SortKeysBy`, `SortKeysByDesc`,
+`SortKeysFunc`, `KeyBy` and `MapWithKeys` (`method`), on a `Collection[int]` or, with `keyed`, a
 `KeyedCollection[int, int]`. `key` is the function of the generator and `sel` what a keyed one
 reads of the pair, `keys`, `low`, `high`, `fan`, `step`, `offset`, `size` and `cond` the other
 arguments, `page` and `perPage` an integer written as a string, `ops` the methods that `When`,
@@ -1012,6 +1013,31 @@ def runWrappers (j : Json) (a : Nat → Bool) : Except String Json := do
       pure (answer showPair
         ((Proc.duplicatesByKV (fun k v => g (sl (k, v))) (← pairSrc ())).trace a) 0)
     else pure (answer toString ((Proc.duplicatesBy g (← intSrc ())).trace a) 0)
+  | "sortFunc" =>
+    let g ← key ()
+    if keyed then
+      let sl ← selOf j
+      pure (answer showPair
+        ((Proc.sortFunc (fun p q => Proc.cmpInt (g (sl p)) (g (sl q))) (← pairSrc ())).trace a) 0)
+    else
+      pure (answer toString
+        ((Proc.sortFunc (fun u v => Proc.cmpInt (g u) (g v)) (← intSrc ())).trace a) 0)
+  | "sortKeysBy" => pure (answer showPair ((Proc.sortKeysBy (← key ()) (← pairSrc ())).trace a) 0)
+  | "sortKeysByDesc" =>
+    pure (answer showPair ((Proc.sortKeysByDesc (← key ()) (← pairSrc ())).trace a) 0)
+  | "sortKeysFunc" =>
+    let g ← key ()
+    pure (answer showPair
+      ((Proc.sortKeysFunc (fun k l => Proc.cmpInt (g k) (g l)) (← pairSrc ())).trace a) 0)
+  | "keyBy" =>
+    let g ← key ()
+    let sl ← selOf j
+    pure (answer showPair ((Proc.mapWithKeys (fun p => (g (sl p), p.2)) (← pairSrc ())).trace a) 0)
+  | "mapWithKeys" =>
+    let g ← key ()
+    let sl ← selOf j
+    pure (answer showPair
+      ((Proc.mapWithKeys (fun p => (g (sl p), p.1 + p.2)) (← pairSrc ())).trace a) 0)
   | "when" | "unless" | "pipeThrough" | "pipe" =>
     let method ← j.getObjValAs? String "method"
     if keyed then

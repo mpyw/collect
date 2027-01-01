@@ -1,0 +1,16 @@
+wrappers: keyed SortFunc is not stable
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sort_func.go b/sort_func.go
+--- a/sort_func.go
++++ b/sort_func.go
+@@ -27,7 +27,7 @@
+ 				pairs = append(pairs, Entry[K, V]{k, v})
+ 			}
+ 		}
+-		slices.SortStableFunc(pairs, func(a, b Entry[K, V]) int { return cmp(a.Key, a.Value, b.Key, b.Value) })
++		slices.SortFunc(pairs, func(a, b Entry[K, V]) int { return cmp(a.Key, a.Value, b.Key, b.Value) })
+ 		for _, p := range pairs {
+ 			if !yield(p.Key, p.Value) {
+ 				return

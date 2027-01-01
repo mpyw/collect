@@ -1,0 +1,14 @@
+wrappers: SortKeysFunc compares the wrong way round
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sort_keys_func.go b/sort_keys_func.go
+--- a/sort_keys_func.go
++++ b/sort_keys_func.go
+@@ -3,5 +3,5 @@
+ // SortKeysFunc returns the pairs sorted by cmp of their keys. It is
+ // Laravel's sortKeysUsing.
+ func (c KeyedCollection[K, V]) SortKeysFunc(cmp func(a, b K) int) KeyedCollection[K, V] {
+-	return c.SortFunc(func(ak K, _ V, bk K, _ V) int { return cmp(ak, bk) })
++	return c.SortFunc(func(ak K, _ V, bk K, _ V) int { return cmp(bk, ak) })
+ }
