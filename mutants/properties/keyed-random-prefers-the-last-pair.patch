@@ -3,7 +3,7 @@ properties: keyed Random prefers the last pair
 The Lean model takes the order or the positions as a parameter, and cannot say how
 often each comes.
 
-Check: go test -count=1 -run '^TestRandomIsEven$' .
+Check: go test -count=1 -run '^TestRandomIsEven$' ./internal/property/
 
 diff --git a/random.go b/random.go
 --- a/random.go

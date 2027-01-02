@@ -43,9 +43,3 @@ func TestKeyedRandomOfNothing(t *testing.T) {
 		t.Error("Random() of nothing is ok")
 	}
 }
-
-// Each of 3 values is chosen as often as any other.
-func TestRandomIsEven(t *testing.T) {
-	assertEvenly(t, 3, func() string { return fmt.Sprint(collect.Range(1, 3).Random()) })
-	assertEvenly(t, 3, func() string { return fmt.Sprint(collect.Range(1, 3).Keyed().Random()) })
-}

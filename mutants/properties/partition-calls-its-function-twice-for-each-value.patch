@@ -2,7 +2,7 @@ properties: partition calls its function twice for each value
 
 A function is pure in the Lean model, which cannot say how often it is called.
 
-Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' .
+Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' ./internal/property/
 
 diff --git a/partition.go b/partition.go
 --- a/partition.go

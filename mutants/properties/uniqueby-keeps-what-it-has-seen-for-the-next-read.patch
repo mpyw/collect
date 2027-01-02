@@ -3,7 +3,7 @@ properties: UniqueBy keeps what it has seen for the next read
 The Lean model has no state that a read could leave behind, so the
 differential test passes.
 
-Check: go test -count=1 -run '^TestPropertyReadsAreIndependent$' .
+Check: go test -count=1 -run '^TestPropertyReadsAreIndependent$' ./internal/property/
 
 diff --git a/unique_by.go b/unique_by.go
 --- a/unique_by.go

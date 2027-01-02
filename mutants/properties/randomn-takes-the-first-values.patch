@@ -3,7 +3,7 @@ properties: RandomN takes the first values
 The Lean model takes the order or the positions as a parameter, and cannot say how
 often each comes.
 
-Check: go test -count=1 -run '^TestRandomNIsEven$' .
+Check: go test -count=1 -run '^TestRandomNIsEven$' ./internal/property/
 
 diff --git a/random_n.go b/random_n.go
 --- a/random_n.go

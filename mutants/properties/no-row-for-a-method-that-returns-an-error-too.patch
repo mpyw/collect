@@ -2,11 +2,11 @@ properties: no row for a method that returns an error too
 
 A method that returns a collection and something else must not be left out.
 
-Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' .
+Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' ./internal/property/
 
-diff --git a/property_test.go b/property_test.go
---- a/property_test.go
-+++ b/property_test.go
+diff --git a/internal/property/property_test.go b/internal/property/property_test.go
+--- a/internal/property/property_test.go
++++ b/internal/property/property_test.go
 @@ -246,7 +246,6 @@
  		{"KeyedCollection.DiffKeys", func(s src) seq { return propertyShow2(s.pairs().DiffKeys(otherPairs)) }, nil},
  		{"KeyedCollection.DuplicatesBy", func(s src) seq { return propertyShow2(s.pairs().DuplicatesBy(s.mod2)) }, propertyEach},

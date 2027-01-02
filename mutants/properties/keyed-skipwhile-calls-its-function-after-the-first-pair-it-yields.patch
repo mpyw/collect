@@ -3,7 +3,7 @@ properties: keyed SkipWhile calls its function after the first pair it yields
 The functions of the Lean model are pure, and this yields the same, so only this
 test sees it.
 
-Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' .
+Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' ./internal/property/
 
 diff --git a/skip_while.go b/skip_while.go
 --- a/skip_while.go

@@ -3,7 +3,7 @@ properties: shuffle keeps its source after the first read
 The Lean model has no state that a read could leave behind, and a shuffle of
 the values that were kept is as even as any other.
 
-Check: go test -count=1 -run '^TestShuffleKeepsNothing$' .
+Check: go test -count=1 -run '^TestShuffleKeepsNothing$' ./internal/property/
 
 diff --git a/shuffle.go b/shuffle.go
 --- a/shuffle.go

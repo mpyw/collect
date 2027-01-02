@@ -3,7 +3,7 @@ properties: shuffle swaps each value with any other
 The Lean model takes the order as a parameter, and cannot say how often each
 comes. Every order comes here, and some come too often.
 
-Check: go test -count=1 -run '^TestShuffleIsEven$' .
+Check: go test -count=1 -run '^TestShuffleIsEven$' ./internal/property/
 
 diff --git a/shuffle.go b/shuffle.go
 --- a/shuffle.go

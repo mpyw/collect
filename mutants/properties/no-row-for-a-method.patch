@@ -2,11 +2,11 @@ properties: no row for a method
 
 A new method must not be left out of the properties.
 
-Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' .
+Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' ./internal/property/
 
-diff --git a/property_test.go b/property_test.go
---- a/property_test.go
-+++ b/property_test.go
+diff --git a/internal/property/property_test.go b/internal/property/property_test.go
+--- a/internal/property/property_test.go
++++ b/internal/property/property_test.go
 @@ -167,7 +167,6 @@
  		{"Collection.DuplicatesBy", func(s src) seq { return propertyShow(s.seq().DuplicatesBy(s.mod)) }, propertyEach},
  		{"Collection.Eager", func(s src) seq { return propertyShow(s.seq().Eager()) }, nil},

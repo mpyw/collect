@@ -42,6 +42,10 @@ checks:
     build: *build
     copy: *copy
 
+  - match: ^go test .* \./internal/property/$
+    packages: [./internal/property]
+    exclude: ["*.md"]
+
   - match: ^go test .* \.$
     packages: [.]
     exclude: ["*.md"]

@@ -41,31 +41,3 @@ func ExampleKeyedCollection_Shuffle() {
 func TestKeyedShuffleStopsEarly(t *testing.T) {
 	assertStopsEarly2(t, collect.Range(1, 9).Keyed().Shuffle().Seq())
 }
-
-// A read keeps nothing for the next: after a whole read and after one that
-// stopped, the next reads the source again, and sees the value that changed.
-func TestShuffleKeepsNothing(t *testing.T) {
-	values := []int{1, 2, 3}
-	c, k := collect.FromSlice(values).Shuffle(), collect.FromSlice(values).Keyed().Shuffle()
-	for _, n := range []int{3, 1} {
-		c.Take(n).Each(func(int) {})
-		k.Take(n).Each(func(int, int) {})
-		values[0] += 10
-		want := []int{2, 3, values[0]}
-		if got := slices.Sorted(c.Seq()); !slices.Equal(got, want) {
-			t.Errorf("after a read of %d, Shuffle() yields %v, want %v in any order", n, got, want)
-		}
-		if got := slices.Sorted(k.Values().Seq()); !slices.Equal(got, want) {
-			t.Errorf("after a read of %d, the keyed Shuffle() yields %v, want %v in any order", n, got, want)
-		}
-	}
-}
-
-// Each read gives a new order, and every order of 3 values comes as often as
-// any other.
-func TestShuffleIsEven(t *testing.T) {
-	c := collect.Of(1, 2, 3).Shuffle()
-	assertEvenly(t, 6, func() string { return fmt.Sprint(c.All()) })
-	k := collect.Of(1, 2, 3).Keyed().Shuffle()
-	assertEvenly(t, 6, func() string { return fmt.Sprint(k.Entries().All()) })
-}

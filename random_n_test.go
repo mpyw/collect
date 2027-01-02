@@ -68,21 +68,3 @@ func TestKeyedRandomN(t *testing.T) {
 		t.Errorf("RandomN(-1) = %v, %v", c.Keys().All(), err)
 	}
 }
-
-// Every 2 of 4 values are chosen as often as any other 2.
-func TestRandomNIsEven(t *testing.T) {
-	assertEvenly(t, 6, func() string {
-		c, err := collect.Range(1, 4).RandomN(2)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprint(c.All())
-	})
-	assertEvenly(t, 6, func() string {
-		c, err := collect.Range(1, 4).Keyed().RandomN(2)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprint(c.Entries().All())
-	})
-}

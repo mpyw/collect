@@ -3,7 +3,7 @@ properties: Reverse loses the panic of its source
 The differential test sees it too, as it cuts an endless source with a panic. This
 test needs no Lean.
 
-Check: go test -count=1 -run '^TestPropertySourcePanicsComeOut$' .
+Check: go test -count=1 -run '^TestPropertySourcePanicsComeOut$' ./internal/property/
 
 diff --git a/reverse.go b/reverse.go
 --- a/reverse.go

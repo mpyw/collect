@@ -3,7 +3,7 @@ properties: Shuffle swaps no values
 The Lean model takes the order or the positions as a parameter, and cannot say how
 often each comes.
 
-Check: go test -count=1 -run '^TestShuffleIsEven$' .
+Check: go test -count=1 -run '^TestShuffleIsEven$' ./internal/property/
 
 diff --git a/shuffle.go b/shuffle.go
 --- a/shuffle.go

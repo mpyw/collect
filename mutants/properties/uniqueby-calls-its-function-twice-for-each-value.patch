@@ -3,7 +3,7 @@ properties: UniqueBy calls its function twice for each value
 The functions of the Lean model are pure, and this yields the same, so only this
 test sees it.
 
-Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' .
+Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' ./internal/property/
 
 diff --git a/unique_by.go b/unique_by.go
 --- a/unique_by.go

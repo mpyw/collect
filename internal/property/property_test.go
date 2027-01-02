@@ -1,4 +1,8 @@
-package collect_test
+// Package property_test holds the properties that the Lean model in proof/
+// cannot state. It is a package of its own, so that each mutant of
+// mutants/properties compiles these tests alone: the tests at the
+// root take 4.5 GB to compile.
+package property_test
 
 import (
 	"errors"
@@ -510,7 +514,7 @@ func TestPropertyMethodsAreAll(t *testing.T) {
 		name, _, _ := strings.Cut(m.name, " ")
 		rows[name] = true
 	}
-	files, err := filepath.Glob("*.go")
+	files, err := filepath.Glob("../../*.go")
 	if err != nil {
 		t.Fatal(err)
 	}

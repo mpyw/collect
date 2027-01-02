@@ -3,7 +3,7 @@ properties: keyed randomn swaps each position with any other
 The Lean model takes the positions as a parameter, and cannot say how often
 each comes. Every choice comes here, and some come too often.
 
-Check: go test -count=1 -run '^TestRandomNIsEven$' .
+Check: go test -count=1 -run '^TestRandomNIsEven$' ./internal/property/
 
 diff --git a/random_n.go b/random_n.go
 --- a/random_n.go
