@@ -34,6 +34,7 @@ Lazy, chainable collections for Go 1.27, a port of Laravel's LazyCollection. See
 - `TestCollectAgreesWithLaravel` (build tag `laraveloracle`) runs Laravel's `LazyCollection`, at the tag that `scripts/laravel.sh` pins, and collect on the same requests. It needs no Lean. collect must agree with Laravel on every request, unless an entry of `knownDifferences` in `internal/laraveloracle/oracle_test.go` says why. That entry names the README row, or the issue filed for a difference the oracle found.
 - An exported function or method that is not in the Coverage table of `proof/INVARIANTS.md` fails `proof/coverage.sh`, which `proof/verify.sh` runs. Add its row when you add it, with `Open` until a theorem covers it.
 - A new method of that group gets a port, theorems, a line in `INVARIANTS.md`, a case in the generator of `internal/leanmodel/lean_test.go`, and a seeded bug in `mutants/`. A method that reads every value before its first yield is `readAllThen` of the list it computes, and says so in its doc comment; one that holds values and yields as it reads says when it yields, and has its reads proved.
+- A method that returns a collection also gets a row in `propertyMethods` of `internal/property/property_test.go`, or `TestPropertyMethodsAreAll` fails. Those tests hold what the model cannot say: a read leaves nothing for the next, a function is called once for each value, and a panic of the source comes out. They use no module, as `go.mod` requires none: keep it so, and let a test try small cases in full instead of adding a property-testing library.
 
 ### Both types
 
@@ -107,10 +108,11 @@ Read the matching one in `.agents/skills/` before you start.
 | `<method>.go` | One method, for every type that has it: `map.go` holds the `Map` of `Collection` and of `KeyedCollection` |
 | `<method>_test.go` | The examples and tests of that method, for every type |
 | `fixture_test.go` | Test helpers that several test files use, each `//declscope:shared` |
+| `internal/property/` | The properties of every method that returns a collection, tried on every small source, and how evenly the random methods choose. They need no Lean. It has a package of its own, as `internal/leanmodel` has: the tests at the root take 4.5 GB to compile, so a few mutants at once ran a CI runner out of memory |
 | `internal/leanmodel/lean_test.go` | Build tag `leanmodel`: the differential test that holds the Go methods to the Lean model, and its generator. It has a package of its own, so that each mutant of `mutants/` compiles it alone, not the test files of every method |
 | `internal/laraveloracle/` | Build tag `laraveloracle`: the oracle. `oracle.php` runs Laravel's `LazyCollection` on the requests of `oracle_test.go`, which compares it with collect. It runs third-party code, so run it with the network blocked |
 | `proof/` | The Lean model and its proofs (`Collect/`), the model as a program (`Main.lean`), and `INVARIANTS.md` |
-| `mutants/` | A bug in each patch file, which its `Check` must catch: the differential test, or the oracle for those in `mutants/laravel`. [mutpatch](https://github.com/mpyw/mutpatch) runs them, and its README says how to write one. The other folders are named for the world that the bug is in, and `methods` and `sets` run every world |
+| `mutants/` | A bug in each patch file, which its `Check` must catch: the differential test, the oracle for those in `mutants/laravel`, or a plain Go test for those in `mutants/properties`. [mutpatch](https://github.com/mpyw/mutpatch) runs them, and its README says how to write one. The other folders are named for the world that the bug is in, and `methods` and `sets` run every world |
 | `.mutpatch.yaml` | What each check of `mutants/` reads and builds. A mutant that passed runs again only when one of those files changes. The files at the root of the repository, such as `README.md`, all count, as they are in the folder of the package |
 | `scripts/laravel.sh` | Clones laravel/framework at the pinned tag for the oracle, and checks its commit |
 

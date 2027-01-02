@@ -1,0 +1,17 @@
+properties: no row for a method that returns an error too
+
+A method that returns a collection and something else must not be left out.
+
+Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' ./internal/property/
+
+diff --git a/internal/property/property_test.go b/internal/property/property_test.go
+--- a/internal/property/property_test.go
++++ b/internal/property/property_test.go
+@@ -246,7 +246,6 @@
+ 		{"KeyedCollection.DiffKeys", func(s src) seq { return propertyShow2(s.pairs().DiffKeys(otherPairs)) }, nil},
+ 		{"KeyedCollection.DuplicatesBy", func(s src) seq { return propertyShow2(s.pairs().DuplicatesBy(s.mod2)) }, propertyEach},
+ 		{"KeyedCollection.Eager", func(s src) seq { return propertyShow2(s.pairs().Eager()) }, nil},
+-		{"KeyedCollection.Ensure", func(s src) seq { return propertyShow2(propertyMust(s.pairs().Ensure[int]())) }, nil},
+ 		{"KeyedCollection.Entries", func(s src) seq { return propertyShow(s.pairs().Entries()) }, nil},
+ 		{"KeyedCollection.Except", func(s src) seq { return propertyShow2(s.pairs().Except(11)) }, nil},
+ 		{"KeyedCollection.Filter", func(s src) seq { return propertyShow2(s.pairs().Filter(s.isOne2)) }, propertyEach},

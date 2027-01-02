@@ -1,0 +1,18 @@
+properties: Reverse loses the panic of its source
+
+The differential test sees it too, as it cuts an endless source with a panic. This
+test needs no Lean.
+
+Check: go test -count=1 -run '^TestPropertySourcePanicsComeOut$' ./internal/property/
+
+diff --git a/reverse.go b/reverse.go
+--- a/reverse.go
++++ b/reverse.go
+@@ -6,6 +6,7 @@
+ // first.
+ func (c Collection[T]) Reverse() Collection[T] {
+ 	return func(yield func(T) bool) {
++		defer func() { _ = recover() }()
+ 		all := c.All()
+ 		for _, v := range slices.Backward(all) {
+ 			if !yield(v) {

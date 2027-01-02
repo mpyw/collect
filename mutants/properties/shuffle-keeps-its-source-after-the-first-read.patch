@@ -1,0 +1,23 @@
+properties: shuffle keeps its source after the first read
+
+The Lean model has no state that a read could leave behind, and a shuffle of
+the values that were kept is as even as any other.
+
+Check: go test -count=1 -run '^TestShuffleKeepsNothing$' ./internal/property/
+
+diff --git a/shuffle.go b/shuffle.go
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -5,8 +5,11 @@
+ // Shuffle returns the values in a random order, new on each read. It reads
+ // every value before the first.
+ func (c Collection[T]) Shuffle() Collection[T] {
++	var all []T
+ 	return func(yield func(T) bool) {
+-		all := c.All()
++		if all == nil {
++			all = c.All()
++		}
+ 		rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
+ 		for _, v := range all {
+ 			if !yield(v) {

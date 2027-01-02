@@ -1,0 +1,19 @@
+properties: keyed Random prefers the last pair
+
+The Lean model takes the order or the positions as a parameter, and cannot say how
+often each comes.
+
+Check: go test -count=1 -run '^TestRandomIsEven$' ./internal/property/
+
+diff --git a/random.go b/random.go
+--- a/random.go
++++ b/random.go
+@@ -31,7 +31,7 @@
+ 	)
+ 	if c != nil {
+ 		for k, v := range c {
+-			if n++; rand.IntN(n) == 0 {
++			if n++; n == 1 || rand.IntN(2) == 0 {
+ 				chosenK, chosenV = k, v
+ 			}
+ 		}

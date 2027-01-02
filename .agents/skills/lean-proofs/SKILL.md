@@ -77,6 +77,10 @@ Add a mutant to `mutants/` for each kind of difference the test must see, in the
 
 Lean proves facts about the model. Whether the model is the code is settled by the differential test, for the chains it generates. Whether Go calls `yield` only as the language allows is Go's rule, which the model states as `Wf` and the runtime enforces by panicking. Whether collect does what Laravel does is the oracle's. When someone asks whether the proofs are enough, answer for each link, and say which one covers each claim. `proof/INVARIANTS.md` is that answer.
 
+The model also leaves things out. A `Proc` has no state that one read could leave for the next, its functions are pure, no run follows a panic, and a draw is a parameter. Each run of the differential test is the first read of its chain, so a `seen` map that `UniqueBy` made outside the function it returns would pass every theorem and every run. `internal/property/property_test.go` holds such claims on the Go code itself, with no Lean: add a claim there, with the status `Go`, when the model cannot state it.
+
+A theorem about a method that no request runs says nothing of Go. `SortFunc` and the `SortKeys` methods were proved while no request ran them. Run the differential test with `-coverpkg=github.com/mpyw/collect`, and look for a method at 0%.
+
 ## Hold a law to Go as two runs
 
 A law is two chains that say one thing, or a chain and a statement about what it yields, so `TestGoAgreesWithLeanLaws` runs both sides of every instance on Go and on the model, and then checks the law itself on the Go runs. Two sides that are equal as processes are compared in full: the same reads and yields, the same end, the same reads when the methods were called, at every place a consumer stops. A law with a condition is generated on both sides of it, and the check names the side. `Take(n)` and `Skip(n)` for a negative `n` is a shape the test has to see, with a floor, as a counterexample theorem is a statement that has to be proved. A fused function or predicate (`comp`, `and`, `or`, `after`) is made by the generator, and `Main.lean` reads it, so a law does not need a method of its own.

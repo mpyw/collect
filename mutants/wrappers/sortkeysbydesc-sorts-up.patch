@@ -1,0 +1,16 @@
+wrappers: SortKeysByDesc sorts up
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sort_keys_by_desc.go b/sort_keys_by_desc.go
+--- a/sort_keys_by_desc.go
++++ b/sort_keys_by_desc.go
+@@ -7,7 +7,7 @@
+ // before the first, and calls f once for each, in order.
+ func (c KeyedCollection[K, V]) SortKeysByDesc[O cmp.Ordered](f func(K) O) KeyedCollection[K, V] {
+ 	return func(yield func(K, V) bool) {
+-		sorted := sortByKeys(sortByPairs(c), func(e Entry[K, V]) O { return f(e.Key) }, true)
++		sorted := sortByKeys(sortByPairs(c), func(e Entry[K, V]) O { return f(e.Key) }, false)
+ 		for _, e := range sorted {
+ 			if !yield(e.value.Key, e.value.Value) {
+ 				return

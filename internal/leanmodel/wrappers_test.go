@@ -1,10 +1,11 @@
 //go:build leanmodel
 
-// The wrapper methods, and the three group methods that were left:
+// The wrapper methods, and the methods that no other world runs:
 // WhereInBy, WhereNotInBy, WhereBetweenBy, WhereNotBetweenBy, Except, Only,
 // TapEach, FlipBy, Entries, WhereInstanceOf, FlatMap, ForPage, Nth, Sliding,
-// DuplicatesBy, When, Unless, PipeThrough and Pipe, each on Collection and on
-// KeyedCollection where it has both. They are the world wrappers of the Lean
+// DuplicatesBy, When, Unless, PipeThrough, Pipe, SortFunc, SortKeysBy,
+// SortKeysByDesc and SortKeysFunc, each on Collection and on KeyedCollection
+// where it has both, and KeyBy and MapWithKeys of KeyedCollection. They are the world wrappers of the Lean
 // model. The functions of the generator stand for the functions of a method,
 // and what a method does with a function is what Lean says it does.
 //declscope:namespace lean
@@ -12,6 +13,7 @@
 package leanmodel
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -29,17 +31,24 @@ var leanWrapMethods = []string{
 	"whereInBy", "whereNotInBy", "whereBetweenBy", "whereNotBetweenBy", "except", "only", "tapEach",
 	"flipBy", "entries", "whereInstanceOf", "flatMap", "forPage", "nth", "sliding", "duplicatesBy",
 	"when", "unless", "pipeThrough", "pipe",
+	"sortFunc", "sortKeysBy", "sortKeysByDesc", "sortKeysFunc", "keyBy", "mapWithKeys",
 }
 
-// leanWrapKeyedOnly are the methods that only KeyedCollection has.
+// leanWrapKeyedOnly are the methods that only KeyedCollection has, and the two
+// whose form on Collection is the adapter of the world adapt.
 func leanWrapKeyedOnly(method string) bool {
-	return method == "except" || method == "only" || method == "flipBy"
+	switch method {
+	case "except", "only", "flipBy", "sortKeysBy", "sortKeysByDesc", "sortKeysFunc", "keyBy", "mapWithKeys":
+		return true
+	}
+	return false
 }
 
 // leanWrapTakesKey says whether the method is given a function of a value.
 func leanWrapTakesKey(method string) bool {
 	switch method {
-	case "whereInBy", "whereNotInBy", "whereBetweenBy", "whereNotBetweenBy", "flipBy", "flatMap", "duplicatesBy":
+	case "whereInBy", "whereNotInBy", "whereBetweenBy", "whereNotBetweenBy", "flipBy", "flatMap", "duplicatesBy",
+		"sortFunc", "sortKeysBy", "sortKeysByDesc", "sortKeysFunc", "keyBy", "mapWithKeys":
 		return true
 	}
 	return false
@@ -160,6 +169,8 @@ func leanWrapGoSeq(run *leanRun, req *leanWrapRequest) string {
 		}
 	case "duplicatesBy":
 		ints(c.DuplicatesBy(key))
+	case "sortFunc":
+		ints(c.SortFunc(func(a, b int) int { return cmp.Compare(key(a), key(b)) }))
 	case "when":
 		ints(c.When(req.Cond, func(c collect.Collection[int]) collect.Collection[int] { return leanWrapOnSeq(c, req.Ops) }))
 	case "unless":
@@ -286,6 +297,18 @@ func leanWrapGoKeyed(run *leanRun, req *leanWrapRequest) string {
 		}
 	case "duplicatesBy":
 		pairs(c.DuplicatesBy(byKey))
+	case "sortFunc":
+		pairs(c.SortFunc(func(ak, av, bk, bv int) int { return cmp.Compare(byKey(ak, av), byKey(bk, bv)) }))
+	case "sortKeysBy":
+		pairs(c.SortKeysBy(key))
+	case "sortKeysByDesc":
+		pairs(c.SortKeysByDesc(key))
+	case "sortKeysFunc":
+		pairs(c.SortKeysFunc(func(a, b int) int { return cmp.Compare(key(a), key(b)) }))
+	case "keyBy":
+		pairs(c.KeyBy(byKey))
+	case "mapWithKeys":
+		pairs(c.MapWithKeys(func(k, v int) (int, int) { return byKey(k, v), k + v }))
 	case "when":
 		pairs(c.When(req.Cond, func(c collect.KeyedCollection[int, int]) collect.KeyedCollection[int, int] {
 			return leanWrapOnSeq2(c, req.Ops)
@@ -605,6 +628,10 @@ func leanWrapAnswerFloors() map[string]int {
 		"pipe:first stopped reading":               20,
 		"pipe:isEmpty":                             20,
 		"pipe:chain yields":                        50,
+		"sortFunc:moved a value, a tie":            10,
+		"sortKeysBy:moved a value, a tie":          10,
+		"sortKeysByDesc:moved a value, a tie":      10,
+		"sortKeysFunc:moved a value, a tie":        10,
 		"diverged":                                 300,
 	}
 	for _, method := range leanWrapMethods {
@@ -663,6 +690,8 @@ func leanWrapAnswerShapes(req leanWrapRequest, want leanAnswer) map[string]bool 
 		}
 	case "whereInstanceOf":
 		shapes["whereInstanceOf:string dropped"] = returned && req.Stop == nil && yields < reads
+	case "sortFunc", "sortKeysBy", "sortKeysByDesc", "sortKeysFunc":
+		shapes[m+":moved a value, a tie"] = returned && req.Stop == nil && leanWrapSortTells(req, want)
 	case "duplicatesBy":
 		shapes["duplicatesBy:none found, source read"] = returned && yields == 0 && reads > 1
 	case "forPage":
@@ -690,6 +719,31 @@ func leanWrapAnswerShapes(req leanWrapRequest, want leanAnswer) map[string]bool 
 		}
 	}
 	return shapes
+}
+
+// leanWrapSortTells says whether a sort of this source moved a value, and had
+// more than the 12 values up to which a sort that is not stable still is, with
+// keys that tie.
+func leanWrapSortTells(req leanWrapRequest, want leanAnswer) bool {
+	if req.Source.length() <= 12 {
+		return false
+	}
+	sel, key := leanSel(req.Sel), req.keyFn.fn()
+	var source []string
+	keys := map[int]bool{}
+	for _, v := range req.Source.ints {
+		source = append(source, strconv.Itoa(v))
+		keys[key(v)] = true
+	}
+	for _, p := range req.Source.pairs {
+		source = append(source, leanGroupsPair(p[0], p[1]))
+		if req.Method == "sortFunc" {
+			keys[key(sel(p[0], p[1]))] = true
+		} else {
+			keys[key(p[0])] = true
+		}
+	}
+	return len(keys) > 1 && len(keys) < len(source) && !slices.Equal(leanYields(want.Events), source)
 }
 
 func TestGoAgreesWithLeanWrappers(t *testing.T) {

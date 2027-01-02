@@ -1,0 +1,24 @@
+properties: keyed sliding counts its skip on from the last read
+
+The Lean model has no state that a read could leave behind, so the
+differential test passes.
+
+Check: go test -count=1 -run '^TestPropertyReadsAreIndependent$' ./internal/property/
+
+diff --git a/sliding.go b/sliding.go
+--- a/sliding.go
++++ b/sliding.go
+@@ -43,12 +43,12 @@
+ 	if size < 1 || step < 1 {
+ 		invalidArgument("Sliding size and step must be at least 1, not %d and %d", size, step)
+ 	}
++	skip := 0
+ 	return func(yield func(C) bool) {
+ 		var (
+ 			ks []K
+ 			vs []V
+ 		)
+-		skip := 0
+ 		if c == nil {
+ 			return
+ 		}

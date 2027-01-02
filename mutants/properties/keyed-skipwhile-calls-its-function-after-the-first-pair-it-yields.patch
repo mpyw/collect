@@ -1,0 +1,19 @@
+properties: keyed SkipWhile calls its function after the first pair it yields
+
+The functions of the Lean model are pure, and this yields the same, so only this
+test sees it.
+
+Check: go test -count=1 -run '^TestPropertyFunctionsAreCalledOnce$' ./internal/property/
+
+diff --git a/skip_while.go b/skip_while.go
+--- a/skip_while.go
++++ b/skip_while.go
+@@ -24,7 +24,7 @@
+ 			return
+ 		}
+ 		for k, v := range c {
+-			if skipping = skipping && match(k, v); !skipping && !yield(k, v) {
++			if skipping = match(k, v) && skipping; !skipping && !yield(k, v) {
+ 				return
+ 			}
+ 		}

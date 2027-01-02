@@ -1,0 +1,16 @@
+wrappers: SortFunc compares the wrong way round
+
+Check: go test -tags leanmodel -count=1 -run '^TestGoAgreesWithLeanWrappers$' ./internal/leanmodel/
+
+diff --git a/sort_func.go b/sort_func.go
+--- a/sort_func.go
++++ b/sort_func.go
+@@ -8,7 +8,7 @@
+ func (c Collection[T]) SortFunc(cmp func(a, b T) int) Collection[T] {
+ 	return func(yield func(T) bool) {
+ 		all := c.All()
+-		slices.SortStableFunc(all, cmp)
++		slices.SortStableFunc(all, func(a, b T) int { return cmp(b, a) })
+ 		for _, v := range all {
+ 			if !yield(v) {
+ 				return

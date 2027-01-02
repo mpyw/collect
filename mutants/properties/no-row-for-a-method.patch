@@ -1,0 +1,17 @@
+properties: no row for a method
+
+A new method must not be left out of the properties.
+
+Check: go test -count=1 -run '^TestPropertyMethodsAreAll$' ./internal/property/
+
+diff --git a/internal/property/property_test.go b/internal/property/property_test.go
+--- a/internal/property/property_test.go
++++ b/internal/property/property_test.go
+@@ -167,7 +167,6 @@
+ 		{"Collection.DuplicatesBy", func(s src) seq { return propertyShow(s.seq().DuplicatesBy(s.mod)) }, propertyEach},
+ 		{"Collection.Eager", func(s src) seq { return propertyShow(s.seq().Eager()) }, nil},
+ 		{"Collection.Ensure", func(s src) seq { return propertyShow(propertyMust(s.seq().Ensure[int]())) }, nil},
+-		{"Collection.Entries", func(s src) seq { return propertyShow(s.seq().Entries()) }, nil},
+ 		{"Collection.Filter", func(s src) seq { return propertyShow(s.seq().Filter(s.isOne)) }, propertyEach},
+ 		{"Collection.FilterMap", func(s src) seq { return propertyShow(s.seq().FilterMap(s.some)) }, propertyEach},
+ 		{"Collection.FlatMap", func(s src) seq {

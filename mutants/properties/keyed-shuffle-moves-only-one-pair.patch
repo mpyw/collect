@@ -1,0 +1,20 @@
+properties: keyed Shuffle moves only one pair
+
+The Lean model takes the order or the positions as a parameter, and cannot say how
+often each comes.
+
+Check: go test -count=1 -run '^TestShuffleIsEven$' ./internal/property/
+
+diff --git a/shuffle.go b/shuffle.go
+--- a/shuffle.go
++++ b/shuffle.go
+@@ -22,6 +22,9 @@
+ 	return func(yield func(K, V) bool) {
+ 		ks, vs := pairsOf(c)
+ 		rand.Shuffle(len(ks), func(i, j int) {
++			if i != len(ks)-1 {
++				return
++			}
+ 			ks[i], ks[j] = ks[j], ks[i]
+ 			vs[i], vs[j] = vs[j], vs[i]
+ 		})
