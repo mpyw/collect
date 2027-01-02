@@ -1,8 +1,7 @@
 oracle.php: the list source logs no read
 
 oracle.php must run Laravel as the requests say.
-A bug in the port or in oracle.php makes the port differ from Laravel, and a bug
-in collect makes collect differ.
+A bug in oracle.php or in collect makes collect differ from Laravel.
 
 Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
 Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php

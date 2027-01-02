@@ -46,4 +46,3 @@ import Collect.Wrappers
 import Collect.WrappersValues
 import Collect.WrappersLoops
 import Collect.WrappersWindows
-import Collect.Laravel

@@ -1,7 +1,6 @@
 //go:build laraveloracle
 
-// Package laraveloracle holds collect, and the Lean port of Laravel's
-// LazyCollection in proof/Collect/Laravel.lean, to Laravel itself. It runs
+// Package laraveloracle holds collect to Laravel's LazyCollection. It runs
 // third-party code: run it with the network blocked.
 package laraveloracle
 
@@ -28,18 +27,16 @@ import (
 // many times over at this count.
 const requests = 6000
 
-// TestCollectAgreesWithLaravel runs each generated request on Laravel, on the
-// Lean port of Laravel, and on collect. The port must do exactly what Laravel
-// does. collect must too, unless one of knownDifferences says why not.
+// TestCollectAgreesWithLaravel runs each generated request on Laravel and on
+// collect. collect must do exactly what Laravel does, unless one of
+// knownDifferences says why not.
 func TestCollectAgreesWithLaravel(t *testing.T) {
 	g := gen{r: rand.New(rand.NewPCG(6, 13))}
 	reqs := make([]request, requests)
 	for i := range reqs {
 		reqs[i] = g.request()
-		reqs[i].Fn = "laravel"
 	}
 	laravel := askPHP(t, reqs)
-	port := askLean(t, reqs)
 
 	shapes := map[string]int{}
 	seen := map[string]int{}
@@ -52,10 +49,6 @@ func TestCollectAgreesWithLaravel(t *testing.T) {
 	for i, req := range reqs {
 		for _, s := range shapesOf(req, laravel[i]) {
 			shapes[s]++
-		}
-		if port[i].String() != laravel[i].String() {
-			report("the Lean port differs from Laravel on %s\nLaravel: %s\nport:    %s", req, laravel[i], port[i])
-			continue
 		}
 		got := runCollect(req)
 		if got.String() == laravel[i].String() {
@@ -85,18 +78,22 @@ func TestCollectAgreesWithLaravel(t *testing.T) {
 
 // knownDifference is a way collect differs from Laravel on purpose, which the
 // README lists, or a difference this test found, which an issue tracks.
-// applies says whether a request may show it, and still what collect and
-// Laravel must agree on even then, so that the difference hides nothing else.
+// applies says whether a request may show it. Then either still says what
+// collect and Laravel must agree on even so, or likeLaravel changes each
+// method of the request to one that does on collect what Laravel's does, and
+// collect must agree with Laravel on that request. So the difference hides
+// nothing else, and what the README says of Laravel is checked.
 type knownDifference struct {
-	name    string
-	ref     string
-	applies func(request) bool
-	still   func(r request, laravel, got answer) bool
+	name        string
+	ref         string
+	applies     func(request) bool
+	still       func(r request, laravel, got answer) bool
+	likeLaravel func(*op)
 }
 
 // knownDifferences lists the README's rows that the generator reaches. The
-// others are not generated: percentage (the port would need PHP's round),
-// a float range, the random methods, and the methods of several sources.
+// others are not generated: percentage, a float range, the random methods, and
+// the methods of several sources.
 var knownDifferences = []knownDifference{
 	{
 		name: "Skip of a negative count yields every value, where Laravel's skips every value",
@@ -104,7 +101,11 @@ var knownDifferences = []knownDifference{
 		applies: func(r request) bool {
 			return hasOp(r, func(o op) bool { return o.Op == "skip" && o.N < 0 })
 		},
-		still: func(request, answer, answer) bool { return true },
+		likeLaravel: func(o *op) {
+			if o.Op == "skip" && o.N < 0 {
+				o.N = math.MaxInt
+			}
+		},
 	},
 	{
 		name: "Chunk of a size under 1 panics, where Laravel's returns an empty collection",
@@ -120,11 +121,13 @@ var knownDifferences = []knownDifference{
 		name: "a KeyedCollection's Nth and Multiply keep the keys, where Laravel numbers them again",
 		ref:  `README.md, "Differences from Laravel", nth and multiply`,
 		applies: func(r request) bool {
-			return r.World == "keyed" && hasOp(r, func(o op) bool { return o.Op == "nth" || o.Op == "multiply" })
+			return r.World == "keyed" && hasOp(r, func(o op) bool {
+				return (o.Op == "nth" || o.Op == "multiply") && !o.Renumber
+			})
 		},
 		// The keys flow into every later callback that reads them, and into
-		// Keys, so any value may differ.
-		still: func(request, answer, answer) bool { return true },
+		// Keys, so any value may differ until collect numbers them again too.
+		likeLaravel: func(o *op) { o.Renumber = o.Op == "nth" || o.Op == "multiply" },
 	},
 	{
 		name: "Multiply yields as it reads, where Laravel's reads every value first",
@@ -163,11 +166,26 @@ func sameButReads(a, b answer) bool {
 // differs from Laravel's run of r, or nil.
 func knownDifferenceOf(r request, laravel, got answer) *knownDifference {
 	for i, d := range knownDifferences {
-		if d.applies(r) && d.still(r, laravel, got) {
+		if d.applies(r) && d.explains(r, laravel, got) {
 			return &knownDifferences[i]
 		}
 	}
 	return nil
+}
+
+// explains says whether d is all that differs, for a request that d applies
+// to. A request that likeLaravel changed may still show another known
+// difference, but not d again.
+func (d knownDifference) explains(r request, laravel, got answer) bool {
+	if d.likeLaravel == nil {
+		return d.still(r, laravel, got)
+	}
+	r.Ops = slices.Clone(r.Ops)
+	for i := range r.Ops {
+		d.likeLaravel(&r.Ops[i])
+	}
+	got = runCollect(r)
+	return got.String() == laravel.String() || knownDifferenceOf(r, laravel, got) != nil
 }
 
 func hasOp(r request, match func(op) bool) bool { return slices.ContainsFunc(r.Ops, match) }
@@ -273,16 +291,6 @@ func askPHP(t *testing.T, reqs []request) []answer {
 	return ask(t, exec.Command(php, "oracle.php", laravel), reqs)
 }
 
-// askLean asks the Lean port, through proof/Main.lean.
-func askLean(t *testing.T, reqs []request) []answer {
-	t.Helper()
-	bin := os.Getenv("COLLECT_LEAN_MODEL")
-	if bin == "" {
-		t.Fatal("COLLECT_LEAN_MODEL is not set: build it with `lake build` in proof/ and set it to proof/.lake/build/bin/collectmodel")
-	}
-	return ask(t, exec.Command(bin), reqs)
-}
-
 func ask(t *testing.T, cmd *exec.Cmd, reqs []request) []answer {
 	t.Helper()
 	var input bytes.Buffer
@@ -321,8 +329,8 @@ func ask(t *testing.T, cmd *exec.Cmd, reqs []request) []answer {
 	return answers
 }
 
-// fn is a function of the generator, as proof/Main.lean's Fn and oracle.php's
-// fn_of: x, x + c, x * c, -x, x % m, or comp, which is outer(inner(x)).
+// fn is a function of the generator, as oracle.php's fn_of: x, x + c, x * c,
+// -x, x % m, or comp, which is outer(inner(x)).
 type fn struct {
 	kind         string // id, add, mul, neg, rem or comp
 	c            int    // add and mul, and m of rem
@@ -358,8 +366,7 @@ func (f fn) eval(x int) int {
 	return x
 }
 
-// pred is a predicate of the generator, as Main.lean's Pred and oracle.php's
-// pred_of.
+// pred is a predicate of the generator, as oracle.php's pred_of.
 type pred struct {
 	kind string // true, false, lt, gt, rem, not, and or or
 	t    int    // lt, gt
@@ -427,6 +434,9 @@ type op struct {
 	Length  int    `json:"length"`
 	Page    int    `json:"page"`
 	PerPage int    `json:"perPage"`
+	// Renumber numbers the keys from 0 after the method, as Laravel's nth and
+	// multiply do. Only knownDifferences sets it, for collect in the keyed world.
+	Renumber bool `json:"-"`
 }
 
 // end is what reads the chain: a method that returns a value (Term), a method
@@ -445,8 +455,8 @@ type end struct {
 	Init  int    `json:"init"`
 	Glue  string `json:"glue"`
 	Final string `json:"final"`
-	// ChunkWhile's keep, as Main.lean's Keep: always, never, ascending,
-	// shorter (K), sumBelow (T) or sameParity.
+	// ChunkWhile's keep: always, never, ascending, shorter (K), sumBelow (T)
+	// or sameParity.
 	Keep string `json:"keep,omitempty"`
 	K    int    `json:"k"`
 	T    int    `json:"t"`
@@ -457,7 +467,6 @@ type end struct {
 // compared too. The consumer stops at the Stop-th value, counting from 0, or
 // never when Stop is nil.
 type request struct {
-	Fn     string `json:"fn"`
 	World  string `json:"world"`
 	Source source `json:"source"`
 	Ops    []op   `json:"ops"`
@@ -652,7 +661,7 @@ func (g gen) request() request {
 type diverged struct{}
 
 // runCollect runs req on collect, with a source that logs each read, and
-// returns what the run did, written as oracle.php and Main.lean write it.
+// returns what the run did, written as oracle.php writes it.
 func runCollect(req request) (a answer) {
 	a.Events = []string{}
 	defer func() {
@@ -788,7 +797,7 @@ func seqGroup(c collect.Collection[int], e *end) collect.Collection[collect.Coll
 	panic("unknown group " + e.Group)
 }
 
-// keep is ChunkWhile's keep, as Main.lean's Keep.eval.
+// keep is ChunkWhile's keep, as oracle.php's keep.
 func keep(e *end, v int, run []int) bool {
 	switch e.Keep {
 	case "always":
@@ -900,6 +909,9 @@ func sel(s string) func(k, v int) int {
 func runKeyed(req request, c collect.KeyedCollection[int, int], a *answer) {
 	for _, o := range req.Ops {
 		c = keyedOp(c, o)
+		if o.Renumber {
+			c = c.Values().Keyed()
+		}
 	}
 	switch e := req.End; {
 	case e.Term == "search":

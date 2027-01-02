@@ -1,0 +1,20 @@
+oracle.php: nth numbers the keys from 1
+
+The README says that Laravel's nth numbers the keys again.
+The known difference must not hide it when Laravel does something else.
+
+Check: go test -tags laraveloracle -count=1 ./internal/laraveloracle/
+Build: "$COLLECT_PHP" -l internal/laraveloracle/oracle.php
+
+diff --git a/internal/laraveloracle/oracle.php b/internal/laraveloracle/oracle.php
+--- a/internal/laraveloracle/oracle.php
++++ b/internal/laraveloracle/oracle.php
+@@ -184,7 +184,7 @@
+         'sortBy' => $c->sortBy($by),
+         'sortByDesc' => $c->sortByDesc($by),
+         'unique' => $c->unique($by),
+-        'nth' => $c->nth($op['step'], $op['offset']),
++        'nth' => $c->nth($op['step'], $op['offset'])->mapWithKeys(fn ($v, $k) => [$k + 1 => $v]),
+         'multiply' => $c->multiply($op['n']),
+         'pad' => $c->pad($op['size'], $op['fill']),
+         'slice' => $c->slice($op['offset'], $op['length']),
